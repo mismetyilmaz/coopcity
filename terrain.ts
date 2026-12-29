@@ -1,6 +1,13 @@
 import * as T from "three";
-import { elevation, surface, riverX, limit, type Cuts } from "./world";
-const size = 2 * limit + 1,
+import {
+  elevation,
+  surface,
+  riverDistance,
+  hash,
+  motorway,
+  type Cuts,
+} from "./world";
+const size = 16,
   half = size / 2;
 function texture() {
   const c = document.createElement("canvas");
@@ -16,13 +23,21 @@ function texture() {
   }
   const t = new T.CanvasTexture(c);
   t.wrapS = t.wrapT = T.RepeatWrapping;
-  t.repeat.set(8, 8);
+  t.repeat.set(3, 3);
   return t;
 }
-export function landscape(scene: T.Scene) {
-  const ground = new T.PlaneGeometry(size, size, size * 5, size * 5).rotateX(
-    -Math.PI / 2,
-  );
+function chunk(
+  scene: T.Scene,
+  ox: number,
+  oz: number,
+  cuts: Cuts,
+  map: T.Texture,
+) {
+  const cx = ox + 7.5,
+    cz = oz + 7.5;
+  const ground = new T.PlaneGeometry(size, size, size * 4, size * 4)
+    .rotateX(-Math.PI / 2)
+    .translate(cx, 0, cz);
   const colors = new T.BufferAttribute(
     new Float32Array(ground.attributes.position.count * 3),
     3,
@@ -31,21 +46,21 @@ export function landscape(scene: T.Scene) {
   const earth = new T.Mesh(
     ground,
     new T.MeshStandardMaterial({
-      map: texture(),
+      map,
       vertexColors: true,
       roughness: 1,
     }),
   );
   earth.receiveShadow = true;
   scene.add(earth);
-  const river = new T.PlaneGeometry(size, size, size * 3, size * 3).rotateX(
-    -Math.PI / 2,
-  );
+  const river = new T.PlaneGeometry(size, size, size * 3, size * 3)
+    .rotateX(-Math.PI / 2)
+    .translate(cx, 0, cz);
   const wc = [];
   for (let i = 0; i < river.attributes.position.count; i++) {
     const x = river.attributes.position.getX(i),
       z = river.attributes.position.getZ(i);
-    const mix = Math.min(1, Math.abs(x - riverX(z)) * 0.68);
+    const mix = Math.min(1, riverDistance(x, z, cuts.seed) * 0.68);
     const col = new T.Color("#1c829a")
       .lerp(new T.Color("#7adacc"), mix ** 2)
       .multiplyScalar(0.97 + 0.05 * Math.sin(x * 7 + z * 16));
@@ -93,7 +108,7 @@ export function landscape(scene: T.Scene) {
           Math.sin(z * 2 - x * 0.33) * 0.09 +
           Math.cos(x * 9 + z * 4) * 0.025 +
           Math.sin(38 * x + 25 * z) * 0.055;
-        const d = Math.abs(x - riverX(z));
+        const d = riverDistance(x, z, cuts.seed);
         const col = new T.Color("#78af63")
           .lerp(new T.Color("#bed67a"), 0.48 + n * 1.6)
           .lerp(new T.Color("#8f9e53"), Math.max(y, 0) * 0.34)
@@ -107,12 +122,12 @@ export function landscape(scene: T.Scene) {
       ground.computeVertexNormals();
       ground.computeBoundingSphere();
       const lines: number[] = [];
-      for (let a = -half; a <= half; a++)
+      const line = (x: number, z: number) =>
+        lines.push(x, surface(x, z, cuts) + 0.018, z);
+      for (let a = -half; a < half; a++)
         for (let i = -half; i < half; i += 0.25) {
-          for (const u of [i, i + 0.25])
-            lines.push(a, surface(a, u, cuts) + 0.018, u);
-          for (const u of [i, i + 0.25])
-            lines.push(u, surface(u, a, cuts) + 0.018, a);
+          for (const u of [i, i + 0.25]) line(cx + a, cz + u);
+          for (const u of [i, i + 0.25]) line(cx + u, cz + a);
         }
       grid.geometry.dispose();
       grid.geometry = new T.BufferGeometry().setAttribute(
@@ -129,10 +144,13 @@ export function landscape(scene: T.Scene) {
     const groups = new Map<Shape, [T.Matrix4, T.Color][]>();
     let seed = 1267;
     const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    for (let i = -limit; i <= limit; i++)
-      for (let j = -limit; j <= limit; j++) {
+    for (let i = ox; i < ox + size; i++)
+      for (let j = oz; j < oz + size; j++) {
+        seed = 1 + Math.floor(hash(i, j, cuts.seed ?? 1267) * 2147483645);
         const hidden =
-          occupied.has(i + "," + j) || (i >= 13 && i <= 15 && j === 1);
+          motorway(i, j) ||
+          occupied.has(i + "," + j) ||
+          (i >= 13 && i <= 15 && j === 1);
         const x = i + rand() * 0.43 - 0.215,
           z = j + rand() * 0.43 - 0.215,
           y = elevation(x, z, cuts);
@@ -172,7 +190,7 @@ export function landscape(scene: T.Scene) {
             );
           continue;
         }
-        const shore = Math.abs(x - riverX(z));
+        const shore = riverDistance(x, z, cuts.seed);
         if (shore < 2.04) {
           for (let n = 0; n < 4; n++) {
             const a = x + rand() * 0.36 - 0.18,
@@ -265,5 +283,62 @@ export function landscape(scene: T.Scene) {
       forest.push(mesh);
     }
   }
-  return { grid, clearLots };
+
+  return {
+    clearLots,
+    dispose() {
+      scene.remove(earth, water, grid, ...forest);
+      for (const m of forest) m.dispose();
+      for (const g of [ground, river, grid.geometry, ...Object.values(shapes)])
+        g.dispose();
+      for (const m of [earth.material, water.material, grid.material, mat])
+        m.dispose();
+    },
+  };
+}
+export function landscape(scene: T.Scene) {
+  const map = texture(),
+    chunks = new Map<string, ReturnType<typeof chunk>>();
+  let occupied = new Set<string>(),
+    cuts: Cuts = [];
+  const origin = (x: number) => Math.floor((x + 0.5) / size) * size;
+  function clearLots(next: Set<string>, terrain: Cuts) {
+    if (cuts !== terrain) {
+      for (const m of chunks.values()) m.dispose();
+      chunks.clear();
+    } else {
+      const dirty = new Set<string>();
+      for (const id of new Set([...occupied, ...next]))
+        if (occupied.has(id) !== next.has(id))
+          dirty.add(id.split(",").map(Number).map(origin).join(","));
+      for (const id of dirty) chunks.get(id)?.clearLots(next, terrain);
+    }
+    cuts = terrain;
+    occupied = next;
+  }
+  function focus(x: number, z: number, w: number, h: number, angle: number) {
+    const a = Math.abs(Math.cos(angle)),
+      b = Math.abs(Math.sin(angle));
+    const dx = a * w + (b * h) / 0.747 + 3,
+      dz = b * w + (a * h) / 0.747 + 3;
+    const keep = new Set<string>();
+    let changed = false;
+    for (let i = origin(x - dx); i <= origin(x + dx); i += size)
+      for (let j = origin(z - dz); j <= origin(z + dz); j += size) {
+        const id = i + "," + j;
+        keep.add(id);
+        if (chunks.has(id)) continue;
+        const m = chunk(scene, i, j, cuts, map);
+        m.clearLots(occupied, cuts);
+        chunks.set(id, m);
+        changed = true;
+      }
+    for (const [id, m] of chunks)
+      if (!keep.has(id)) {
+        m.dispose();
+        chunks.delete(id);
+      }
+    return changed;
+  }
+  return { clearLots, focus };
 }

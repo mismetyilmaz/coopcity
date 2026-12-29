@@ -119,13 +119,66 @@ export function layer(scene: T.Scene, ghost = false) {
             box(0, 0.69, a, 0.1, 0.12, 0.035, "#fff9df");
         }
       } else if (piece.kind === "bridge") {
-        box(0, 0.005, 0, 1, 0.09, 0.8, "#995236");
-        for (let i = -2; i <= 2; i++)
-          box(i * 0.2, 0.063, 0, 0.19, 0.03, 0.8, "#e5ad6a");
-        for (const side of [-0.38, 0.38]) {
-          box(0, 0.31, side, 1, 0.06, 0.055, "#b85434");
-          for (const x of [-0.25, 0.25])
-            box(x, 0.07, side, 0.075, 0.54, 0.075, "#814932");
+        const along = (step: number) => {
+          let n = 0;
+          while (true) {
+            const next =
+              board[
+                key({
+                  x: p.x + (turn ? 0 : (n + 1) * step),
+                  z: p.z - (turn ? (n + 1) * step : 0),
+                })
+              ];
+            if (next?.kind !== "bridge" || next.axis !== piece.axis) return n;
+            n++;
+          }
+        };
+        const left = along(-1),
+          length = left + 1 + along(1),
+          inset = length === 1 ? 0.2 : 0.5;
+        const red = "#bc4938",
+          cream = "#ffebbd",
+          steel = "#384954";
+        box(0, 0.005, 0, 1, 0.09, 0.86, steel);
+        box(0, 0.052, 0, 1, 0.012, 0.72, "#626568");
+        for (const x of [-0.25, 0.25])
+          box(x, 0.061, 0, 0.26, 0.006, 0.022, cream);
+        const cable = (t: number) => {
+          const d = Math.min(t, length - t);
+          return d < inset
+            ? 0.18 + (0.98 * d) / inset
+            : 0.4 + 0.76 * ((2 * t - length) / (length - 2 * inset)) ** 2;
+        };
+        for (const z of [-0.4, 0.4]) {
+          box(0, 0.068, z, 1, 0.05, 0.1, cream);
+          box(0, 0.17, z, 1, 0.032, 0.036, red);
+          for (let i = 0; i < 10; i++) {
+            const x = i / 10,
+              a = cable(left + x),
+              b = cable(left + x + 0.1);
+            box(
+              x - 0.45,
+              (a + b) / 2,
+              z,
+              Math.hypot(0.1, b - a) + 0.01,
+              0.032,
+              0.032,
+              red,
+              Math.atan2(b - a, 0.1),
+            );
+            if (i % 2 === 1)
+              box(x - 0.5, (a + 0.09) / 2, z, 0.015, a - 0.09, 0.015, steel);
+          }
+        }
+        for (const t of [inset, length - inset]) {
+          const x = t - left - 0.5;
+          if (Math.abs(x) > 0.49) continue;
+          for (const z of [-0.4, 0.4]) {
+            box(x, -0.16, z, 0.2, 0.38, 0.19, "#a7957d");
+            box(x, 0.59, z, 0.11, 1.26, 0.1, red);
+            box(x, 1.24, z, 0.13, 0.05, 0.12, cream);
+          }
+          for (const y of [0.88, 1.11]) box(x, y, 0, 0.1, 0.075, 0.8, red);
         }
       } else if (piece.kind === "park") {
         box(0, 0.04, 0, 0.96, 0.08, 0.96, "#78bc54");

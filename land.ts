@@ -1,7 +1,7 @@
 import * as T from "three";
 import { bounds, offer, directions, type City, type Side } from "./city";
 import { landText as t, ui } from "./tr";
-import { limit } from "./world";
+
 export function land(scene: T.Scene, buy: (side: Side, size: number) => void) {
   const group = new T.Group(),
     model = new T.PlaneGeometry().rotateX(-Math.PI / 2);
@@ -96,7 +96,7 @@ export function land(scene: T.Scene, buy: (side: Side, size: number) => void) {
       d = b.south + 0.5,
       mid = (l + r) / 2,
       z = (u + d) / 2,
-      h = limit + 0.5;
+      h = Math.max(...Object.values(b)) + 60;
     rect((l - h) / 2, 0, h + l, 2 * h, fog, 2);
     rect((r + h) / 2, 0, h - r, 2 * h, fog, 2);
     rect(mid, (u - h) / 2, r - l, h + u, fog, 2);

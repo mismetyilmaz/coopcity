@@ -83,7 +83,8 @@ import { price, config, zone } from "./config.ts";
 const day = (s) => run(s, { type: "day" });
 const rate = (s, rate) => run(s, { type: "rate", rate });
 const park = run(block, cmd("park", 0, -1));
-const report = (s) => budget(s.board, s.rate);
+const report = (s) =>
+  budget(s.board, s.rate, undefined, false, s.seed !== undefined);
 test("Günlük vergi, bakım ve mutsuzluk", () => {
   assert.equal(config.daySeconds, 30);
   assert.equal(park.cash, 2460);
@@ -522,4 +523,57 @@ test("Başlangıç bütçesi beş yol ve dört ev, park mutluluğu yükseltir", 
   assert.equal(s.cash, 0);
   assert.equal(report(s).happiness, 35);
   assert.equal(report(park).happiness, 70);
+});
+import { fresh, ground } from "./city.ts";
+import { mood } from "./economy.ts";
+test("Aynı tohum uzak arazide de aynı yüzeyi üretir", () => {
+  const sample = (seed) => {
+    const terrain = ground(fresh(seed));
+    return Array.from({ length: 160 }, (_, x) => tile(x - 80, 456, terrain));
+  };
+  assert.deepEqual(sample(21), sample(21));
+  assert.notDeepEqual(sample(21), sample(22));
+  assert(sample(21).some((p) => p.water));
+  assert(sample(21).some((p) => p.y > 0));
+});
+test("Her yönde 20 genişleme, uzak yol ve kamera", () => {
+  let s = { ...fresh(21), peak: 1000 };
+  for (const side of directions) {
+    const first = bounds(s)[side];
+    for (let i = 0; i < 20; i++)
+      s = run(s, { type: "expand", side, size: offer(s, side).size });
+    assert.equal(bounds(s)[side], first + 120);
+  }
+  assert.equal(run(s, cmd("road", -80, 0)).board["-80,0"].kind, "road");
+  assert.equal(
+    reduce(
+      { ...start, angle: 0 },
+      { type: "pan", dx: -80, dz: 0 },
+      bounds(s),
+      ground(s),
+    ).x,
+    -80,
+  );
+});
+test("Beş duygu, ev vergisi ve günlük tahsilat", () => {
+  assert.deepEqual(
+    [15, 35, 45, 50, 70].map((v) => mood(v).icon),
+    ["😢", "😟", "😐", "🙂", "😄"],
+  );
+  const s = run({ ...fresh(21), cash: 1000 }, cmd("house", 14, 1));
+  assert.equal(report(s).gross, 3);
+  assert.equal(run(s, { type: "day" }).cash, 903);
+  assert.equal(report(rate(s, "high")).gross, 2);
+  assert.equal(report(rate(s, "low")).gross, 6);
+  assert.equal(report(run(s, cmd("park", 13, 0))).gross, 17);
+});
+test("Yeni nehirde asma köprü ve tek işlemle geri alma", () => {
+  const s = fresh(21),
+    built = run(s, cmd("road", -6, 0, { x: 0, z: 0 }));
+  assert.equal(built.cash, 290);
+  assert.equal(
+    Object.values(built.board).filter((p) => p.kind === "bridge").length,
+    3,
+  );
+  assert.deepEqual(run(built, { type: "undo" }).board, s.board);
 });

@@ -15,6 +15,10 @@ import {
 import { channel } from "./rtdb";
 import type { Room, Action } from "./room";
 import type { Point } from "./city";
+// Keep transient cursors within the original RTDB coordinate range.
+const pack = (x: number) => (20 * x) / (1 + Math.abs(x));
+const unpack = (x: number) =>
+  Math.abs(x) < 20 ? Math.round(x / (20 - Math.abs(x))) : 0;
 export async function connect() {
   const settings = await fetch("./firebase-config.json", {
     cache: "no-store",
@@ -52,9 +56,9 @@ export async function connect() {
     send: (action: Action) => session.send(action),
     signal(p: Point, tool: string) {
       return set(ref(db, "signals/" + code + "/" + uid), {
-        x: p.x,
-        z: p.z,
-        tool,
+        x: pack(p.x),
+        z: pack(p.z),
+        tool: "~" + tool,
         time: serverTimestamp(),
       });
     },
@@ -70,8 +74,10 @@ export async function connect() {
         if (s.key && s.key !== uid && d?.time)
           signals(
             s.key,
-            { x: d.x, z: d.z },
-            d.tool,
+            d.tool.startsWith("~")
+              ? { x: unpack(d.x), z: unpack(d.z) }
+              : { x: d.x, z: d.z },
+            d.tool.replace(/^~/, ""),
             d.time - session.clock() + Date.now(),
           );
       }

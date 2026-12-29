@@ -16,3 +16,5 @@ Aile evi, apartman, beş kamu yapısı ve gelişim seviyeleri kodla üretildi. Y
 3.4 sürümünün arazi ağı, çim dokusu, kıyı renkleri, su, ağaçlar, işyeri tabelaları, araçları ve yayaları özgün kodla oluşturulur. Tabelalarda sistem yazı tipi kullanılır.
 
 3.5 sürümündeki otoyol, bağlantı rampaları, viyadükler ve şehir içi virajlar Three.js geometrileriyle bu oyun için üretildi.
+
+Asma köprünün kuleleri, kabloları ve tabliyesi kodla oluşturulur. Mutluluk yüzleri cihazın emoji yazı tipini kullanır.

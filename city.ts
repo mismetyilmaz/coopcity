@@ -2,7 +2,7 @@ import { price, roads, type Road } from "./config.ts";
 import { extend, rename, type Rename, type Axis } from "./names.ts";
 import { entrance, fixed, key, adjacent } from "./network.ts";
 export { key, adjacent } from "./network.ts";
-import { tile } from "./world.ts";
+import { motorway, tile, type Cuts } from "./world.ts";
 import { budget, advance } from "./economy.ts";
 import { config, building, lots, zone, type Lot, type Rate } from "./config.ts";
 export type Point = { x: number; z: number };
@@ -42,6 +42,17 @@ export function inside(c: City, p: Point) {
   return p.x >= -b.west && p.x <= b.east && p.z >= -b.north && p.z <= b.south;
 }
 export function offer(c: City, side: Side) {
+  if (c.seed !== undefined) {
+    const size = bounds(c)[side],
+      start = c.seed === 0 ? 14 : config.startArea[side];
+    const tier = Math.floor((size - start) / config.expansionStep);
+    const people = 16 + 24 * tier;
+    return {
+      size: size + config.expansionStep,
+      people,
+      price: c.peak >= people ? 0 : (tier + 1) * 500,
+    };
+  }
   const next = config.zones.find((z) => z.size > bounds(c)[side]);
   return (
     next && {
@@ -61,6 +72,7 @@ type Change = {
   owner: string;
 };
 export type City = {
+  seed?: number;
   sides?: ReturnType<typeof square>;
   legacy?: boolean;
   board: Board;
@@ -82,7 +94,26 @@ export const initial: City = {
   rate: "normal",
   cash: config.cash,
 };
-const valid = (p: Point) => tile(p.x, p.z);
+export function fresh(
+  seed = crypto.getRandomValues(new Uint32Array(1))[0] || 1,
+): City {
+  return {
+    ...initial,
+    seed,
+    sides: { ...config.startArea },
+    board: entrance(),
+    cuts: [],
+  };
+}
+const samples = new WeakMap<Point[], Cuts>();
+export function ground(c: City): Cuts {
+  if (c.seed === undefined) return c.cuts;
+  const old = samples.get(c.cuts);
+  if (old?.seed === c.seed) return old;
+  const cuts = Object.assign(c.cuts.slice(), { seed: c.seed });
+  samples.set(c.cuts, cuts);
+  return cuts;
+}
 function line(a: Point, b: Point, zFirst = false) {
   let { x, z } = a;
   const cells = [{ x, z }];
@@ -93,15 +124,17 @@ function line(a: Point, b: Point, zFirst = false) {
   }
   return cells;
 }
-function span({ x, z }: Point) {
+function span({ x, z }: Point, cuts: Cuts) {
   let l = x,
     r = x;
-  while (tile(l - 1, z)?.water) l--;
-  while (tile(r + 1, z)?.water) r++;
+  while (tile(l - 1, z, cuts)?.water) l--;
+  while (tile(r + 1, z, cuts)?.water) r++;
   return line({ x: l, z }, { x: r, z });
 }
 export function plan(city: City, c: Build) {
   const { at, end = at, type } = c;
+  const cuts = ground(city),
+    valid = (p: Point) => tile(p.x, p.z, cuts);
   const board = { ...city.board };
   let cells = [at],
     cost = 0;
@@ -109,6 +142,7 @@ export function plan(city: City, c: Build) {
     error:
       | ""
       | "entry"
+      | "motorway"
       | "bounds"
       | "flat"
       | "already"
@@ -125,13 +159,14 @@ export function plan(city: City, c: Build) {
   if (!valid(at) || !valid(end)) return result("bounds");
   if (type === "grade") {
     if (!inside(city, at)) return result("area");
-    if (tile(at.x, at.z, city.cuts)!.y < 0.01) return result("already");
+    if (tile(at.x, at.z, cuts)!.y < 0.01) return result("already");
     cost = config.grade;
     return result(city.cash < cost ? "funds" : "");
   }
   if (type === "road" && c.road !== undefined && !Object.hasOwn(roads, c.road))
     return result("bounds");
   if (building(type) && city.peak < lots[type].unlock) return result("locked");
+  if (!inside(city, at) || !inside(city, end)) return result("area");
   if (type === "road") cells = line(at, end, c.zFirst);
   if (
     type === "bridge" ||
@@ -144,11 +179,12 @@ export function plan(city: City, c: Build) {
       while (board[at.x + "," + (lo - 1)]?.axis === "z") lo--;
       while (board[at.x + "," + (hi + 1)]?.axis === "z") hi++;
       cells = line({ x: at.x, z: lo }, { x: at.x, z: hi });
-    } else cells = span(at);
+    } else cells = span(at, cuts);
     if (
       type === "bridge" &&
       [cells[0].x - 1, cells.at(-1)!.x + 1].some(
-        (x) => !tile(x, at.z) || building(board[key({ x, z: at.z })]?.kind),
+        (x) =>
+          !tile(x, at.z, cuts) || building(board[key({ x, z: at.z })]?.kind),
       )
     )
       return result("shore");
@@ -178,6 +214,8 @@ export function plan(city: City, c: Build) {
       continue;
     }
     if (!inside(city, p)) return result("area");
+    if (motorway(p.x, p.z) && (type !== "road" || Math.abs(p.z) < 16))
+      return result("motorway");
     const axis = spans.get(k);
     if (axis) {
       if (old?.kind === "bridge" && (old.axis ?? "x") === axis) continue;

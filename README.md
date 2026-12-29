@@ -1,6 +1,6 @@
 # Çiykent • Söğüt Vadisi
 
-Aşama 4.2 / 5. Tek kişilik oyun tarayıcıda çalışır ve yenilenince sıfırlanır. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
+Aşama 4.3 / 5. Tek kişilik oyun tarayıcıda çalışır ve yenilenince sıfırlanır. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
 
 ## Çevrimiçi şehir
 
@@ -14,7 +14,7 @@ Sol üstte **Çevrimiçi** düğmesine bas. Oyuncu ve şehir adını yazıp **Ş
 
 ## Firebase kurulumu
 
-Çiykent 4.2, GitHub Pages üzerinde Firebase Anonymous Authentication ve Realtime Database ile çalışır. Spark planı yeterlidir. Cloud Functions, Firestore, Node.js sunucusu ve Blaze planı gerekmez. Web yapılandırması `citycoop-11a6f` projesi için hazırdır.
+Çiykent 4.3, GitHub Pages üzerinde Firebase Anonymous Authentication ve Realtime Database ile çalışır. Spark planı yeterlidir. Cloud Functions, Firestore, Node.js sunucusu ve Blaze planı gerekmez. Web yapılandırması `citycoop-11a6f` projesi için hazırdır.
 
 1. Firebase Authentication → Sign-in method altında Anonymous seçeneğini aç. Settings → Authorized domains listesinde `mismetyilmaz.github.io` bulunmalı.
 2. [Realtime Database → Rules](https://console.firebase.google.com/project/citycoop-11a6f/database/citycoop-11a6f-default-rtdb/rules) ekranında doğru veritabanının seçildiğini doğrula. Bu oyun için ayrılmış veritabanına [database.rules.json](database.rules.json) içeriğinin tamamını yapıştırıp **Publish / Yayınla** düğmesine bas. Başka uygulama kurallarını ezme. Herkese okuma ve yazma yetkisi verme.
@@ -49,12 +49,9 @@ Ardından `npm test`, `node emulator-test.mjs` ve `node coop-test.mjs` çalışt
 
 ## Arazi sınırı ve genişleme
 
-29 × 29 karelik başlangıç alanının dışı gölgelidir. Kamerayı istediğin sınıra kaydırıp **+** düğmesine bas. Onayladığında yalnızca seçtiğin kenara üç sıra eklenir. Her kenar iki kez genişleyebilir. Örneğin doğuya ilk genişleme alanı 32 × 29 yapar. Tüm kenarlar açıldığında 41 × 41 kareye ulaşırsın.
+Yeni şehirlerin başlangıç alanı 41 × 41 karedir. Kamerayı sınıra kaydır ve **+** düğmesine bas. Her onay seçilen kenara altı sıra ekler. Doğuya ilk genişlemeden sonra alan 47 × 41 olur. Genişleme sayısı için sabit bir üst sınır yoktur. Her kenarda ilk genişleme 500, sonraki her genişleme bir öncekinden 500 daha pahalıdır. Ücretsiz genişleme eşikleri 16 kişiden başlar ve her adımda 24 kişi artar.
 
-| Kenar başına | Ücretsiz açılış | Erken satın alma |
-|---|---:|---:|
-| İlk üç sıra | 16 kişi | 500 |
-| İkinci üç sıra | 40 kişi | 1.000 |
+Her yeni şehirde rastgele bir tohum nehirlerin, tepelerin ve ağaçların konumunu belirler. Otoyol ve giriş çevresi inşaata uygun kalır. Çevrimiçi şehirlerde ilk kayıt bu tohumu içerir. Eski şehirler mevcut yüzeyini ve geçmiş günlerin gelirlerini korur. Kamera hareket ettikçe 16 × 16 karelik arazi parçaları yüklenir ve uzak parçalar kaldırılır. Yapı sayısı, cihaz belleği ve Firebase kotası pratik sınırlar oluşturur.
 
 Nüfus eşiğine ulaşınca alanı + ile ücretsiz açabilirsin. Geri al son genişletmeyi ve ücretini geri çevirir. Çevrimiçi şehirde alan ortaktır. Önceki sürümde açılan alanlar ve bakiyeler korunur. Birlikte oynarken herkes yeni sürümü yüklemeli.
 
@@ -62,7 +59,7 @@ Nüfus eşiğine ulaşınca alanı + ile ücretsiz açabilirsin. Geri al son gen
 
 1. Yol menüsünden şerit sayısını ve yönü seç. Şehir girişi tabelasının önünden merkeze doğru sürükle. Viraj veya Dik dönüş seçeneğini kullan. İlk yönde en az bir kare ilerle, sonra bırakmadan yana sürükle. Her sürükleme bir dönüş yapar. U şeklinde yol için uçtan ikinci kez sürükle. Standart çift yönlü yolun karesi 10 tutar.
 2. Yapılar → Evler → Ev seç. Yolla kenar paylaşan bir kareye küçük ev koy. Fiyatı 100. R veya döndürme düğmesiyle yönünü değiştir.
-3. Karadan başlayıp nehri düz geçerek karşı kıyıya yol çiz. Su karelerine otomatik köprü kurulur. Her su karesi 40 tutar. Önizleme toplam maliyeti gösterir.
+3. Karadan başlayıp nehri düz geçerek karşı kıyıya yol çiz. Su karelerine otomatik asma köprü kurulur. Her su karesi 40 tutar. Önizleme toplam maliyeti gösterir.
 4. Masaüstünde sol tuşu bırakınca, mobilde Onayla düğmesine dokununca işlem uygulanır. Kırmızı önizleme geçersiz konumu veya yıkılacak alanı gösterir. Esc ya da İptal ile Gez moduna dön.
 5. Yık aracı ücretin yarısını iade eder. Bir yapının son yol bağlantısı korunur. Köprü tek parça kaldırılır. Geri al son başarılı işlemi ve para değişimini bir kez tersine çevirir.
 
@@ -175,7 +172,7 @@ Otel | 32 | 960 | +89 | — | —
 Ofis kulesi | 40 | 1200 | +110 | — | —
 AVM | 48 | 1450 | +130 | — | —
 
-- Nüfus 16 ve 40 olduğunda kenar genişletmeleri ücretsiz olur.
+- Tablodaki konut vergileri taban değerlerdir. Seviye, hizmet bonusu ve vergi oranından sonra mutluluk payı uygulanır. %25 altında 😢 %10, %25–39 arasında 😟 %20, %40–49 arasında 😐 %50, %50–69 arasında 🙂 %70, %70 ve üzerinde 😄 %100 tahsil edilir. Normal oranda hizmet almayan küçük ev günde 3 kazandırır. İşyerleri bu kesintiden etkilenmez.
 - Hizmet bonusları tür başına bir kez uygulanır. Toplam bonus en fazla %75 olur. Normal vergide mutluluk %35 ile başlar. Hizmet bonusunun her puanı 3,5 mutluluk puanı getirir. Park tek başına mutluluğu %70’e yükseltir. Düşük vergi ×0,8 ve +10 puan, normal ×1 ve yüksek ×1,25 ve −20 puan getirir.
 - Hizmet alan ve en az %70 mutlu olan evler iki ardışık gün sonunda bir seviye yükselir. Üç seviyenin nüfus ve vergi çarpanları 1, 1,5 ve 2 olur. Yeni seviye bir sonraki günün vergisini etkiler.
 

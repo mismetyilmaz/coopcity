@@ -866,3 +866,13 @@ output.editable b:not([hidden]) + div {
 #parcel button:disabled {
   opacity: 0.55;
 }
+#pins .mood {
+  background: #fffaeae8;
+  padding: 2px;
+  border-radius: 50%;
+  font: 17px/1.1 system-ui;
+  box-shadow: 0 2px 4px #41341d38;
+}
+#pins .mood:after {
+  display: none;
+}

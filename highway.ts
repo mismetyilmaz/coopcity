@@ -50,6 +50,7 @@ export const paths = [
 function sample(i: number, t: number) {
   const p = paths[i].getPointAt(t);
   if (i >= 2) p.y += 0.002;
+  else p.y += 0.68 * Math.min(1, Math.max(0, (Math.abs(p.z) - 11) / 4));
   return p;
 }
 export function highway(scene: T.Scene) {
@@ -132,31 +133,6 @@ export function highway(scene: T.Scene) {
   );
   road.castShadow = road.receiveShadow = true;
   scene.add(road);
-  const field = new T.Mesh(
-    new T.PlaneGeometry(90, 192),
-    new T.MeshStandardMaterial({ color: "#89aa62" }),
-  );
-  field.rotation.x = -Math.PI / 2;
-  field.position.set(edge + 45, -0.012, 0);
-  field.receiveShadow = true;
-  scene.add(field);
-  const trees = new T.InstancedMesh(
-    new T.ConeGeometry(1, 1, 8),
-    new T.MeshStandardMaterial({ flatShading: true }),
-    500,
-  );
-  for (let i = 0; i < 500; i++) {
-    const r = 0.35 + 0.25 * Math.sin(9 * i),
-      x = far + 2.25 + ((i * 7.891) % 16),
-      z = -44 + ((i * 3.17) % 88);
-    trees.setMatrixAt(
-      i,
-      new T.Matrix4().makeScale(r, 3 * r, r).setPosition(x, 1.5 * r, z),
-    );
-    trees.setColorAt(i, new T.Color(["#396951", "#548453", "#6f944b"][i % 3]));
-  }
-  trees.castShadow = true;
-  scene.add(trees);
   const posts = new T.InstancedMesh(
     new T.BoxGeometry(),
     new T.MeshStandardMaterial({ color: "#b8b1a2" }),

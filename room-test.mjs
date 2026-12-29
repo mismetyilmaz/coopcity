@@ -102,3 +102,34 @@ test("Başkasının evine isim verilemez", () => {
   send(r, "a", action);
   assert.equal(r.city.board["14,1"].names.place, "Tuna");
 });
+test("Kayıtta ortak tohum, eski ve yeni günlerin ayrı tahsilatı", () => {
+  for (const v of [2, 3]) {
+    let r;
+    function event(n, action, time, version) {
+      r = step(r, {
+        uid: "a",
+        n,
+        time,
+        join: n === 0,
+        body: JSON.stringify({
+          title: "Göl",
+          action,
+          seq: n,
+          v: version,
+          seed: n === 0 ? 321 : undefined,
+        }),
+      });
+    }
+    event(0, { type: "join", name: "Ada" }, 0, v);
+    event(
+      1,
+      { type: "play", cmd: { type: "house", at: { x: 14, z: 1 }, turn: 0 } },
+      0,
+      v,
+    );
+    event(2, { type: "tick" }, 30000, v);
+    event(3, { type: "tick" }, 60000, 3);
+    assert.equal(r.city.seed, v === 2 ? 0 : 321);
+    assert.equal(r.players.a.cash, v === 2 ? 368 : 356);
+  }
+});

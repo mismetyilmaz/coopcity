@@ -1,11 +1,15 @@
 import { connected, key } from "./network.ts";
 import { config as c, shop, home, service, type Rate } from "./config.ts";
 import type { Board, Piece, City } from "./city.ts";
+export function mood(happy: number) {
+  return c.homeIncome.find((t) => happy >= t.min)!;
+}
 export function budget(
   board: Board,
   rate: Rate,
   owner?: string,
   legacy = false,
+  adjust = true,
 ) {
   const active = connected(board);
   const all = Object.values(board).filter((p) => active.has(key(p)));
@@ -17,7 +21,7 @@ export function budget(
     .reduce((s, p) => s + p.fee, 0);
   let people = 0,
     total = 0,
-    mood = 0;
+    totalMood = 0;
   const houses = new Map<
     Piece,
     { bonus: number; happy: number; tax: number; residents: number }
@@ -41,11 +45,16 @@ export function budget(
     );
     const def = c.homes[p.kind],
       factor = c.levels[p.level - 1];
-    const tax = def.tax * factor * (1 + bonus / 100) * c.rates[rate].factor;
+    const tax =
+      def.tax *
+      factor *
+      (1 + bonus / 100) *
+      c.rates[rate].factor *
+      (adjust ? mood(happy).share : 1);
     const residents = Math.round(def.people * factor);
     if (!owner || owner === p.owner) total += tax;
     people += residents;
-    mood += happy;
+    totalMood += happy;
     houses.set(p, { bonus, happy, tax, residents });
   }
   return {
@@ -55,11 +64,17 @@ export function budget(
     fees,
     gross: Math.round(total),
     net: Math.round(total) - fees,
-    happiness: houses.size ? Math.round(mood / houses.size) : 0,
+    happiness: houses.size ? Math.round(totalMood / houses.size) : 0,
   };
 }
 export function advance(city: City): City {
-  const b = budget(city.board, city.rate, undefined, city.legacy);
+  const b = budget(
+    city.board,
+    city.rate,
+    undefined,
+    city.legacy,
+    city.seed !== undefined,
+  );
   const board = { ...city.board };
   for (const [id, p] of Object.entries(board)) {
     const info = b.houses.get(p);

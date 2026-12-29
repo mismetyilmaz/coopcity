@@ -61,7 +61,8 @@ function point(p: Point) {
     p &&
       Number.isInteger(p.x) &&
       Number.isInteger(p.z) &&
-      Math.max(Math.abs(p.x), Math.abs(p.z)) <= 20,
+      Number.isSafeInteger(p.x) &&
+      Number.isSafeInteger(p.z),
   );
   return { x: p.x, z: p.z };
 }
@@ -156,7 +157,17 @@ export function apply(
   const step = config.daySeconds * 1000;
   if (now - r.clock >= step) {
     for (const [id, p] of Object.entries(r.players))
-      p.cash = Math.max(0, p.cash + budget(r.city.board, r.city.rate, id).net);
+      p.cash = Math.max(
+        0,
+        p.cash +
+          budget(
+            r.city.board,
+            r.city.rate,
+            id,
+            false,
+            r.city.seed !== undefined,
+          ).net,
+      );
     r.city = { ...advance(r.city), cash: 0 };
     r.rev++;
     r.clock = now - r.clock >= 2 * step ? now : r.clock + step;

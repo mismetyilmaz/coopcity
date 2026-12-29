@@ -1,5 +1,5 @@
 import { ref, get, onValue, update, type Database } from "firebase/database";
-import { square, territory } from "./city.ts";
+import { fresh, square, territory } from "./city.ts";
 import { config } from "./config.ts";
 import { createRoom, apply, type Room, type Action } from "./room.ts";
 
@@ -18,13 +18,19 @@ function current(r: Room): Room {
       }
     : r;
 }
+function upgraded(room: Room) {
+  const r = current(room);
+  return r.city.seed === undefined ? { ...r, city: { ...r.city, seed: 0 } } : r;
+}
 export function step(before: Room | undefined, e: Event) {
-  const { action, title, seq, v } = JSON.parse(e.body);
+  const { action, title, seq, v, seed } = JSON.parse(e.body);
   if (e.join !== (action.type === "join")) throw Error("invalid");
   if (!before) {
     if (!e.join || e.n !== 0) throw Error("code");
     const first = createRoom(title, e.uid, action.name, e.time);
-    if (v !== 2) {
+    if (v === 3)
+      first.city = fresh(Number.isSafeInteger(seed) && seed > 0 ? seed : 1);
+    else if (v !== 2) {
       first.city.legacy = true;
       first.city.sides = undefined;
       first.players[e.uid].cash = config.legacyCash;
@@ -37,7 +43,8 @@ export function step(before: Room | undefined, e: Event) {
     players: structuredClone(before.players),
     log: before.log.slice(),
   };
-  if (v === 2) r.city = current(r).city;
+  if (v === 2 || v === 3) r.city = current(r).city;
+  if (v === 3 && r.city.seed === undefined) r.city = { ...r.city, seed: 0 };
   const changed = apply(r, e.uid, action, e.time, seq);
   return changed ? r : before;
 }
@@ -62,7 +69,7 @@ export function channel(db: Database, uid: string, code: string) {
       }
       n++;
     }
-    if (room && room !== old) render(current(room));
+    if (room && room !== old) render(upgraded(room));
   }
   async function refresh() {
     replay((await get(root)).child("orders").val());
@@ -78,7 +85,16 @@ export function channel(db: Database, uid: string, code: string) {
         uid,
         time: clock(),
         join,
-        body: JSON.stringify({ action, title, seq, v: 2 }),
+        body: JSON.stringify({
+          action,
+          title,
+          seq,
+          v: 3,
+          seed:
+            n === 0
+              ? crypto.getRandomValues(new Uint32Array(1))[0] || 1
+              : undefined,
+        }),
       };
       if (step(room, event) === room) return;
       const patch: Record<string, unknown> = { ["orders/e" + n]: event };
@@ -127,7 +143,7 @@ export function channel(db: Database, uid: string, code: string) {
     send: append,
     listen(callback: (r: Room) => void, error: (e: Error) => void) {
       render = callback;
-      if (room) render(current(room));
+      if (room) render(upgraded(room));
       onValue(ref(db, ".info/serverTimeOffset"), (s) => {
         offset = s.val() ?? 0;
       });

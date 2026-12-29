@@ -87,6 +87,7 @@ export const ui = {
   fund: "Ortak Fon",
   school: "İlkokul",
   locked: "Nüfus hedefi gerekli",
+  motorway: "Otoyol koridoru · Kavşaktan uzakta alt geçit için yol çiz",
   area: "İnşa alanının dışında",
   move: "Gez",
   road: "Yol",
@@ -135,7 +136,7 @@ export const eco = {
   normal: "Normal",
   high: "Yüksek",
   growth:
-    "Mutluluk %35 ile başlar. Park +35 puan sağlar. Evler iki gün boyunca en az %70 mutluluk ve hizmetle gelişir.",
+    "Mutluluk %35 ile başlar. Ev vergisinin tahsil edilen payı 😢 %10 · 😟 %20 · 😐 %50 · 🙂 %70 · 😄 %100. Park +35 puan sağlar. Evler iki gün boyunca en az %70 mutluluk ve hizmetle gelişir.",
   rate: "Vergi oranı",
   max: "Tüm yapılar açık",
   up: "Ev gelişti",

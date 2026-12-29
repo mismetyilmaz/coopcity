@@ -14,7 +14,8 @@ import { bounds, inside } from "./city";
 import { landText } from "./tr";
 import { entry, connected, fixed } from "./network";
 import {
-  initial,
+  fresh,
+  ground,
   execute,
   plan,
   type Tool,
@@ -23,7 +24,8 @@ import {
 } from "./city";
 import { key } from "./city";
 import { eco } from "./tr";
-import { budget } from "./economy";
+import { houseStyles } from "./architecture";
+import { budget, mood } from "./economy";
 import { config, building, service, lots, type Lot, type Rate } from "./config";
 import { ui } from "./tr";
 import { layer } from "./buildings";
@@ -57,6 +59,7 @@ const scene = new T.Scene(),
 scene.background = new T.Color("#a6dedb");
 const sun = new T.DirectionalLight(0xffecc8, 2.15);
 sun.position.set(-23, 34, 10);
+scene.add(sun.target);
 sun.castShadow = true;
 Object.assign(sun.shadow.camera, {
   left: -31,
@@ -72,7 +75,7 @@ const life = streetLife(scene);
 highway(scene);
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 let lastLife = 0;
-const { grid, clearLots } = landscape(scene);
+const { focus, clearLots } = landscape(scene);
 const marker = new T.Mesh(
   new T.BoxGeometry(1, 0.045, 1),
   new T.MeshBasicMaterial({ color: 0xfff5a1, transparent: true, opacity: 0.8 }),
@@ -82,14 +85,14 @@ let state = { ...start, x: 16.7, z: -0.5, angle: -Math.PI / 2, scale: 0.65 },
   unit = 1,
   dirty = true;
 function send(c: Parameters<typeof reduce>[1]) {
-  state = reduce(state, c);
+  state = reduce(state, c, bounds(city), ground(city));
   dirty = true;
 }
 const output = document.querySelector("output")!;
 const namesUI = editor(output, () => city, commit);
 const cityLayer = layer(scene),
   preview = layer(scene, true);
-let city = initial,
+let city = fresh(),
   tool: Tool | "move" = "move",
   turn = 0,
   anchor: Point | null = null,
@@ -260,6 +263,16 @@ function hud() {
   for (const p of Object.values(city.board))
     if (building(p.kind) && !report.active.has(key(p)))
       label(p, "!", p.kind === "flats" ? 1.4 + p.level * 0.335 : 1.25);
+  for (const [p, h] of report.houses) {
+    const status = mood(h.happy);
+    const floors =
+      houseStyles[p.kind as keyof typeof houseStyles][0] + p.level - 1;
+    label(p, status.icon, 0.75 + 0.335 * floors, true);
+    const node = labels.at(-1)!.node;
+    node.className = "mood";
+    node.title = status.icon + " %" + h.happy + " · 🪙 " + Math.round(h.tax);
+    node.setAttribute("aria-label", node.title);
+  }
   const marked = new Set<string>();
   for (const p of Object.values(city.board)) {
     for (const a of Object.keys(p.names ?? {}) as Axis[]) {
@@ -277,7 +290,7 @@ function hud() {
             : p.kind === "flats"
               ? 1.55 + p.level * 0.34
               : 1.22;
-      label(anchor, p.names![a]!, height);
+      label(anchor, p.names![a]!, report.houses.has(p) ? 0.45 : height);
       const node = labels.at(-1)!.node;
       node.className = "placeTag";
       node.title = p.names![a]!;
@@ -353,7 +366,7 @@ function coverage(p: Point | null, k: string) {
   if (p && service(k)) {
     for (const m of [ring, disk]) {
       m.visible = true;
-      m.position.set(p.x, surface(p.x, p.z, city.cuts) + 0.11, p.z);
+      m.position.set(p.x, surface(p.x, p.z, ground(city)) + 0.11, p.z);
       m.scale.setScalar(config.services[k].radius);
     }
   }
@@ -398,9 +411,9 @@ function inspect(p: Point) {
     );
   return ui[k] + " · " + ui.linked;
 }
-clearLots(new Set(Object.keys(city.board)), city.cuts);
-cityLayer(city.board, undefined, false, city.cuts);
-life.reset(city.board, city.cuts);
+clearLots(new Set(Object.keys(city.board)), ground(city));
+cityLayer(city.board, undefined, false, ground(city));
+life.reset(city.board, ground(city));
 life.update(performance.now());
 hud();
 
@@ -434,7 +447,7 @@ function refresh() {
   ) {
     tip = onlineText.errors.owner;
     el("ok").disabled = true;
-    preview(city.board, [draft.at], true, city.cuts);
+    preview(city.board, [draft.at], true, ground(city));
     return;
   }
   const r = plan(city, draft);
@@ -459,7 +472,7 @@ function refresh() {
     draft.type === "remove" ? city.board : r.board,
     r.cells,
     !!r.error || draft.type === "remove",
-    city.cuts,
+    ground(city),
   );
 }
 function choose(k: Tool | "move") {
@@ -566,11 +579,15 @@ function draw() {
   camera.position.set(x + 40 * Math.sin(angle), 45, z + 40 * Math.cos(angle));
   camera.lookAt(x, 0, z);
   camera.updateProjectionMatrix();
-  grid.visible = true;
+  if (focus(x, z, w, h, angle)) {
+    sun.position.set(x - 23, 34, z + 10);
+    sun.target.position.set(x, 0, z);
+    renderer.shadowMap.needsUpdate = true;
+  }
   camera.updateMatrixWorld();
   parcel.draw(camera, x, z, unit);
   marker.visible = !!t;
-  if (t) marker.position.set(t.x, surface(t.x, t.z, city.cuts) + 0.08, t.z);
+  if (t) marker.position.set(t.x, surface(t.x, t.z, ground(city)) + 0.08, t.z);
   coverage(draft?.at ?? t, draft?.type ?? (t ? city.board[key(t)]?.kind : ""));
   const msg =
     tip ||
@@ -579,7 +596,7 @@ function draw() {
       ? [
           t.water
             ? tr.water
-            : surface(t.x, t.z, city.cuts) > 0.01
+            : surface(t.x, t.z, ground(city)) > 0.01
               ? tr.hill
               : tr.land,
           t.x + 21,
@@ -604,11 +621,16 @@ function draw() {
   for (const { node, point, height } of labels) {
     const v = new T.Vector3(
       point.x,
-      height + surface(point.x, point.z, city.cuts),
+      height + surface(point.x, point.z, ground(city)),
       point.z,
     ).project(camera);
     const px = ((1 + v.x) * innerWidth) / 2,
       py = ((1 - v.y) * innerHeight) / 2;
+    if (node.classList.contains("mood")) {
+      node.hidden =
+        px < -20 || py < -20 || px > innerWidth + 20 || py > innerHeight + 40;
+      if (node.hidden) continue;
+    }
     const half = node.classList.contains("placeTag")
       ? Math.min(92, 14 + (node.textContent?.length ?? 0) * 3.6)
       : 20;
@@ -786,17 +808,17 @@ function pick(e: PointerEvent) {
   const v = new T.Vector3();
   for (let i = 0; i < 9; i++) {
     ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -y), v);
-    y = surface(v.x, v.z, city.cuts);
+    y = surface(v.x, v.z, ground(city));
   }
   const x = Math.round(v.x),
     z = Math.round(v.z);
-  return tile(x, z) ? { x, z } : null;
+  return tile(x, z, ground(city)) ? { x, z } : null;
 }
 
 function rebuild() {
-  clearLots(new Set(Object.keys(city.board)), city.cuts);
-  cityLayer(city.board, undefined, false, city.cuts);
-  life.reset(city.board, city.cuts);
+  clearLots(new Set(Object.keys(city.board)), ground(city));
+  cityLayer(city.board, undefined, false, ground(city));
+  life.reset(city.board, ground(city));
   life.update(performance.now());
   renderer.shadowMap.needsUpdate = true;
 }

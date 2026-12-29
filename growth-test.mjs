@@ -12,12 +12,17 @@ try {
   p.setDefaultTimeout(80000);
   const errors = [];
   p.on("pageerror", (e) => errors.push(e));
+  await p.addInitScript(() => {
+    const original = crypto.getRandomValues.bind(crypto);
+    crypto.getRandomValues = (a) =>
+      a instanceof Uint32Array && a.length === 1 ? a.fill(21) : original(a);
+  });
   await p.goto("http://127.0.0.1:4173/");
   await p.waitForSelector("#expand-east");
   assert.equal(await p.locator("#grid,#house,#bridge,#land").count(), 0);
   assert.equal(await p.locator("section button").count(), 5);
   await p.click("#expand-east");
-  await p.screenshot({ path: "growth42.png" });
+  await p.screenshot({ path: "growth43.png" });
   assert(await p.locator("#parcel button").first().isDisabled());
   await p.locator("#parcel button").last().click();
   const size = (760 / 12) * 0.65;
@@ -31,11 +36,13 @@ try {
   await p.click("#lot-house");
   for (const x of [14, 13]) for (const z of [-2, 1]) await put(x, z);
   await p.click("#cancel");
+  assert.equal(await p.locator("#pins .mood").count(), 4);
+  await p.screenshot({ path: "mood43.png" });
   await p.click("#expand-east");
   await p.locator("#parcel button").first().click();
   await p.click("#stats");
-  await p.getByText("32 × 29", { exact: true }).waitFor();
-  console.log("PASS 16 residents > East 32 × 29");
+  await p.getByText("47 × 41", { exact: true }).waitFor();
+  console.log("PASS 16 residents > East 47 × 41");
   await p.click("#panel .heading button");
   await p.reload();
   await p.waitForSelector("#expand-east");
@@ -51,7 +58,7 @@ try {
   await p.mouse.move(600, 380);
   await p.mouse.up();
   await p.click("#move");
-  await p.screenshot({ path: "cross42.png" });
+  await p.screenshot({ path: "cross43.png" });
   assert.equal(await p.locator("small").innerText(), "🪙 290");
   await p.click("#undo");
   assert.equal(await p.locator("small").innerText(), "🪙 450");

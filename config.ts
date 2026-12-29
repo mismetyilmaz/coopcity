@@ -1,5 +1,14 @@
 export const config = {
   cash: 450,
+  startArea: { west: 26, east: 14, north: 20, south: 20 },
+  expansionStep: 6,
+  homeIncome: [
+    { min: 70, share: 1, icon: "😄" },
+    { min: 50, share: 0.7, icon: "🙂" },
+    { min: 40, share: 0.5, icon: "😐" },
+    { min: 25, share: 0.2, icon: "😟" },
+    { min: 0, share: 0.1, icon: "😢" },
+  ],
   legacyCash: 3000,
   publicMultiplier: 1.6,
   moodPerBonus: 3.5,
