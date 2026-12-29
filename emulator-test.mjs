@@ -1,59 +1,71 @@
+for (const k of ["http_proxy", "https_proxy", "HTTP_PROXY", "HTTPS_PROXY"])
+  delete process.env[k];
 import assert from "node:assert/strict";
 import { initializeApp, deleteApp } from "firebase/app";
 import { getAuth, connectAuthEmulator, signInAnonymously } from "firebase/auth";
 import {
-  getFunctions,
-  connectFunctionsEmulator,
-  httpsCallable,
-} from "firebase/functions";
-import {
-  getFirestore,
-  connectFirestoreEmulator,
-  getDoc,
-  setDoc,
-  doc,
-} from "firebase/firestore";
-const apps = [];
+  getDatabase,
+  goOffline,
+  connectDatabaseEmulator,
+  ref,
+  set,
+  get,
+  remove,
+  update,
+} from "firebase/database";
+import { channel } from "./rtdb.ts";
+const apps = [],
+  code = crypto.randomUUID().replaceAll("-", "").slice(0, 18);
 async function user(i) {
   const app = initializeApp(
-    { apiKey: "demo", projectId: "demo-ciykent" },
+    {
+      apiKey: "demo",
+      projectId: "demo-ciykent",
+      databaseURL: "https://demo-ciykent-default-rtdb.firebaseio.com",
+    },
     "p" + i,
   );
   apps.push(app);
   const auth = getAuth(app),
-    fn = getFunctions(app, "europe-west1"),
-    db = getFirestore(app);
+    db = getDatabase(app);
   connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
-  connectFunctionsEmulator(fn, "127.0.0.1", 5001);
-  connectFirestoreEmulator(db, "127.0.0.1", 8080);
+  connectDatabaseEmulator(db, "127.0.0.1", 9000);
+  const path = "towns/" + code;
+  if (!i) await assert.rejects(get(ref(db, path)));
   const uid = (await signInAnonymously(auth)).user.uid;
-  return { uid, db, call: httpsCallable(fn, "city") };
+  return { uid, db, path, session: channel(db, uid, code) };
 }
 try {
   const players = await Promise.all(
     Array.from({ length: 11 }, (_, i) => user(i)),
   );
   const [a, b] = players;
-  const { code } = (
-    await a.call({ action: { type: "create", title: "Vadi", name: "Ada" } })
-  ).data;
-  const ref = (p) => doc(p.db, "towns", code);
-  await assert.rejects(getDoc(ref(b)), { code: "permission-denied" });
-  await assert.rejects(setDoc(ref(a), { state: "test" }), {
-    code: "permission-denied",
-  });
-  for (let i = 1; i <= 9; i++)
-    await players[i].call({ code, action: { type: "join", name: "P" + i } });
+  await a.session.enter("Ada", "Vadi");
+  console.log("created");
+  for (let i = 1; i <= 9; i++) await players[i].session.enter("P" + i);
+  await assert.rejects(players[10].session.enter("X"), /full/);
+  console.log("10 players");
+  const root = ref(b.db, b.path);
+  await assert.rejects(remove(root));
+  await assert.rejects(set(ref(b.db, b.path + "/orders/e0/body"), "fake"));
   await assert.rejects(
-    players[10].call({ code, action: { type: "join", name: "X" } }),
-    /full/,
+    set(ref(b.db, b.path + "/orders/e10"), {
+      n: 10,
+      uid: a.uid,
+      time: Date.now(),
+      join: false,
+      body: "{}",
+    }),
   );
-  const play = (p, type, seq = 1, x = 14, z = 1) =>
-    p.call({
-      code,
-      seq,
-      action: { type: "play", cmd: { type, turn: 0, at: { x, z } } },
-    });
+  await assert.rejects(
+    set(ref(b.db, b.path + "/players/" + a.uid + "/cash"), 9000),
+  );
+  await assert.rejects(
+    update(root, { size: 11, ["members/" + players[10].uid]: "e10" }),
+  );
+  await assert.rejects(get(ref(a.db, "towns")));
+  const play = (p, type, x = 14, z = 1) =>
+    p.session.send({ type: "play", cmd: { type, turn: 0, at: { x, z } } });
   const results = await Promise.allSettled([
     play(a, "house"),
     play(b, "house"),
@@ -61,23 +73,26 @@ try {
   assert.equal(results.filter((r) => r.status === "fulfilled").length, 1);
   const [winner, loser] = results[0].status === "fulfilled" ? [a, b] : [b, a];
   await assert.rejects(play(loser, "remove"), /owner/);
-  const read = async () => JSON.parse((await getDoc(ref(a))).data().state);
-  const r = await read();
-  assert.equal(r.players[winner.uid].cash, 2900);
-  assert.equal(r.players[loser.uid].cash, 3000);
-  assert.equal(r.city.board["14,1"].owner, winner.uid);
-  await play(winner, "fund", 2, 13, 0);
-  const transfer = (to) =>
-    winner.call({ code, seq: 3, action: { type: "pay", amount: 2000, to } });
+  await play(winner, "fund", 13, 0);
+  const twin = channel(winner.db, winner.uid, code);
+  await twin.enter("back");
   const both = await Promise.allSettled([
-    transfer(loser.uid),
-    transfer(players[3].uid),
+    winner.session.send({ type: "pay", to: loser.uid, amount: 2000 }),
+    twin.send({ type: "pay", to: players[3].uid, amount: 2000 }),
   ]);
   assert.equal(both.filter((r) => r.status === "fulfilled").length, 1);
-  assert.equal((await read()).players[winner.uid].cash, 600);
+  const fresh = channel(loser.db, loser.uid, code);
+  await fresh.enter("back");
+  let state;
+  const stop = fresh.listen((r) => (state = r), console.error);
+  assert.equal(state.players[winner.uid].cash, 600);
+  assert.equal(state.city.board["14,1"].owner, winner.uid);
+  stop();
   console.log(
-    "PASS rules, 10 players, 11th rejected, placement race, ownership, transfer race",
+    "PASS rules, membership, placement race, ownership, transfer race, replay",
   );
 } finally {
+  for (const app of apps) goOffline(getDatabase(app));
   await Promise.all(apps.map(deleteApp));
 }
+process.exit(0);

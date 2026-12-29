@@ -1,1 +1,9 @@
-{ "apiKey": "", "authDomain": "", "projectId": "", "appId": "" }
+{
+  "apiKey": "AIzaSyDIiCTeJAPf5rmyK9mQyeAUuaFCcZ7wmzU",
+  "authDomain": "citycoop-11a6f.firebaseapp.com",
+  "databaseURL": "https://citycoop-11a6f-default-rtdb.europe-west1.firebasedatabase.app",
+  "projectId": "citycoop-11a6f",
+  "storageBucket": "citycoop-11a6f.firebasestorage.app",
+  "messagingSenderId": "167986625984",
+  "appId": "1:167986625984:web:167c390cae16ce4550dc25"
+}

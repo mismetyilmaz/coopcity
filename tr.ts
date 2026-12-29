@@ -293,6 +293,8 @@ export const onlineText = {
   price: "Dış yola bağlı bir Ortak Fon kurarak herkese transfer aç.",
   init: "Şehir kur veya katıl",
   errors: {
+    rules:
+      "Şehre erişim reddedildi. Firebase Realtime Database kurallarını kontrol et.",
     setup:
       "Çevrimiçi mod henüz yapılandırılmadı. Firebase kurulumunu README’den tamamla.",
     code: "Şehir kodu bulunamadı.",

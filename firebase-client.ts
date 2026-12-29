@@ -1,30 +1,28 @@
 import { initializeApp } from "firebase/app";
 import { getAuth, connectAuthEmulator, signInAnonymously } from "firebase/auth";
 import {
-  getFirestore,
-  connectFirestoreEmulator,
-  doc,
-  collection,
-  onSnapshot,
-  setDoc,
+  getDatabase,
+  connectDatabaseEmulator,
+  onValue,
+  ref,
+  onChildAdded,
+  onChildChanged,
+  onDisconnect,
+  set,
   serverTimestamp,
-} from "firebase/firestore";
-import {
-  getFunctions,
-  connectFunctionsEmulator,
-  httpsCallable,
-} from "firebase/functions";
+  type DataSnapshot,
+} from "firebase/database";
+import { channel } from "./rtdb";
 import type { Room, Action } from "./room";
 import type { Point } from "./city";
 export async function connect() {
   const settings = await fetch("./firebase-config.json", {
     cache: "no-store",
   }).then((r) => r.json());
-  if (!settings.projectId || !settings.apiKey) throw Error("setup");
+  if (!settings.databaseURL || !settings.apiKey) throw Error("setup");
   const app = initializeApp(settings),
     auth = getAuth(app),
-    db = getFirestore(app),
-    fn = getFunctions(app, "europe-west1");
+    db = getDatabase(app);
   if (
     settings.projectId === "demo-ciykent" &&
     ["127.0.0.1", "localhost"].includes(location.hostname)
@@ -32,34 +30,28 @@ export async function connect() {
     connectAuthEmulator(auth, "http://127.0.0.1:9099", {
       disableWarnings: true,
     });
-    connectFirestoreEmulator(db, "127.0.0.1", 8080);
-    connectFunctionsEmulator(fn, "127.0.0.1", 5001);
+    connectDatabaseEmulator(db, "127.0.0.1", 9000);
   }
   await auth.authStateReady();
   const uid = (auth.currentUser ?? (await signInAnonymously(auth)).user).uid;
-  const call = httpsCallable<unknown, { code: string; seq: number }>(
-    fn,
-    "city",
-  );
   let code = "",
-    seq = 0;
+    session: ReturnType<typeof channel>;
   return {
     uid,
+    clock: () => session.clock(),
     async enter(roomCode: string, title: string, name: string) {
-      const result = await call({
-        code: roomCode,
-        action: { type: roomCode ? "join" : "create", title, name },
-      });
-      code = result.data.code;
-      seq = result.data.seq;
+      code =
+        roomCode ||
+        Array.from(crypto.getRandomValues(new Uint8Array(9)), (b) =>
+          b.toString(16).padStart(2, "0"),
+        ).join("");
+      session = channel(db, uid, code);
+      await session.enter(name, roomCode ? undefined : title);
       return code;
     },
-    async send(action: Action) {
-      const reply = await call({ code, seq: seq + 1, action });
-      seq = Math.max(seq, reply.data.seq);
-    },
+    send: (action: Action) => session.send(action),
     signal(p: Point, tool: string) {
-      return setDoc(doc(db, "towns", code, "signals", uid), {
+      return set(ref(db, "signals/" + code + "/" + uid), {
         x: p.x,
         z: p.z,
         tool,
@@ -71,32 +63,26 @@ export async function connect() {
       signals: (id: string, p: Point, tool: string, time: number) => void,
       error: (e: Error) => void,
     ) {
-      onSnapshot(
-        doc(db, "towns", code),
-        (snap) => {
-          if (!snap.exists()) return;
-          const r = JSON.parse(snap.data().state) as Room;
-          seq = Math.max(seq, r.players[uid].seq);
-          update(r);
-        },
-        error,
-      );
-      onSnapshot(
-        collection(db, "towns", code, "signals"),
-        (snap) => {
-          for (const change of snap.docChanges()) {
-            const d = change.doc.data();
-            if (change.doc.id !== uid && d.time)
-              signals(
-                change.doc.id,
-                { x: d.x, z: d.z },
-                d.tool,
-                d.time.toMillis(),
-              );
-          }
-        },
-        error,
-      );
+      session.listen(update, error);
+      const cursor = ref(db, "signals/" + code);
+      function show(s: DataSnapshot) {
+        const d = s.val();
+        if (s.key && s.key !== uid && d?.time)
+          signals(
+            s.key,
+            { x: d.x, z: d.z },
+            d.tool,
+            d.time - session.clock() + Date.now(),
+          );
+      }
+      onChildAdded(cursor, show, error);
+      onChildChanged(cursor, show, error);
+      onValue(ref(db, ".info/connected"), (s) => {
+        if (s.val())
+          onDisconnect(ref(db, "signals/" + code + "/" + uid))
+            .remove()
+            .catch(error);
+      });
     },
   };
 }

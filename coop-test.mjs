@@ -25,6 +25,7 @@ async function page(width, height, url) {
       json: {
         apiKey: "demo",
         projectId: "demo-ciykent",
+        databaseURL: "https://demo-ciykent-default-rtdb.firebaseio.com",
         appId: "demo",
         authDomain: "demo-ciykent.firebaseapp.com",
       },

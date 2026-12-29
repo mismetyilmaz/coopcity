@@ -56,6 +56,10 @@ export function online(
   }
   function error(e: unknown) {
     const msg = e instanceof Error ? e.message : "network";
+    if (/permission.denied/i.test(msg)) {
+      note(t.errors.rules);
+      return;
+    }
     note(
       Object.hasOwn(t.errors, msg)
         ? t.errors[msg as keyof typeof t.errors]
@@ -190,7 +194,7 @@ export function online(
         if (
           room &&
           !document.hidden &&
-          Date.now() - room.clock >= config.daySeconds * 1000
+          client!.clock() - room.clock >= config.daySeconds * 1000
         )
           act({ type: "tick" });
       }, 5000);

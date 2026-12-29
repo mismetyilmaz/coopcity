@@ -1,6 +1,6 @@
 # Çiykent • Söğüt Vadisi
 
-Aşama 4 / 5. Tek kişilik oyun tarayıcıda çalışır ve yenilenince sıfırlanır. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
+Aşama 4.1 / 5. Tek kişilik oyun tarayıcıda çalışır ve yenilenince sıfırlanır. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
 
 ## Çevrimiçi şehir
 
@@ -10,53 +10,42 @@ Sol üstte **Çevrimiçi** düğmesine bas. Oyuncu ve şehir adını yazıp **Ş
 - Her oyuncu 3.000 parayla başlar. Yola bağlı konut ve işyerlerinden gelen vergi ve aktif kamu binalarının bakımı sahibine aittir. Hizmet etkileri, harita, nüfus ve kilitler ortaktır. Vergi oranını kurucu değiştirir. Arazi genişletme bedelini satın alan öder.
 - Bina, yol veya köprüyü sahibi yıkabilir. Geri alma şehirdeki en son düzenlemeyi yapan kişiye açıktır. Gez modunda kare seçerek sahibini görebilirsin.
 - Şehir adına dokunarak bütçeleri ve son 50 sohbet veya transfer kaydını gör. **Ortak Fon kur** ile 300 paraya binayı yerleştir. Dış bağlantılı bir yolun yanında olmalı. Binaya veya şehir adına dokunarak alıcı ve tutar seç. Para doğrudan iki oyuncu arasında taşınır. Binanın sahibi ayrıca onay vermez.
-- İşaretle düğmesi haritada bir noktayı geçici olarak vurgular. Diğer oyuncuların imleç etiketi seçili aracı gösterir. Oyun açıkken sunucu her 30 saniyede bir gün hesaplar. Uzun süre kimse oynamazsa geri dönüşte en fazla bir gün işlenir.
+- İşaretle düğmesi haritada bir noktayı geçici olarak vurgular. Diğer oyuncuların imleç etiketi seçili aracı gösterir. Oyun açıkken her 30 saniyede bir ortak gün işlenir. Uzun süre kimse oynamazsa geri dönüşte en fazla bir gün işlenir.
 
 ## Firebase kurulumu
 
-Yeni ve bu oyuna özel bir Firebase projesi kullan. Aşağıdaki dağıtım varsayılan Firestore veritabanının kurallarını değiştirir. Mevcut başka bir uygulamayla paylaşılan projeye doğrudan yükleme.
+Çiykent 4.1, GitHub Pages üzerinde Firebase Anonymous Authentication ve Realtime Database ile çalışır. Spark planı yeterlidir. Cloud Functions, Firestore, Node.js sunucusu ve Blaze planı gerekmez. Web yapılandırması `citycoop-11a6f` projesi için hazırdır.
 
-1. [Firebase konsolunda](https://console.firebase.google.com/) proje aç. Cloud Functions için Blaze planı gerekir. Bütçe uyarısı tanımla. Uyarılar harcamayı otomatik durdurmaz. Gerçek zamanlı okumalar, imleç yazımları ve fonksiyon çağrıları kullanım ücreti oluşturabilir.
-2. Authentication → Sign-in method → Anonymous seçeneğini etkinleştir. Authentication → Settings → Authorized domains listesine `mismetyilmaz.github.io` ekle.
-3. Firestore Database altında varsayılan `(default)` veritabanını Native modda ve üretim kurallarıyla oluştur. Functions bölgesi `europe-west1` olduğu için yakın bir Avrupa konumu seç.
-4. Bilgisayarda Node.js 22.13+ veya 24 ile projenin tamamını indir. Terminalde package.json ve firebase.json dosyalarının olduğu kökte çalış. Aşağıdaki PROJE_KIMLIGI yerine Firebase Project ID değerini yaz. Google hesabınla oturum açtıktan sonra proje kimliğini kontrol et.
+1. Firebase Authentication → Sign-in method altında Anonymous seçeneğini aç. Settings → Authorized domains listesinde `mismetyilmaz.github.io` bulunmalı.
+2. [Realtime Database → Rules](https://console.firebase.google.com/project/citycoop-11a6f/database/citycoop-11a6f-default-rtdb/rules) ekranında doğru veritabanının seçildiğini doğrula. Bu oyun için ayrılmış veritabanına [database.rules.json](database.rules.json) içeriğinin tamamını yapıştırıp **Publish / Yayınla** düğmesine bas. Başka uygulama kurallarını ezme. Herkese okuma ve yazma yetkisi verme.
+3. [Oyunu aç](https://mismetyilmaz.github.io/coopcity/?v=41), Çevrimiçi düğmesiyle bir şehir kur. Davet bağlantısını farklı bir tarayıcı profilinde açıp ikinci oyuncuyla katıl. GitHub Pages güncellemesi Firebase kurallarını kendiliğinden yayımlamaz.
+4. Başka bir projeye geçersen web uygulamasının herkese açık SDK bilgilerini, özellikle Realtime Database adresini [docs/firebase-config.json](docs/firebase-config.json) ve [public/firebase-config.json](public/firebase-config.json) içinde güncelle. Özel anahtar veya yönetici kimlik bilgisi ekleme.
+
+Konsol yerine Firebase CLI ile kural yayımlamak istersen proje kökünde şu komutları kullanabilirsin.
 
 ```sh
-npm ci
-npm --prefix functions ci
 npx firebase-tools login
-npx firebase-tools deploy --project PROJE_KIMLIGI --only firestore:rules,functions:city
+npx firebase-tools deploy --project citycoop-11a6f --only database
 ```
 
-Dağıtım öncesinde `npm run server` ortak komut kodunu ve fonksiyonu functions/index.cjs dosyasına derler. İlk dağıtımda Google Cloud servislerinin etkinleşmesi birkaç dakika sürebilir. Projede fonksiyon adı city olmalı.
+## Kayıt ve güvenlik
 
-5. Firebase → Proje ayarları → Uygulamalarım altında bir web uygulaması ekle. Hosting gerekli değil. Web SDK yapılandırmasından dört değeri [docs/firebase-config.json](docs/firebase-config.json) dosyasına yaz ve main dalına kaydet. Dosya geçerli JSON olmalı.
+Her şehir için `towns/{kod}/orders` altına sıralı komutlar eklenir. Bir komutun numarası aynı anda yalnızca bir kez yazılabilir. Çakışmada son durum okunur ve işlem yeniden değerlendirilir. Kurallar oyuncu kimliğini, on kişilik üye sınırını, kayıt sırasını ve zaman aralığını denetler. Geçmiş kayıtların değiştirilmesini veya silinmesini engeller. İmleçler `signals` altında tutulur ve bağlantı kapanınca temizlenir.
 
-```json
-{
-  "apiKey": "WEB_API_KEY",
-  "authDomain": "PROJE_KIMLIGI.firebaseapp.com",
-  "projectId": "PROJE_KIMLIGI",
-  "appId": "WEB_APP_ID"
-}
-```
+Şehir kodunu bilen ve anonim oturum açan herkes o şehrin geçmişini okuyabilir. Daveti güvenilir kişilerle paylaş. Sohbet panelinde son 50 kayıt gösterilir, eski komutlar ve sohbetler de veritabanında kalır. Şehre girerken tüm komut geçmişi indirilip oynatılır. Uzun oyunlarda veri indirme ve saklama miktarını Firebase Usage ekranından izle.
 
-GitHub Pages bu dosyayı çalışma anında okur. Bir sonraki derlemede ayarların korunması için aynı değerleri [public/firebase-config.json](public/firebase-config.json) dosyasına da yaz. Yalnızca web yapılandırması paylaşılır. Servis hesabı, özel anahtar, erişim belirteci veya Admin SDK dosyası ekleme.
+Bütçe, bina sahipliği, vergi ve geçerli hamleler her oyuncunun tarayıcısında aynı kodla hesaplanır. Geçersiz hamleler atlanır. Kurallar bütün oyun mantığını doğrulamaz. Değiştirilmiş bir istemci gereksiz kayıt ekleyebilir veya kotayı tüketebilir. Bu düzen güvenilen arkadaş grupları içindir. Eski Firestore kayıtları otomatik aktarılmaz.
 
-6. Pages güncellenince oyunu açıp şehir kur. Daveti farklı bir tarayıcı profilinde açarak ikinci oyuncuyu doğrula. Yapılandırma boş kalırsa tek kişilik oyun kullanılabilir.
+## Yerel çevrimiçi test
 
-## Sunucu ve yerel test
-
-Bu sürümde sunucu otoritesi Firebase Cloud Functions ve Firestore işlemlerinde. Firebase Authentication kimliği sunucudan alınır. İstemci şehir verisine doğrudan yazamaz. Üyeler kendi geçici imleç belgelerini güncelleyebilir. Oda durumu tek Firestore belgesindedir ve belge sınırı 1 MiB'dir. Küçük arkadaş grupları için tasarlandı. Herkese açık büyük bir dağıtım öncesinde App Check, istek sınırlandırma ve kullanım izlemesi kur.
-
-`npm ci`, `npm --prefix functions ci`, `npm run server` ve `npm run build` komutlarından sonra Java 21 kurulu bir ortamda ayrı terminallerde çalıştır.
+Node.js 24 ve Java 21 ile önce `npm ci` ve `npm run build` çalıştır. İki terminalde şu servisleri aç.
 
 ```sh
-npx firebase-tools emulators:start --project demo-ciykent --only auth,functions,firestore
+npx firebase-tools emulators:start --project demo-ciykent --only auth,database
 npx vite preview --host 127.0.0.1
 ```
 
-Sonra `npm test`, `node emulator-test.mjs` ve `node coop-test.mjs` çalıştır. Son test /usr/bin/chromium kullanır. Test web yapılandırmasını tarayıcıda geçici olarak değiştirir ve demo-ciykent projesinde yerel emülatörlere bağlanır. Üretim projesine bağlanmaz.
+Ardından `npm test`, `node emulator-test.mjs` ve `node coop-test.mjs` çalıştır. Tarayıcı testi /usr/bin/chromium kullanır ve Firebase ayarlarını geçici olarak yerel emülatörlere yönlendirir. Normal oyun gerçek projeyi kullanır.
 
 ## Arazi sınırı ve genişleme
 

@@ -125,7 +125,7 @@ function play(r: Room, uid: string, cmd: Command) {
   r.city = { ...next, cash: 0 };
   r.rev++;
 }
-// Called only inside a server transaction. The client never supplies uid or time.
+// Replay authenticated events with their recorded timestamps.
 export function apply(
   r: Room,
   uid: string,
