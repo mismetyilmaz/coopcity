@@ -8,3 +8,7 @@ Arazi, ağaçlar, çiçekler, taşlar ve su Three.js geometrileriyle kod içinde
 - [Prettier](https://prettier.io/) — MIT
 
 Yollar, köprüler ve evler kodla üretilen geometrilerdir. İnşa araçlarının simgeleri özgün SVG çizimleridir. Para simgesi sistem emojisiyle gösterilir.
+
+Aile evi, apartman, beş kamu yapısı ve gelişim seviyeleri kodla üretildi. Yapı kartları ve bütçe simgeleri sistem emojileridir.
+
+Şehir giriş tabelası, eğimli çatılar, panjurlar, balkonlar ve park ağaçları kodla oluşturulan özgün geometrilerdir.

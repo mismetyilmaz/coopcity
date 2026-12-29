@@ -212,7 +212,7 @@ nav {
   right: 18px;
   flex-direction: column;
   bottom: 50%;
-  translate: 0 50%;
+  transform: translateY(50%);
 }
 nav i {
   height: 1px;
@@ -256,7 +256,7 @@ small {
 @media (max-height: 570px) {
   nav {
     bottom: 9px;
-    translate: none;
+    transform: none;
   }
   nav #left,
   nav #right,
@@ -278,5 +278,219 @@ small {
   body:has(#move[aria-pressed="true"]) output {
     top: 12px;
     bottom: auto;
+  }
+}
+#stats {
+  position: fixed;
+  top: 26px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #fffbed;
+  box-shadow:
+    0 4px 0 #76512e38,
+    0 8px 25px #243d2829;
+  padding: 0 18px;
+  gap: 16px;
+  white-space: nowrap;
+  border-radius: 22px;
+  font-size: 15px;
+}
+#stats b:last-of-type {
+  color: #92601b;
+}
+#panel {
+  width: 410px;
+  max-width: calc(100vw - 54px);
+  max-height: 84dvh;
+  padding: 14px;
+  overflow: auto;
+}
+.heading,
+.rows > div,
+.rates {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.heading {
+  font-size: 21px;
+  padding-left: 6px;
+}
+.heading button {
+  font-size: 26px;
+}
+.goal {
+  background: #ffedbc;
+  color: #764d20;
+  padding: 10px;
+  border-radius: 14px;
+  font-size: 14px;
+  margin-bottom: 10px;
+}
+.lots {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+.lots button,
+.rates button {
+  flex-direction: column;
+  gap: 4px;
+  background: #e2efd9;
+  height: auto;
+  padding: 10px 3px;
+  font-size: 14px;
+}
+.lots button:disabled {
+  background: #f0ebde;
+  color: #776f62;
+}
+.lots button:hover:enabled {
+  background: #c7e6b4;
+}
+.rates button {
+  width: 32%;
+}
+.rates button[aria-pressed="true"] {
+  background: #237559;
+}
+em {
+  font: normal 12px system-ui;
+}
+.rows {
+  margin: 12px 4px 20px;
+  font-weight: 500;
+  line-height: 1.9;
+}
+.rates {
+  margin-top: 10px;
+}
+#panel p {
+  font-size: 14px;
+  margin: 10px 4px 0;
+}
+@media (max-width: 900px) {
+  #stats {
+    top: 96px;
+    font-size: 13px;
+    gap: 10px;
+    min-height: 40px;
+  }
+}
+@media (max-width: 600px) {
+  #stats {
+    top: 84px;
+  }
+  section button {
+    width: clamp(42px, 13.4vw, 58px);
+    min-width: 42px;
+  }
+  output {
+    white-space: normal;
+    text-align: center;
+    width: max-content;
+    max-width: 88vw;
+  }
+}
+@media (max-height: 500px) {
+  #stats {
+    top: 10px;
+    gap: 9px;
+    font-size: 12px;
+    padding: 0 10px;
+    min-height: 40px;
+  }
+  output,
+  body:has(#move[aria-pressed="true"]) output {
+    top: 59px;
+    bottom: auto;
+    padding: 5px 12px;
+  }
+}
+@media (max-height: 500px) and (max-width: 630px) {
+  #stats {
+    top: 77px;
+    left: 8px;
+    transform: none;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 9px;
+    gap: 4px;
+  }
+  header strong {
+    font-size: 16px;
+  }
+  section button {
+    width: 44px;
+    min-width: 42px;
+  }
+}
+.lots button:enabled,
+.rates button[aria-pressed="false"] {
+  color: #234836;
+}
+#panel .rates button,
+#panel .lots button {
+  padding-inline: 2px;
+}
+#panel .rates button em {
+  font-size: 11px;
+}
+#pins {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: -1;
+}
+canvas {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+}
+#pins div {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  background: #206450;
+  color: #fffbea;
+  border: 2px solid #fffbea;
+  padding: 6px 12px;
+  border-radius: 12px;
+  white-space: nowrap;
+  font-size: 13px;
+  box-shadow: 0 3px 6px #15332050;
+}
+#pins .offline {
+  background: #bd5028;
+  padding: 2px 7px;
+  border-radius: 50%;
+}
+#pins div:after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top-color: #fffbea;
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  nav {
+    top: 145px;
+    bottom: auto;
+    transform: none;
+  }
+  nav i,
+  nav #left,
+  nav #right {
+    display: none;
+  }
+  #pins .gate {
+    font-size: 11px;
+    padding: 5px 7px;
+    transform: translate(-67%, -100%);
+  }
+  #pins .gate:after {
+    left: 67%;
   }
 }

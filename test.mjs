@@ -33,7 +33,10 @@ test("Yol kesişiminde çift ücret yok", () => {
   assert.equal(street.cash, 2960);
   const cross = run(street, cmd("road", 1, -2, { x: 1, z: 2 }));
   assert.equal(cross.cash, 2920);
-  assert.equal(Object.keys(cross.board).length, 8);
+  assert.equal(
+    Object.keys(cross.board).length,
+    8 + Object.keys(initial.board).length,
+  );
 });
 test("Geçersiz veya pahalı yol kısmen kurulmaz", () => {
   for (const end of [
@@ -63,8 +66,158 @@ test("Köprü yalnızca su üzerinde ve iki kıyı arasında tek parça", () => 
   assert.equal(run(initial, cmd("bridge", 0, 0)), initial);
   const s = run(initial, cmd("bridge", -3, 0));
   assert.equal(s.cash, 2880);
-  assert.deepEqual(Object.keys(s.board), ["-4,0", "-3,0", "-2,0"]);
+  assert.deepEqual(
+    Object.keys(s.board).filter((k) => !initial.board[k]),
+    ["-4,0", "-3,0", "-2,0"],
+  );
   const removed = run(s, cmd("remove", -2, 0));
-  assert.deepEqual(removed.board, {});
+  assert.deepEqual(removed.board, initial.board);
   assert.equal(removed.cash, 2940);
+});
+import { budget } from "./economy.ts";
+import { config, zone } from "./config.ts";
+const day = (s) => run(s, { type: "day" });
+const rate = (s, rate) => run(s, { type: "rate", rate });
+const park = run(block, cmd("park", 0, -1));
+const report = (s) => budget(s.board, s.rate);
+test("Günlük vergi, bakım ve mutsuzluk", () => {
+  assert.equal(config.daySeconds, 30);
+  assert.equal(park.cash, 2610);
+  assert.equal(report(park).happiness, 70);
+  assert.equal(report(park).net, 12);
+  assert.equal(day(park).cash, 2622);
+  assert.equal(report(rate(park, "low")).net, 8);
+  assert.equal(report(rate(park, "high")).net, 16);
+  assert.equal(report(rate(park, "high")).happiness, 50);
+  assert.equal(day(day(rate(park, "high"))).board["0,1"].level, 1);
+});
+test("Aynı tür bonus vermez, bakımı ödenir", () => {
+  const double = run(park, cmd("park", 1, -1));
+  assert.equal(report(double).fees, 10);
+  assert.equal(report(double).gross, 17);
+  assert.equal(report(double).happiness, 70);
+});
+test("Tüm hizmetlerde %75 sınırı ve uzak hizmet", () => {
+  const s = { ...block, board: { ...block.board } };
+  Object.keys(config.services).forEach(
+    (kind, i) => (s.board[i - 1 + ",-1"] = { kind, x: i - 1, z: -1 }),
+  );
+  const b = report(s);
+  assert.equal(b.houses.get(s.board["0,1"]).bonus, 75);
+  assert.equal(b.fees, 115);
+  assert.equal(b.gross, 26);
+  assert.equal(day({ ...s, cash: 1 }).cash, 0);
+  delete s.board["-1,-1"];
+  assert.equal(
+    report({
+      ...s,
+      board: { ...s.board, "12,1": { kind: "park", x: 12, z: 1 } },
+    }).houses.get(s.board["0,1"]).bonus,
+    70,
+  );
+});
+test("Ev gelişimi, vergi çarpanı, nüfus ve geri alma", () => {
+  const second = day(day(park)),
+    third = day(day(second));
+  assert.equal(second.board["0,1"].level, 2);
+  assert.equal(report(second).gross, 25);
+  assert.equal(report(third).people, 8);
+  assert.equal(report(third).gross, 33);
+  assert.equal(day(day(third)).board["0,1"].level, 3);
+  assert.equal(run(third, { type: "undo" }).board["0,1"].level, 3);
+  assert.equal(day(day(block)).board["0,1"].level, 1);
+});
+test("Nüfus eşiği, genişleme ve yol şartı", () => {
+  assert.equal(plan(block, cmd("family", 1, 1)).error, "locked");
+  assert.equal(plan(block, cmd("park", 5, 2)).error, "access");
+  const grown = run(block, cmd("house", 1, -1));
+  assert.equal(grown.peak, 8);
+  const family = run(grown, cmd("family", 1, 1));
+  assert.equal(report(family).people, 16);
+  assert.equal(report(family).gross, 65);
+  assert.equal(zone(family.peak), 15);
+  assert.equal(plan(initial, cmd("road", 12, 1)).error, "area");
+  assert.equal(plan(family, cmd("road", 12, 1)).error, "");
+  assert.equal(plan(family, cmd("school", 0, -1)).error, "");
+});
+test("Her yapı için eşik, maliyet, bakım ve konut vergisi", () => {
+  for (const [kind, d] of Object.entries({
+    ...config.services,
+    ...config.homes,
+  })) {
+    const ready = { ...street, peak: d.unlock };
+    if (d.unlock)
+      assert.equal(
+        plan({ ...street, peak: d.unlock - 1 }, cmd(kind, 0, -1)).error,
+        "locked",
+      );
+    const built = run(ready, cmd(kind, 0, -1));
+    assert.equal(built.cash, street.cash - config[kind]);
+    assert.equal(report(built).net, d.tax ?? -d.fee);
+    assert.equal(
+      run(built, cmd("remove", 0, -1)).cash,
+      street.cash - config[kind] / 2,
+    );
+  }
+});
+test("Vergi oranını geri almak son günün gelirini değiştirmez", () => {
+  const high = day(rate(block, "high"));
+  const normal = run(high, { type: "undo" });
+  assert.equal(normal.cash, high.cash);
+  assert.equal(normal.rate, "normal");
+  assert.equal(normal.day, 2);
+});
+test("Gelişim koşulu bozulduğunda seri sıfırlanır", () => {
+  const first = day(park);
+  assert.equal(first.board["0,1"].progress, 1);
+  const interrupted = day(rate(first, "high"));
+  assert.equal(interrupted.board["0,1"].progress, 0);
+  assert.equal(day(rate(interrupted, "normal")).board["0,1"].level, 1);
+});
+test("Şehir girişi sabittir ve ücretsizdir", () => {
+  assert.equal(initial.cash, 3000);
+  assert.equal(plan(initial, cmd("remove", 3, 0)).error, "entry");
+  assert.equal(run(initial, cmd("house", 3, 1)).peak, 4);
+});
+test("Kopuk mahallede nüfus, gelişim, vergi ve hizmet durur", () => {
+  const cut = run(park, cmd("remove", 2, 0));
+  assert.equal(report(cut).people, 0);
+  assert.equal(report(cut).net, 0);
+  assert.equal(report(cut).fees, 0);
+  assert.equal(day(day(cut)).board["0,1"].level, 1);
+  assert.equal(report(run(cut, cmd("road", 2, 0))).people, 4);
+  assert.equal(report(run(cut, { type: "undo" })).net, 12);
+});
+test("Köprü karşı kıyıya bağlantı verir, yıkılınca bağlantı kesilir", () => {
+  const west = run(run(street, cmd("road", -5, 0)), cmd("house", -5, 1));
+  assert.equal(report(west).people, 0);
+  const joined = run(west, cmd("bridge", -3, 0));
+  assert.equal(report(joined).people, 4);
+  assert.equal(report(run(joined, cmd("remove", -3, 0))).people, 0);
+});
+test("Çapraz komşuluk ve evler yol yerine geçmez", () => {
+  const s = run(run(initial, cmd("road", 2, 1)), cmd("house", 3, 1));
+  const isolated = run(s, cmd("house", 2, 2));
+  assert.equal(report(isolated).people, 4);
+  assert.equal(report(run(isolated, cmd("road", 2, 0))).people, 8);
+});
+test("Kopuk park yakındaki bağlı eve bonus vermez", () => {
+  const isolated = run(run(street, cmd("road", 0, -3)), cmd("park", 0, -2));
+  const house = run(isolated, cmd("house", 0, -1));
+  assert.equal(house.board["0,-2"].kind, "park");
+  assert.equal(report(house).people, 4);
+  assert.equal(report(house).gross, 15);
+  assert.equal(report(house).fees, 0);
+});
+test("İkinci yol bağlantısı kesintiyi önler", () => {
+  const bypass = run(block, cmd("road", 1, -1, { x: 3, z: -1 }));
+  const cut = run(bypass, cmd("remove", 2, 0));
+  assert.equal(report(cut).people, 4);
+});
+test("Yana bitişik köprülerden geçiş olmaz", () => {
+  const first = run(street, cmd("bridge", -3, 0));
+  const parallel = run(first, cmd("bridge", -3, -1));
+  assert.equal(report(parallel).active.has("-3,0"), true);
+  assert.equal(parallel.board["-3,-1"].kind, "bridge");
+  assert.equal(report(parallel).active.has("-3,-1"), false);
 });

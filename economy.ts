@@ -1,0 +1,68 @@
+import { connected, key } from "./network.ts";
+import { config as c, home, service, type Rate } from "./config.ts";
+import type { Board, Piece, City } from "./city.ts";
+export function budget(board: Board, rate: Rate) {
+  const active = connected(board);
+  const all = Object.values(board).filter((p) => active.has(key(p)));
+  const nearby = all.flatMap((p) =>
+    service(p.kind) ? [{ ...p, ...c.services[p.kind] }] : [],
+  );
+  const fees = nearby.reduce((s, p) => s + p.fee, 0);
+  let people = 0,
+    total = 0,
+    mood = 0;
+  const houses = new Map<
+    Piece,
+    { bonus: number; happy: number; tax: number; residents: number }
+  >();
+  for (const p of all) {
+    if (!home(p.kind)) continue;
+    const types = new Map<string, number>();
+    for (const s of nearby)
+      if (Math.hypot(s.x - p.x, s.z - p.z) <= s.radius)
+        types.set(s.kind, s.bonus);
+    const bonus = Math.min(
+      c.maxBonus,
+      [...types.values()].reduce((a, b) => a + b, 0),
+    );
+    const happy = Math.min(100, c.baseMood + bonus + c.rates[rate].mood);
+    const def = c.homes[p.kind],
+      factor = c.levels[p.level - 1];
+    const tax = def.tax * factor * (1 + bonus / 100) * c.rates[rate].factor;
+    const residents = Math.round(def.people * factor);
+    total += tax;
+    people += residents;
+    mood += happy;
+    houses.set(p, { bonus, happy, tax, residents });
+  }
+  return {
+    active,
+    houses,
+    people,
+    fees,
+    gross: Math.round(total),
+    net: Math.round(total) - fees,
+    happiness: houses.size ? Math.round(mood / houses.size) : 0,
+  };
+}
+export function advance(city: City): City {
+  const b = budget(city.board, city.rate);
+  const board = { ...city.board };
+  for (const [id, p] of Object.entries(board)) {
+    const info = b.houses.get(p);
+    if (!info && p.progress) board[id] = { ...p, progress: 0 };
+    if (!info || p.level >= c.levels.length) continue;
+    const progress = info.bonus && info.happy >= c.minMood ? p.progress + 1 : 0;
+    board[id] =
+      progress >= c.growthDays
+        ? { ...p, level: p.level + 1, progress: 0 }
+        : { ...p, progress };
+  }
+  return {
+    ...city,
+    board,
+    day: city.day + 1,
+    cash: Math.max(0, city.cash + b.net),
+    peak: Math.max(city.peak, budget(board, city.rate).people),
+  };
+}

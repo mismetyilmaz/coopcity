@@ -1,21 +1,35 @@
+import { entrance, fixed, key, adjacent } from "./network.ts";
+export { key, adjacent } from "./network.ts";
 import { tile } from "./world.ts";
-import { config } from "./config.ts";
+import { budget, advance } from "./economy.ts";
+import { config, building, lots, zone, type Lot, type Rate } from "./config.ts";
 export type Point = { x: number; z: number };
-export type Kind = "road" | "bridge" | "house";
+export type Kind = "road" | "bridge" | Lot;
 export type Tool = Kind | "remove";
 export type Build = { type: Tool; at: Point; end?: Point; turn: number };
-export type Piece = Point & { kind: Kind; turn: number };
+export type Piece = Point & {
+  kind: Kind;
+  turn: number;
+  level: number;
+  progress: number;
+};
 export type Board = Record<string, Piece>;
-type Change = { before: Board; cost: number; owner: string };
-export type City = { board: Board; cash: number; last?: Change };
-export const initial: City = { board: {}, cash: config.cash };
-export const key = ({ x, z }: Point) => x + "," + z;
-export const adjacent = ({ x, z }: Point) => [
-  { x: x + 1, z },
-  { x: x - 1, z },
-  { x, z: z + 1 },
-  { x, z: z - 1 },
-];
+type Change = { before: Board; rate?: Rate; cost: number; owner: string };
+export type City = {
+  board: Board;
+  cash: number;
+  day: number;
+  peak: number;
+  rate: Rate;
+  last?: Change;
+};
+export const initial: City = {
+  board: entrance(),
+  day: 1,
+  peak: 0,
+  rate: "normal",
+  cash: config.cash,
+};
 const valid = (p: Point) => tile(p.x, p.z);
 function line(a: Point, b: Point) {
   let { x, z } = a;
@@ -42,6 +56,7 @@ export function plan(city: City, c: Build) {
   const result = (
     error:
       | ""
+      | "entry"
       | "bounds"
       | "flat"
       | "river"
@@ -50,9 +65,12 @@ export function plan(city: City, c: Build) {
       | "empty"
       | "funds"
       | "bank"
-      | "same",
+      | "same"
+      | "locked"
+      | "area",
   ) => ({ cells, cost, error, board });
   if (!valid(at) || !valid(end)) return result("bounds");
+  if (building(type) && city.peak < lots[type].unlock) return result("locked");
   if (type === "road") cells = line(at, end);
   if (
     type === "bridge" ||
@@ -63,7 +81,7 @@ export function plan(city: City, c: Build) {
     if (
       type === "bridge" &&
       [cells[0].x - 1, cells.at(-1)!.x + 1].some(
-        (x) => !tile(x, at.z) || board[key({ x, z: at.z })]?.kind === "house",
+        (x) => !tile(x, at.z) || building(board[key({ x, z: at.z })]?.kind),
       )
     )
       return result("bank");
@@ -72,29 +90,32 @@ export function plan(city: City, c: Build) {
     const k = key(p),
       old = board[k];
     if (type === "remove") {
+      if (fixed(p)) return result("entry");
       if (!old) return result("empty");
       cost -= config[old.kind] * config.refund;
       delete board[k];
       continue;
     }
+    if (Math.max(Math.abs(p.x), Math.abs(p.z)) > zone(city.peak))
+      return result("area");
     if (type !== "bridge" && valid(p)?.y !== 0) return result("flat");
     if (type === "road" && old?.kind === "road") continue;
     if (old) return result("occupied");
     if (
-      type === "house" &&
+      building(type) &&
       adjacent(p)
         .slice(0, 2)
         .some((n) => board[key(n)]?.kind === "bridge")
     )
       return result("bank");
-    board[k] = { ...p, turn: c.turn, kind: type };
+    board[k] = { ...p, turn: c.turn, kind: type, level: 1, progress: 0 };
     cost += config[type];
   }
   if (!cost) return result("same");
   if (
     Object.values(board).some(
       (p) =>
-        p.kind === "house" &&
+        building(p.kind) &&
         !adjacent(p).some((n) => board[key(n)]?.kind === "road"),
     )
   )
@@ -103,20 +124,39 @@ export function plan(city: City, c: Build) {
 }
 export function execute(
   city: City,
-  c: Build | { type: "undo" },
+  c: Build | { type: "undo" } | { type: "day" } | { type: "rate"; rate: Rate },
   owner: string,
 ): City {
+  if (c.type === "day") return advance(city);
+  if (c.type === "rate")
+    return c.rate === city.rate
+      ? city
+      : {
+          ...city,
+          rate: c.rate,
+          last: { owner, cost: 0, before: city.board, rate: city.rate },
+        };
   if (c.type === "undo") {
     const last = city.last;
-    return last?.owner === owner
-      ? { board: last.before, cash: city.cash + last.cost }
-      : city;
+    if (!last || last.owner !== owner || city.cash + last.cost < 0) return city;
+    // Retain daily progression of buildings that survived the action.
+    const board = { ...last.before };
+    for (const id in board) if (city.board[id]) board[id] = city.board[id];
+    return {
+      ...city,
+      board,
+      last: undefined,
+      rate: last.rate ?? city.rate,
+      cash: city.cash + last.cost,
+    };
   }
   const { board, cost, error } = plan(city, c);
   return error
     ? city
     : {
+        ...city,
         board,
+        peak: Math.max(city.peak, budget(board, city.rate).people),
         cash: city.cash - cost,
         last: { before: city.board, cost, owner },
       };

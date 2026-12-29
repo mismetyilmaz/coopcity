@@ -20,6 +20,16 @@ try {
       errors.push(e);
       console.log(e);
     });
+    await p.addInitScript(() => {
+      const timer = window.setInterval;
+      window.setInterval = (fn, ms, ...args) => {
+        if (ms === 30000) {
+          window.tickDay = fn;
+          return 1;
+        }
+        return timer(fn, ms, ...args);
+      };
+    });
     await p.goto("http://127.0.0.1:4173");
     await p.waitForSelector("canvas");
     const unit = Math.max(
@@ -85,8 +95,40 @@ try {
     await check(2690);
     await click("undo");
     await check(2640);
+    await click("catalog");
+    assert(await p.locator("#lot-flats").isDisabled());
+    assert(await p.locator("#lot-family").isEnabled());
+    await click("lot-park");
+    await place(0, -1);
+    if (touch) await click("ok");
+    await check(2390);
     await click("move");
-    await p.screenshot({ path: "city-" + width + ".png" });
+    await p.evaluate(() => {
+      window.tickDay();
+      window.tickDay();
+    });
+    await check(2446);
+    await click("stats");
+    await click("rate-high");
+    assert.equal(
+      await p.locator("#rate-high").getAttribute("aria-pressed"),
+      "true",
+    );
+    await click("rate-normal");
+    await p.locator(".heading button").click();
+    await click("catalog");
+    await click("lot-family");
+    await place(1, 1);
+    if (touch) await click("ok");
+    await check(2196);
+    await click("move");
+    await p.evaluate(() => {
+      window.tickDay();
+      window.tickDay();
+    });
+    await click("plus");
+    await p.waitForTimeout(350);
+    await p.screenshot({ path: "economy-" + width + ".png" });
     assert.equal(errors.length, 0);
     await p.close();
   }
