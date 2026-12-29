@@ -100,11 +100,11 @@ export function streetLife(scene: T.Scene) {
         const ahead = choices.filter((q) => q !== trip.from);
         if (choices.length === 0) {
           const start = Object.values(board).find(
-            (q) => q.x === 20 && q.z === 0,
+            (q) => q.x === 20 && q.z === -1,
           );
           if (!start) continue;
           trip.from = start;
-          trip.to = board["19,0"];
+          trip.to = board["19,-1"];
           trip.t = 0;
         } else {
           trip.from = from;

@@ -4,18 +4,52 @@ const edge = limit + 0.5;
 const v = (x: number, z: number, h = 0.045) => new T.Vector3(x, h, z);
 const near = edge + 2.7,
   far = near + 1.2;
-const paths = [
-  new T.LineCurve3(v(near, 96), v(near, -96)),
-  new T.LineCurve3(v(far, -96), v(far, 96)),
-  new T.CubicBezierCurve3(v(near, 6), v(near, 2), v(near, 0), v(edge, 0)),
-  new T.CubicBezierCurve3(v(edge, -1), v(near, -1), v(near, -3), v(near, -7)),
-  new T.CubicBezierCurve3(v(far, -8), v(far, -2), v(far, 0), v(edge, 0)),
-  new T.CubicBezierCurve3(v(edge, -1), v(far, -1), v(far, 1), v(far, 7)),
+// Looking toward the motorway, +z is right. Each slip road takes one gate lane.
+function ramp(over: boolean, inbound: boolean) {
+  const points = over
+    ? [
+        v(far + 0.24, 10),
+        v(far + 0.24, 9),
+        v(far + 0.72, 6),
+        v(far + 1, 4),
+        v(far + 0.75, 2.6, 0.24),
+        v(far + 0.05, 1.65, 0.54),
+        v(near, 0.78, 0.65),
+        v(edge + 2.08, -0.5, 0.58),
+        v(edge + 1.45, -0.8, 0.34),
+        v(edge + 0.55, -0.84, 0.07),
+        v(edge, -0.84),
+      ]
+    : [
+        v(near - 0.24, -10),
+        v(near - 0.24, -9),
+        v(near - 0.74, -6),
+        v(near - 0.84, -4),
+        v(near - 1.02, -2.5),
+        v(edge + 1.15, -1.46),
+        v(edge + 0.55, -1.16),
+        v(edge, -1.16),
+      ];
+  if (!inbound) {
+    points.reverse();
+    for (const p of points) {
+      p.z = -1 - p.z;
+      if (over) p.y = 0.045 + (p.y - 0.045) * 1.95;
+    }
+  }
+  return new T.CatmullRomCurve3(points);
+}
+export const paths = [
+  new T.LineCurve3(v(near, -96), v(near, 96)),
+  new T.LineCurve3(v(far, 96), v(far, -96)),
+  ramp(false, true),
+  ramp(false, false),
+  ramp(true, true),
+  ramp(true, false),
 ];
 function sample(i: number, t: number) {
   const p = paths[i].getPointAt(t);
-  if (i >= 4) p.y += (i === 4 ? 1.32 : 0.66) * Math.sin(Math.PI * t);
-  if (i >= 2) p.y += 0.008;
+  if (i >= 2) p.y += 0.002;
   return p;
 }
 export function highway(scene: T.Scene) {
@@ -31,7 +65,7 @@ export function highway(scene: T.Scene) {
     drop = 0,
   ) {
     const c = new T.Color(color),
-      count = i < 2 ? 384 : 56;
+      count = i < 2 ? 768 : 112;
     let prev: T.Vector3[] = [];
     for (let j = 0; j <= count; j++) {
       const t = j / count,
@@ -43,7 +77,20 @@ export function highway(scene: T.Scene) {
           .clone()
           .add(new T.Vector3(-d.z * a, y - (s === 1 ? drop : 0), d.x * a));
       });
-      if (j && (!dash || j % 2))
+      const mouth =
+        i < 2 &&
+        offset > 0 &&
+        Math.abs(p.z + 0.5) > (i ? 6.5 : 5.5) &&
+        Math.abs(p.z + 0.5) < (i ? 10.5 : 9.5);
+      const join = i >= 2 && (i % 2 ? t > 0.69 : t < 0.31);
+      const rail = i >= 4 && (y > 0.05 || drop > 0);
+      if (
+        j &&
+        !(rail && p.y < 0.18) &&
+        !(mouth && drop) &&
+        !(join && offset < 0 && y > 0) &&
+        (!(dash || mouth) || j % 4 < 2)
+      )
         for (const q of [
           prev[0],
           prev[1],
@@ -59,7 +106,7 @@ export function highway(scene: T.Scene) {
     }
   }
   paths.forEach((_, i) => {
-    const width = i < 2 ? 0.96 : 0.64;
+    const width = i < 2 ? 0.96 : 0.32;
     ribbon(i, 0, width, 0, "#505862");
     for (const s of [-1, 1]) {
       ribbon(i, s * (width / 2 - 0.035), 0.018, 0.006, "#fff6df");
@@ -69,7 +116,7 @@ export function highway(scene: T.Scene) {
         ribbon(i, (s * width) / 2, 0.033, 0.067, "#efe8d5");
       }
     }
-    ribbon(i, 0, 0.016, 0.006, "#fffdf0", true);
+    if (i < 2) ribbon(i, 0, 0.016, 0.006, "#fffdf0", true);
   });
   const g = new T.BufferGeometry();
   g.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
@@ -100,7 +147,7 @@ export function highway(scene: T.Scene) {
   );
   for (let i = 0; i < 500; i++) {
     const r = 0.35 + 0.25 * Math.sin(9 * i),
-      x = far + 1.6 + ((i * 7.891) % 16),
+      x = far + 2.25 + ((i * 7.891) % 16),
       z = -44 + ((i * 3.17) % 88);
     trees.setMatrixAt(
       i,
@@ -116,10 +163,10 @@ export function highway(scene: T.Scene) {
     2,
   );
   for (let j = 0; j < 2; j++) {
-    const p = sample(4 + j, j ? 0.27 : 0.73);
+    const p = paths[4 + j].getPoint(j ? 0.2 : 0.8);
     posts.setMatrixAt(
       j,
-      new T.Matrix4().makeScale(0.24, p.y, 0.38).setPosition(p.x, p.y / 2, p.z),
+      new T.Matrix4().makeScale(0.15, p.y, 0.19).setPosition(p.x, p.y / 2, p.z),
     );
   }
   scene.add(posts);

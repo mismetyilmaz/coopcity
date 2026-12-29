@@ -336,8 +336,8 @@ test("Beş yol türü ayrı fiyatlanır, yıkımda yarısı iade edilir", () => 
 });
 test("Giriş ve çıkış ters yönlü, tek yön sürüklemeyi izler", () => {
   const b = initial.board;
-  assert.deepEqual(exits(b, b["18,0"]), [b["17,0"]]);
-  assert.deepEqual(exits(b, b["18,-1"]), [b["19,-1"]]);
+  assert.deepEqual(exits(b, b["18,0"]), [b["19,0"]]);
+  assert.deepEqual(exits(b, b["18,-1"]), [b["17,-1"]]);
   const s = run(initial, {
     ...cmd("road", 2, 0, { x: -1, z: 0 }),
     road: "lane",
@@ -424,18 +424,73 @@ test("Tek yönlü U dönüşü girişten çıkışa kesintisiz bağlanır", () =
   const draw = (s, x, z, a, b) =>
     run(s, { ...cmd("road", x, z, { x: a, z: b }), road: "lane" });
   const s = draw(
-    draw(draw(initial, 14, 0, 10, 0), 10, 0, 10, -1),
+    draw(draw(initial, 14, -1, 10, -1), 10, -1, 10, 0),
     10,
-    -1,
+    0,
     14,
-    -1,
+    0,
   );
   assert.equal(links(s.board, s.board["12,0"]).length, 2);
-  let p = s.board["14,0"];
+  let p = s.board["14,-1"];
   for (let i = 0; i < 9; i++) {
     const next = exits(s.board, p);
     assert.equal(next.length, 1);
     p = next[0];
   }
-  assert.equal(p, s.board["14,-1"]);
+  assert.equal(p, s.board["14,0"]);
+});
+import { paths } from "./highway.ts";
+import { layer } from "./buildings.ts";
+import { Scene } from "three";
+test("Otoyol sağdan akar, rampalar dış şeritten ilgili kapı şeridine bağlanır", () => {
+  for (const [i, sign] of [
+    [0, 1],
+    [1, -1],
+  ]) {
+    const main = paths[i];
+    assert.equal(main.getTangentAt(0.5).z, sign);
+    const x = main.getPointAt(0.5).x;
+    for (const out of [0, 1]) {
+      const r = paths[2 + i * 2 + out],
+        merge = r.getPointAt(out),
+        gate = r.getPointAt(1 - out);
+      assert(Math.abs((x - merge.x) * sign - 0.24) < 1e-5);
+      assert(r.getTangentAt(out).z * sign > 0.99);
+      assert(Math.abs(gate.z - (out ? 0 : -1)) < 0.17);
+      assert(r.getTangentAt(1 - out).x * (out ? 1 : -1) > 0.99);
+      assert(Math.abs(gate.x - 20.5) < 1e-6);
+    }
+  }
+});
+test("Yamaçta komşu parçalar iki eksende de aynı kenar yüksekliğini kullanır", () => {
+  for (const axis of ["x", "z"]) {
+    const scene = new Scene(),
+      draw = layer(scene, true);
+    const a = { x: 9, z: 4 },
+      b = { ...a };
+    a[axis] -= 4;
+    b[axis] += 4;
+    const s = run(initial, cmd("road", a.x, a.z, b));
+    let previous;
+    for (let k = a[axis]; k <= b[axis]; k++) {
+      const point = { ...a, [axis]: k };
+      draw(s.board, [point]);
+      const pos = scene.children.find((m) => !m.isInstancedMesh).geometry
+        .attributes.position;
+      const sides = [new Set(), new Set()];
+      for (let j = 0; j < pos.count; j++) {
+        const x = pos.getX(j),
+          z = pos.getZ(j),
+          y = pos.getY(j),
+          along = axis === "x" ? x : z;
+        assert(y >= elevation(x, z) - 0.04);
+        for (const i of [0, 1])
+          if (Math.abs(along - k + 0.5 - i) < 0.00001)
+            sides[i].add([x, y, z].map((n) => n.toFixed(5)).join(","));
+      }
+      assert(sides[0].size >= 12);
+      if (previous) assert.deepEqual(previous, sides[0]);
+      previous = sides[1];
+    }
+  }
 });

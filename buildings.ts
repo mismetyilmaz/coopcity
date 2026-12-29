@@ -11,6 +11,14 @@ import { adjacent, key, type Board, type Point } from "./city.ts";
 import { tile } from "./world.ts";
 const crown = new T.DodecahedronGeometry(0.5, 1);
 const cube = new T.BoxGeometry();
+const shapes = new Map<number, T.BoxGeometry>();
+function roadBox(w: number, d: number) {
+  const nx = Math.ceil(w * 8),
+    nz = Math.ceil(d * 8),
+    id = nx * 100 + nz;
+  if (!shapes.has(id)) shapes.set(id, new T.BoxGeometry(1, 1, 1, nx, 1, nz));
+  return shapes.get(id)!;
+}
 export function layer(scene: T.Scene, ghost = false) {
   const mat = new T.MeshStandardMaterial({
     transparent: ghost,
@@ -18,9 +26,20 @@ export function layer(scene: T.Scene, ghost = false) {
     depthTest: !ghost,
     depthWrite: !ghost,
   });
+  const roadMat = mat.clone();
+  roadMat.vertexColors = true;
+  let roads: T.Mesh | undefined;
   const lettering = ghost ? null : shopSigns(scene);
   const meshes: T.InstancedMesh[] = [];
   return (board: Board, points?: Point[], bad = false, cuts: Cuts = []) => {
+    if (roads) {
+      scene.remove(roads);
+      roads.geometry.dispose();
+      roads = undefined;
+    }
+    const vertices: number[] = [],
+      tints: number[] = [],
+      indices: number[] = [];
     const pieces: [T.Matrix4, string][] = [];
     const leaves: typeof pieces = [];
     const shade = bad ? "#fa3841" : "#24ee84";
@@ -41,10 +60,12 @@ export function layer(scene: T.Scene, ghost = false) {
       const root = new T.Matrix4()
         .makeRotationY((turn * Math.PI) / 2)
         .setPosition(p.x, piece?.kind === "bridge" ? 0 : pad, p.z);
-      if (piece?.kind === "road") {
-        root.elements[1] = height(p.x + 0.5, p.z) - height(p.x - 0.5, p.z);
-        root.elements[9] = height(p.x, p.z + 0.5) - height(p.x, p.z - 0.5);
-      }
+      // Sample in world coordinates so adjoining tiles share a continuous surface.
+      const bend =
+        piece?.kind === "road" &&
+        [0, -0.5, 0.5].some((dx) =>
+          [0, -0.5, 0.5].some((dz) => height(p.x + dx, p.z + dz) > 0),
+        );
       function box(
         x: number,
         y: number,
@@ -61,7 +82,22 @@ export function layer(scene: T.Scene, ghost = false) {
           .multiply(new T.Matrix4().makeRotationZ(slant))
           .scale(new T.Vector3(w, h, d))
           .setPosition(x, y, z);
-        pieces.push([m.premultiply(root), ghost ? shade : color]);
+        m.premultiply(root);
+        if (!bend) {
+          pieces.push([m, ghost ? shade : color]);
+          return;
+        }
+        const shape = roadBox(w, d),
+          pos = shape.attributes.position,
+          off = vertices.length / 3;
+        const tint = new T.Color(ghost ? shade : color),
+          q = new T.Vector3();
+        for (let i = 0; i < pos.count; i++) {
+          q.fromBufferAttribute(pos, i).applyMatrix4(m);
+          vertices.push(q.x, q.y - base + height(q.x, q.z), q.z);
+          tints.push(tint.r, tint.g, tint.b);
+        }
+        for (const i of shape.index!.array) indices.push(i + off);
       }
       if (ghost && (bad || piece?.kind !== "road"))
         box(0, 0.04, 0, 0.97, 0.05, 0.97, shade);
@@ -69,7 +105,7 @@ export function layer(scene: T.Scene, ghost = false) {
       if (building(piece.kind)) box(0, -0.157, 0, 0.92, 0.34, 0.92, "#967a5c");
       if (piece.kind === "road") {
         pavement(piece, board, box);
-        if (p.x === entry.x && p.z === 0) {
+        if (p.x === entry.x && p.z === entry.z) {
           for (const a of [-0.43, 0.43])
             box(0, 0.345, a, 0.032, 0.69, 0.04, "#394845");
           box(0, 0.69, 0, 0.075, 0.24, 0.91, "#faf6dc");
@@ -357,6 +393,17 @@ export function layer(scene: T.Scene, ghost = false) {
       mesh.renderOrder = ghost ? 10 : 0;
       scene.add(mesh);
       meshes.push(mesh);
+    }
+    if (vertices.length) {
+      const g = new T.BufferGeometry();
+      g.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
+      g.setAttribute("color", new T.Float32BufferAttribute(tints, 3));
+      g.setIndex(indices);
+      g.computeVertexNormals();
+      roads = new T.Mesh(g, roadMat);
+      roads.castShadow = roads.receiveShadow = !ghost;
+      roads.renderOrder = ghost ? 10 : 0;
+      scene.add(roads);
     }
     lettering?.finish();
     batch(cube, pieces);

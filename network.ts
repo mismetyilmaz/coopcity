@@ -1,7 +1,7 @@
 import type { Board, Point } from "./city.ts";
 import { limit } from "./world.ts";
 import { building } from "./config.ts";
-export const entry = { x: 14, z: 0 };
+export const entry = { x: 14, z: -1 };
 export function entrance(): Board {
   const road: Board = {};
   for (let x = entry.x; x <= limit; x++)
@@ -14,7 +14,7 @@ export function entrance(): Board {
         level: 1,
         progress: 0,
         road: "avenue",
-        dir: z === 0 ? 2 : 0,
+        dir: z === entry.z ? 2 : 0,
       };
   return road;
 }
@@ -29,7 +29,7 @@ export const adjacent = ({ x, z }: Point) => [
 ];
 // Only the map boundary feeds the network. Bridges run east-west.
 export function connected(board: Board) {
-  const queue = [{ x: limit, z: 0 }];
+  const queue = [{ x: limit, z: entry.z }];
   const reached = new Set<string>();
   if (board[key(queue[0])]?.kind !== "road") return reached;
   reached.add(key(queue[0]));

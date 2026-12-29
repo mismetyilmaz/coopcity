@@ -65,9 +65,9 @@ try {
     await click("curve");
     await click("way-lane");
     await drag([
-      [14, 0],
-      [13, 0],
-      [13, 4],
+      [14, -1],
+      [13, -1],
+      [13, 3],
     ]);
     await snap("turn");
     assert.equal(await p.locator("small").innerText(), "🪙 2.970");
@@ -80,7 +80,7 @@ try {
       [12, -3],
     ]);
     await click("move");
-    await snap("roads35");
+    await snap("roads36");
     assert.equal(await p.locator("small").innerText(), "🪙 2.920");
     assert.deepEqual(errors, []);
     console.log(width, "OK");

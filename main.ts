@@ -238,7 +238,7 @@ function hud() {
   pins.replaceChildren();
   labels = [];
   if (
-    !city.board[key({ x: entry.x - 1, z: 0 })] &&
+    !city.board[key({ x: entry.x - 1, z: entry.z })] &&
     !city.board[key(entry)]?.names?.x
   )
     label(entry, ui.gate, 1, true);

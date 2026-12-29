@@ -1,6 +1,6 @@
 # Çiykent • Söğüt Vadisi
 
-Aşama 3.5 / 5. 41 × 41 karelik vadiyi keşfet ve bir kare seçerek türünü ve koordinatlarını incele. Şehri kurmaya 3.000 parayla başla. Sayfayı yenileyince şehir sıfırlanır. Kayıt ve ortak oyun dördüncü aşamada eklenecek.
+Aşama 3.6 / 5. 41 × 41 karelik vadiyi keşfet ve bir kare seçerek türünü ve koordinatlarını incele. Şehri kurmaya 3.000 parayla başla. Sayfayı yenileyince şehir sıfırlanır. Kayıt ve ortak oyun dördüncü aşamada eklenecek.
 
 ## Arazi sınırı ve genişleme
 
@@ -47,7 +47,7 @@ Gez modunda bir binanın tabanını, yol karesini veya köprüyü seç. Bilgi ku
 
 ## Şehir girişi ve doluluk
 
-Haritanın dışında iki yönde uzanan otoyol, dört rampayla başlangıç arazisinin doğu sınırına bağlanır. Otoyoldaki araçlar ve şehir içi hareket ayrı görsel döngülerdir. Otoyoldan gelen iki ayrı tek yönlü yol ücretsizdir ve korunur. Tabelanın önünden uzatabilir veya yanına sokak bağlayabilirsin. Yalnızca ortak kenarı olan yollar birleşir. Nehrin iki kıyısı köprüyle bağlanır. Binalar, çapraz kareler ve yan yana iki köprünün korkulukları geçiş sağlamaz.
+Haritanın dışında iki yönde uzanan otoyol, dört rampayla başlangıç arazisinin doğu sınırına bağlanır. Otoyoldaki araçlar ve şehir içi hareket ayrı görsel döngülerdir. Şehirde ve otoyolda trafik sağdan akar. Dış şeritlerden ayrılan rampalar, şehir sınırında iki şeritli giriş ve çıkışa bağlanır. Yamaçta asfalt, çizgiler ve kaldırımlar arazi yüksekliğini birlikte izler. Otoyoldan gelen iki ayrı tek yönlü yol ücretsizdir ve korunur. Tabelanın önünden uzatabilir veya yanına sokak bağlayabilirsin. Yalnızca ortak kenarı olan yollar birleşir. Nehrin iki kıyısı köprüyle bağlanır. Binalar, çapraz kareler ve yan yana iki köprünün korkulukları geçiş sağlamaz.
 
 Bağımsız bir sokak ve yanına yapılar kurabilirsin. Dışarıya yol yoksa ünlem görünür. Gez modunda yapının tabanına dokunarak durumunu kontrol et. Bağlantı yokken evler nüfus ve vergi üretmez, seviye atlamaz. Kamu yapılarının hizmeti ve bakım gideri durur. Bir yol veya köprü yıkıldığında alternatif güzergâh varsa mahalle çalışmaya devam eder. Yeniden bağlantı kurduğunda doluluk ve hizmet anında geri döner. Kazanılan bina seviyeleri ve açılmış alanlar korunur.
 
