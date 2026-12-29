@@ -1,5 +1,6 @@
 export const config = {
-  cash: 450,
+  cash: 2000,
+  previousCash: 450,
   milestones: {
     middle: 32,
     high: 64,

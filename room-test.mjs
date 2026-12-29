@@ -24,8 +24,8 @@ test("Vergi ve bakım kişisel, hizmet etkisi ortak, gün yalnızca bir kez işl
   apply(r, "a", { type: "tick" }, 30000);
   apply(r, "b", { type: "tick" }, 30000);
   assert.equal(r.city.day, 2);
-  assert.equal(view(r, "a").cash, 367);
-  assert.equal(view(r, "b").cash, 45);
+  assert.equal(view(r, "a").cash, 1917);
+  assert.equal(view(r, "b").cash, 1595);
   assert.throws(() => play(r, "a", "day"), /invalid/);
   assert.throws(() => play(r, "b", "house"), /rejected/);
 });
@@ -35,7 +35,7 @@ test("Sahiplik, yıkım iadesi, yetkisiz geri alma", () => {
   assert.throws(() => play(r, "b", "remove"), /owner/);
   assert.throws(() => play(r, "b", "undo"), /owner/);
   play(r, "a", "remove");
-  assert.equal(r.players.a.cash, 400);
+  assert.equal(r.players.a.cash, 1950);
   play(r, "a", "undo");
   assert.equal(r.city.board["14,1"].owner, "a");
 });
@@ -48,8 +48,8 @@ test("Ortak Fon, tutar ve işlem tekrarı kontrol edilir", () => {
     assert.throws(() => send(r, "b", { ...pay, amount }), /amount/);
   send(r, "b", pay);
   assert.throws(() => apply(r, "b", pay, 2, 1), /stale/);
-  assert.equal(r.players.a.cash, 230);
-  assert.equal(r.players.b.cash, 370);
+  assert.equal(r.players.a.cash, 1780);
+  assert.equal(r.players.b.cash, 1920);
   play(r, "a", "remove");
   assert.throws(() => send(r, "b", pay), /fund/);
 });
@@ -190,4 +190,27 @@ test("4.4 sokakları korunur, farklı oyuncuların yeni paralel yolları ayrı k
   event("b", 5, { type: "play", cmd: { type: "undo" } }, 3);
   assert(!connected(r.city.board).has("9,1"));
   assert(connected(r.city.board).has("8,0"));
+});
+test("4.5 bakiyeleri korunur, yeni katılımcı ve kurucu 2000 ile başlar", () => {
+  const join = (before, uid, v, n) =>
+    step(before, {
+      uid,
+      n,
+      join: true,
+      time: 0,
+      body: JSON.stringify({
+        v,
+        title: "Ada",
+        seed: 21,
+        seq: 1,
+        action: { type: "join", name: uid },
+      }),
+    });
+  const old = join(join(undefined, "Ada", 5, 0), "Can", 5, 1);
+  play(old, "Ada", "house");
+  const updated = join(old, "Ece", 6, 3);
+  assert.equal(updated.players.Ada.cash, 350);
+  assert.equal(updated.players.Can.cash, 450);
+  assert.equal(updated.players.Ece.cash, 2000);
+  assert.equal(join(undefined, "Deniz", 6, 0).players.Deniz.cash, 2000);
 });

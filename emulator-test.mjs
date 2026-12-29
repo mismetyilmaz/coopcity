@@ -77,8 +77,8 @@ try {
   const twin = channel(winner.db, winner.uid, code);
   await twin.enter("back");
   const both = await Promise.allSettled([
-    winner.session.send({ type: "pay", to: loser.uid, amount: 40 }),
-    twin.send({ type: "pay", to: players[3].uid, amount: 40 }),
+    winner.session.send({ type: "pay", to: loser.uid, amount: 1590 }),
+    twin.send({ type: "pay", to: players[3].uid, amount: 1590 }),
   ]);
   assert.equal(both.filter((r) => r.status === "fulfilled").length, 1);
   const fresh = channel(loser.db, loser.uid, code);

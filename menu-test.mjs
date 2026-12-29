@@ -24,6 +24,7 @@ try {
   await click("newCity");
   await p.fill("#soloTitle", "Ihlamur");
   await click("startCity");
+  assert.equal(await p.innerText("header small"), "🪙 2.000");
   assert.equal(await p.innerText("header strong"), "Ihlamur");
   await click("road");
   assert.equal(await p.locator("#curve,#square").count(), 0);
@@ -38,7 +39,7 @@ try {
   await p.reload();
   await click("continue");
   assert.equal(await p.innerText("header strong"), "Ihlamur");
-  assert.equal(await p.innerText("header small"), "🪙 440");
+  assert.equal(await p.innerText("header small"), "🪙 1.990");
   await click("undo");
   assert(!(await saved()).city.board["13,0"]);
   await click("online");

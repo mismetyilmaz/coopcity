@@ -26,7 +26,7 @@ try {
   assert.equal(await p.locator("section button").count(), 5);
   await p.click("#expand-east");
   await p.screenshot({ path: "growth43.png" });
-  assert(await p.locator("#parcel button").first().isDisabled());
+  assert(await p.locator("#parcel button").first().isEnabled());
   await p.locator("#parcel button").last().click();
   const size = (760 / 12) * 0.65;
   const put = (x, z) =>
@@ -65,9 +65,9 @@ try {
   await p.mouse.up();
   await p.click("#move");
   await p.screenshot({ path: "cross43.png" });
-  assert.equal(await p.locator("small").innerText(), "🪙 290");
+  assert.equal(await p.locator("small").innerText(), "🪙 1.840");
   await p.click("#undo");
-  assert.equal(await p.locator("small").innerText(), "🪙 450");
+  assert.equal(await p.locator("small").innerText(), "🪙 2.000");
   assert.deepEqual(errors, []);
   console.log("PASS toolbar, east expansion offer, houses, bridge and undo");
 } finally {

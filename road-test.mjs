@@ -73,7 +73,7 @@ try {
       [13, 3],
     ]);
     await snap("turn");
-    assert.equal(await p.locator("small").innerText(), "🪙 420");
+    assert.equal(await p.locator("small").innerText(), "🪙 1.970");
     await click("road");
 
     await click("way-street");
@@ -84,7 +84,7 @@ try {
     ]);
     await click("move");
     await snap("roads36");
-    assert.equal(await p.locator("small").innerText(), "🪙 370");
+    assert.equal(await p.locator("small").innerText(), "🪙 1.920");
     assert.deepEqual(errors, []);
     console.log(width, "OK");
     await p.close();

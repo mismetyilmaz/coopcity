@@ -53,6 +53,8 @@ try {
   await b.waitForSelector("#invite");
   await a.locator("#players").getByText("Deniz", { exact: false }).waitFor();
   console.log("joined");
+  for (const page of [a, b])
+    assert.equal(await page.locator("header small").textContent(), "🪙 2.000");
   await a.click("#dismissOnline");
   await b.tap("#dismissOnline");
   await b.tap("#chatButton");
@@ -77,8 +79,14 @@ try {
   await b.selectOption("#recipient", { label: "Ada" });
   await b.fill("#amount", "123");
   await b.tap("#transfer button");
-  await a.locator("small").getByText(/273/).waitFor();
-  await b.locator("small").getByText(/327/).waitFor();
+  await a
+    .locator("small")
+    .getByText(/1[.]823/)
+    .waitFor();
+  await b
+    .locator("small")
+    .getByText(/1[.]877/)
+    .waitFor();
   console.log("paid");
   await b.setViewportSize({ width: 844, height: 390 });
   await b.locator("#transfer").scrollIntoViewIfNeeded();
