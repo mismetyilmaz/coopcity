@@ -1,0 +1,10 @@
+# Çiykent kaynakları
+
+Arazi, ağaçlar, çiçekler, taşlar ve su Three.js geometrileriyle kod içinde üretildi. Logo ve düğmeler özgün SVG çizimleridir. Sistem yazı tipi kullanılır. Harici görsel, model veya ses dosyası yoktur.
+
+- [Three.js](https://threejs.org/) — MIT
+- [Vite](https://vite.dev/) — MIT
+- [TypeScript](https://www.typescriptlang.org/) ve [Playwright](https://playwright.dev/) — Apache 2.0
+- [Prettier](https://prettier.io/) — MIT
+
+Yollar, köprüler ve evler kodla üretilen geometrilerdir. İnşa araçlarının simgeleri özgün SVG çizimleridir. Para simgesi sistem emojisiyle gösterilir.

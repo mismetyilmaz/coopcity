@@ -1,0 +1,48 @@
+export const tr = {
+  title: "Çiykent",
+  region: "Söğüt Vadisi",
+  grid: "Izgara",
+  help: "Kontroller",
+  left: "Sola döndür",
+  right: "Sağa döndür",
+  home: "Merkezle",
+  plus: "Yaklaş",
+  minus: "Uzaklaş",
+  water: "Nehir",
+  hill: "Tepe",
+  land: "Çayır",
+  close: "Tamam",
+  hint: "Bir kare seçerek araziyi incele",
+  desktop:
+    "WASD ile gezin. Sağ tuşu basılı tutup sürükleyerek döndürün. Fare tekerleğiyle yakınlaşın. Sol tıkla kare seçin, Esc ile seçimi kaldırın.",
+  mobile:
+    "Tek parmakla kaydırın. İki parmağınızı açıp kapatarak yakınlaşın veya uzaklaşın. İki parmağınızı çevirerek döndürün. Bir kareye dokunarak araziyi inceleyin.",
+};
+export const ui = {
+  move: "Gez",
+  road: "Yol",
+  house: "Ev",
+  bridge: "Köprü",
+  remove: "Yık",
+  undo: "Geri al",
+  turn: "Döndür",
+  ok: "Onayla",
+  cancel: "İptal",
+  bounds: "Harita dışında",
+  flat: "Düz karayı seç",
+  river: "Nehri seç",
+  bank: "Köprü girişini boş bırak",
+  occupied: "Kare dolu",
+  access: "Ev yola bitişik olmalı",
+  empty: "Yıkılacak yapı yok",
+  funds: "Para yetersiz",
+  same: "Burada yol var",
+  tips: {
+    road: "Yol için sürükle",
+    bridge: "Nehirde bir kare seç",
+    house: "Yol kenarını seç",
+    remove: "Yapı seç · %50 iade",
+  },
+  instructions:
+    "Yol için düz karada sürükle. Ev için yola komşu bir kare seç. Köprü için suya dokun. R evi döndürür. Dokunmatik ekranda Onayla ile işlemi tamamla.",
+};
