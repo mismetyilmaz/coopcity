@@ -1,5 +1,8 @@
 export const config = {
-  cash: 3000,
+  cash: 450,
+  legacyCash: 3000,
+  publicMultiplier: 1.6,
+  moodPerBonus: 3.5,
   fund: 300,
   playerLimit: 10,
   road: 10,
@@ -139,7 +142,7 @@ export const config = {
   },
   levels: [1, 1.5, 2],
   maxBonus: 75,
-  baseMood: 60,
+  baseMood: 35,
   minMood: 70,
   growthDays: 2,
   zones: [
@@ -169,3 +172,9 @@ export const roads = {
   express: { cost: 36, lanes: 6, one: false, width: 0.94 },
 };
 export type Road = keyof typeof roads;
+
+export function price(k: Lot | "road" | "bridge" | "grade", legacy = false) {
+  return !legacy && service(k) && k !== "fund"
+    ? Math.round(config[k] * config.publicMultiplier)
+    : config[k];
+}

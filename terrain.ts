@@ -64,7 +64,7 @@ export function landscape(scene: T.Scene) {
     new T.LineBasicMaterial({
       color: 0xfffce0,
       transparent: true,
-      opacity: 0.4,
+      opacity: 0.24,
     }),
   );
   scene.add(grid);

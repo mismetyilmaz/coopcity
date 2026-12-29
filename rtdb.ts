@@ -1,4 +1,6 @@
 import { ref, get, onValue, update, type Database } from "firebase/database";
+import { square, territory } from "./city.ts";
+import { config } from "./config.ts";
 import { createRoom, apply, type Room, type Action } from "./room.ts";
 
 type Event = {
@@ -8,12 +10,26 @@ type Event = {
   body: string;
   join: boolean;
 };
-function step(before: Room | undefined, e: Event) {
-  const { action, title, seq } = JSON.parse(e.body);
+function current(r: Room): Room {
+  return r.city.legacy
+    ? {
+        ...r,
+        city: { ...r.city, legacy: false, sides: square(territory(r.city)) },
+      }
+    : r;
+}
+export function step(before: Room | undefined, e: Event) {
+  const { action, title, seq, v } = JSON.parse(e.body);
   if (e.join !== (action.type === "join")) throw Error("invalid");
   if (!before) {
     if (!e.join || e.n !== 0) throw Error("code");
-    return createRoom(title, e.uid, action.name, e.time);
+    const first = createRoom(title, e.uid, action.name, e.time);
+    if (v !== 2) {
+      first.city.legacy = true;
+      first.city.sides = undefined;
+      first.players[e.uid].cash = config.legacyCash;
+    }
+    return first;
   }
   // The city reducer returns immutable boards. Copy only the mutable wallet and log data.
   const r = {
@@ -21,6 +37,7 @@ function step(before: Room | undefined, e: Event) {
     players: structuredClone(before.players),
     log: before.log.slice(),
   };
+  if (v === 2) r.city = current(r).city;
   const changed = apply(r, e.uid, action, e.time, seq);
   return changed ? r : before;
 }
@@ -45,7 +62,7 @@ export function channel(db: Database, uid: string, code: string) {
       }
       n++;
     }
-    if (room && room !== old) render(room);
+    if (room && room !== old) render(current(room));
   }
   async function refresh() {
     replay((await get(root)).child("orders").val());
@@ -61,7 +78,7 @@ export function channel(db: Database, uid: string, code: string) {
         uid,
         time: clock(),
         join,
-        body: JSON.stringify({ action, title, seq }),
+        body: JSON.stringify({ action, title, seq, v: 2 }),
       };
       if (step(room, event) === room) return;
       const patch: Record<string, unknown> = { ["orders/e" + n]: event };
@@ -110,7 +127,7 @@ export function channel(db: Database, uid: string, code: string) {
     send: append,
     listen(callback: (r: Room) => void, error: (e: Error) => void) {
       render = callback;
-      if (room) render(room);
+      if (room) render(current(room));
       onValue(ref(db, ".info/serverTimeOffset"), (s) => {
         offset = s.val() ?? 0;
       });

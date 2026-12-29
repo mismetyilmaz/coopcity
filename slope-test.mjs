@@ -14,7 +14,7 @@ try {
   p.on("pageerror", (e) => errors.push(e));
   p.setDefaultTimeout(90000);
   await p.goto("http://127.0.0.1:4173");
-  await p.waitForSelector("#land");
+  await p.waitForSelector("#online");
   const u = (650 / 12) * 0.65;
   async function drag(a, b, button = "left") {
     await p.mouse.move(...a);
@@ -33,7 +33,7 @@ try {
   await p.mouse.wheel(0, -850);
   await p.waitForTimeout(1500);
   await p.screenshot({ path: "slope36.png" });
-  assert.equal(await p.locator("small").innerText(), "🪙 2.890");
+  assert.equal(await p.locator("small").innerText(), "🪙 340");
   await drag([500, 300], [555, 300], "right");
   await p.screenshot({ path: "slope36-side.png" });
   assert.deepEqual(errors, []);

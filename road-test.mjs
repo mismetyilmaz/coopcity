@@ -25,7 +25,7 @@ try {
       console.log(e);
     });
     await p.goto("http://127.0.0.1:4173");
-    await p.waitForSelector("#land");
+    await p.waitForSelector("#online");
     const click = (id) => (touch ? p.tap("#" + id) : p.click("#" + id));
     const unit = Math.max(
       width / 23,
@@ -70,7 +70,7 @@ try {
       [13, 3],
     ]);
     await snap("turn");
-    assert.equal(await p.locator("small").innerText(), "🪙 2.970");
+    assert.equal(await p.locator("small").innerText(), "🪙 420");
     await click("road");
     await click("square");
     await click("way-street");
@@ -81,7 +81,7 @@ try {
     ]);
     await click("move");
     await snap("roads36");
-    assert.equal(await p.locator("small").innerText(), "🪙 2.920");
+    assert.equal(await p.locator("small").innerText(), "🪙 370");
     assert.deepEqual(errors, []);
     console.log(width, "OK");
     await p.close();

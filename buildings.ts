@@ -45,7 +45,12 @@ export function layer(scene: T.Scene, ghost = false) {
     const shade = bad ? "#fa3841" : "#24ee84";
     for (const p of points ?? Object.values(board)) {
       const piece = board[key(p)];
-      const turn = piece && building(piece.kind) ? piece.turn : 0;
+      const turn =
+        piece?.axis === "z"
+          ? 1
+          : piece && building(piece.kind)
+            ? piece.turn
+            : 0;
       const height = (x: number, z: number) =>
         Math.max(0, elevation(x, z, cuts));
       const base = height(p.x, p.z);

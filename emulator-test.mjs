@@ -77,15 +77,15 @@ try {
   const twin = channel(winner.db, winner.uid, code);
   await twin.enter("back");
   const both = await Promise.allSettled([
-    winner.session.send({ type: "pay", to: loser.uid, amount: 2000 }),
-    twin.send({ type: "pay", to: players[3].uid, amount: 2000 }),
+    winner.session.send({ type: "pay", to: loser.uid, amount: 40 }),
+    twin.send({ type: "pay", to: players[3].uid, amount: 40 }),
   ]);
   assert.equal(both.filter((r) => r.status === "fulfilled").length, 1);
   const fresh = channel(loser.db, loser.uid, code);
   await fresh.enter("back");
   let state;
   const stop = fresh.listen((r) => (state = r), console.error);
-  assert.equal(state.players[winner.uid].cash, 600);
+  assert.equal(state.players[winner.uid].cash, 10);
   assert.equal(state.city.board["14,1"].owner, winner.uid);
   stop();
   console.log(

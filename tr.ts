@@ -1,7 +1,7 @@
 export const tr = {
   title: "Çiykent",
   region: "Söğüt Vadisi",
-  grid: "Izgara",
+  chatButton: "Sohbet",
   help: "Kontroller",
   left: "Sola döndür",
   right: "Sağa döndür",
@@ -98,7 +98,7 @@ export const ui = {
   ok: "Onayla",
   cancel: "İptal",
   bounds: "Harita dışında",
-  flat: "Suya yalnızca köprü kurulabilir",
+  flat: "Yolu iki kıyı arasında düz çiz",
   river: "Nehri seç",
   already: "Burada tepe yok",
   shore: "Köprü girişini boş bırak",
@@ -115,7 +115,7 @@ export const ui = {
     remove: "Yapı seç · %50 iade",
   },
   instructions:
-    "Şehir girişinden yol çiz. Bağlantısı kopan evler boşalır ve kamu hizmetleri durur. Ev için yola komşu bir kare seç. Köprü için suya dokun. R evi döndürür. Dokunmatik ekranda Onayla ile işlemi tamamla.",
+    "Şehir girişinden yol çiz. Bağlantısı kopan evler boşalır ve kamu hizmetleri durur. Ev için yola komşu bir kare seç. Yolu bir kıyıdan diğerine çizerek köprü kur. Sınırdaki + ile alanı genişlet. R evi döndürür. Dokunmatik ekranda Onayla ile işlemi tamamla.",
 };
 export const eco = {
   day: "Gün",
@@ -134,7 +134,8 @@ export const eco = {
   low: "Düşük",
   normal: "Normal",
   high: "Yüksek",
-  growth: "Hizmet alan evler iki gün boyunca en az %70 mutlulukla gelişir.",
+  growth:
+    "Mutluluk %35 ile başlar. Park +35 puan sağlar. Evler iki gün boyunca en az %70 mutluluk ve hizmetle gelişir.",
   rate: "Vergi oranı",
   max: "Tüm yapılar açık",
   up: "Ev gelişti",
@@ -144,7 +145,12 @@ export const eco = {
   seconds: "sn",
 };
 export const landText = {
-  title: "Arazim",
+  west: "Batı",
+  east: "Doğu",
+  north: "Kuzey",
+  south: "Güney",
+  rows: "sıra",
+  zero: "Ücretsiz",
   owned: "Şehir sınırı",
   buy: "Alanı büyüt",
   free: "kişide ücretsiz",

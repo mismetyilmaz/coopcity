@@ -27,7 +27,11 @@ export const adjacent = ({ x, z }: Point) => [
   { x, z: z + 1 },
   { x, z: z - 1 },
 ];
-// Only the map boundary feeds the network. Bridges run east-west.
+export function joined(a: Board[string], b: Board[string]) {
+  return [a, b].every(
+    (p) => p.kind !== "bridge" || (p.axis === "z" ? a.x === b.x : a.z === b.z),
+  );
+}
 export function connected(board: Board) {
   const queue = [{ x: limit, z: entry.z }];
   const reached = new Set<string>();
@@ -40,7 +44,7 @@ export function connected(board: Board) {
         next = board[id]?.kind;
       if (!next || reached.has(id)) continue;
       if (kind === "bridge" || next === "bridge") {
-        if (n.z !== p.z || building(next)) continue;
+        if (!joined(board[key(p)], board[id]) || building(next)) continue;
       }
       reached.add(id);
       if (!building(next)) queue.push(n);

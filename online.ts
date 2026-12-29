@@ -149,12 +149,26 @@ export function online(
           const msg = r.log.at(-1);
           if (
             !first &&
-            !panel.open &&
             msg &&
-            msg.uid !== uid &&
-            r.players[msg.uid].seq !== room?.players[msg.uid]?.seq
-          )
-            note(line(r, msg));
+            r.log.length &&
+            (!panel.open || panel.dataset.chat !== "true")
+          ) {
+            const prev = room!.log;
+            const delta = r.log.indexOf(prev.at(-1)!);
+            const added =
+              r.log.length < 50
+                ? r.log.slice(prev.length)
+                : delta >= 0
+                  ? r.log.slice(delta + 1)
+                  : r.log;
+            const incoming = added.filter((m) => m.text && m.uid !== uid);
+            if (incoming.length) {
+              unread += incoming.length;
+              badge.textContent = String(unread);
+              badge.hidden = false;
+            }
+            if (added.length && !panel.open) note(line(r, msg));
+          }
           room = r;
           if (first) {
             choose("move");
@@ -212,17 +226,26 @@ export function online(
       (m.to ? "→ " + r.players[m.to].name + " · " + m.amount + " 🪙" : m.text)
     );
   }
+  let unread = 0;
+  const badge = document.getElementById("badge")!;
+  function tab(chat: boolean) {
+    panel.dataset.chat = String(chat);
+    if (chat) {
+      unread = 0;
+      badge.hidden = true;
+    }
+  }
   function dashboard() {
     panel.innerHTML =
       header +
-      `<div class="pair"><input id="invite" readonly><button id="copy">${t.copy}</button></div>
+      `<div class="account"><div class="pair"><input id="invite" readonly><button id="copy">${t.copy}</button></div>
  <h3>${t.players}</h3><div id="players"></div>
  <h3>🏛 ${t.fund}</h3><div id="needFund"><p>${t.price}</p><button id="buildFund">${t.build} · ${config.fund} 🪙</button></div>
  <form id="transfer" class="pair"><select id="recipient" aria-label="${t.partner}"></select><input id="amount" type="number" min="1" step="1" required placeholder="${t.money}"><button>${t.pay}</button></form>
- <h3>${t.chat}</h3><div id="messages" aria-live="polite"></div>
+ </div><div class="conversation"><h3>${t.chat}</h3><div id="messages" aria-live="polite"></div>
  <form class="pair" id="chat"><input id="message" maxlength="240" required placeholder="${t.write}"><button>${t.send}</button></form>
  <div class="pair"><button id="ping">${t.ping}</button>${["👋", "💚", "👏"].map((e, i) => '<button id="emo' + i + '">' + e + "</button>").join("")}</div>
- <p>${t.saved}</p><button id="leave">${t.leave}</button>`;
+ </div><div class="account"><p>${t.saved}</p><button id="leave">${t.leave}</button></div>`;
     get("heading").textContent = room!.title;
     button.textContent = "● " + room!.title;
     get("dismissOnline").onclick = () => panel.close();
@@ -305,6 +328,7 @@ export function online(
     get("messages").scrollTop = get("messages").scrollHeight;
   }
   button.onclick = () => {
+    tab(false);
     panel.showModal();
     paint();
   };
@@ -325,8 +349,19 @@ export function online(
   });
   return {
     ready: () => Date.now() - last >= 1200,
+    chat() {
+      if (!room) {
+        button.click();
+        return;
+      }
+      tab(true);
+      panel.showModal();
+      paint();
+      input("message").focus();
+    },
     openFund() {
       if (room) {
+        tab(false);
         panel.showModal();
         paint();
         get("transfer").scrollIntoView({ block: "center" });

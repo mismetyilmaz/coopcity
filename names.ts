@@ -23,10 +23,15 @@ export function axes(board: Board, p: Piece): Axis[] {
 export function targets(board: Board, p: Piece, axis: Axis) {
   const list = [p];
   if (axis === "place" && p.kind !== "bridge") return list;
-  const dir = axis === "place" ? "x" : axis;
+  const dir = axis === "place" ? (p.axis ?? "x") : axis;
   for (const step of [-1, 1]) {
     let cur = neighbor(board, p, dir, step);
-    while (cur?.kind === p.kind && cur.names?.[axis] === p.names?.[axis]) {
+    while (
+      cur?.kind === p.kind &&
+      cur.owner === p.owner &&
+      cur.axis === p.axis &&
+      cur.names?.[axis] === p.names?.[axis]
+    ) {
       if (step < 0) list.unshift(cur);
       else list.push(cur);
       cur = neighbor(board, cur, dir, step);
@@ -63,6 +68,7 @@ export function rename(city: City, c: Rename, owner: string): City {
   const name = normalizeName(c.name);
   if (
     !p ||
+    (p.owner !== undefined && p.owner !== owner) ||
     name === null ||
     !axes(city.board, p).includes(c.axis) ||
     name === (p.names?.[c.axis] ?? "")

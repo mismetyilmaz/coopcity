@@ -34,7 +34,7 @@ const render = layer(models, true);
 for (const kind in lots) {
   const p = { x: 14, z: 1 };
   const s = execute(
-    { ...initial, peak: 100 },
+    { ...initial, cash: 5000, peak: 100 },
     { at: p, type: kind, turn: 1 },
     "me",
   );

@@ -24,8 +24,8 @@ test("Vergi ve bakım kişisel, hizmet etkisi ortak, gün yalnızca bir kez işl
   apply(r, "a", { type: "tick" }, 30000);
   apply(r, "b", { type: "tick" }, 30000);
   assert.equal(r.city.day, 2);
-  assert.equal(view(r, "a").cash, 2917);
-  assert.equal(view(r, "b").cash, 2745);
+  assert.equal(view(r, "a").cash, 367);
+  assert.equal(view(r, "b").cash, 45);
   assert.throws(() => play(r, "a", "day"), /invalid/);
   assert.throws(() => play(r, "b", "house"), /rejected/);
 });
@@ -35,7 +35,7 @@ test("Sahiplik, yıkım iadesi, yetkisiz geri alma", () => {
   assert.throws(() => play(r, "b", "remove"), /owner/);
   assert.throws(() => play(r, "b", "undo"), /owner/);
   play(r, "a", "remove");
-  assert.equal(r.players.a.cash, 2950);
+  assert.equal(r.players.a.cash, 400);
   play(r, "a", "undo");
   assert.equal(r.city.board["14,1"].owner, "a");
 });
@@ -48,8 +48,8 @@ test("Ortak Fon, tutar ve işlem tekrarı kontrol edilir", () => {
     assert.throws(() => send(r, "b", { ...pay, amount }), /amount/);
   send(r, "b", pay);
   assert.throws(() => apply(r, "b", pay, 2, 1), /stale/);
-  assert.equal(r.players.a.cash, 2780);
-  assert.equal(r.players.b.cash, 2920);
+  assert.equal(r.players.a.cash, 230);
+  assert.equal(r.players.b.cash, 370);
   play(r, "a", "remove");
   assert.throws(() => send(r, "b", pay), /fund/);
 });
@@ -59,4 +59,46 @@ test("Üye dışı komut ve sahte koordinat reddedilir, sohbet 50 mesaj", () => 
   assert.throws(() => play(r, "a", "road", Infinity), /invalid/);
   for (let i = 0; i < 55; i++) send(r, "a", { type: "chat", text: String(i) });
   assert.equal(r.log.length, 50);
+});
+import { step } from "./rtdb.ts";
+test("4.1 kayıtlarının para ve alanı korunur, yeni üye yeni bütçeyle başlar", () => {
+  let room;
+  function event(uid, action, seq, v) {
+    room = step(room, {
+      uid,
+      body: JSON.stringify({ title: "Test", action, seq, v }),
+      join: action.type === "join",
+      time: 0,
+      n: room ? 1 : 0,
+    });
+  }
+  event("a", { type: "join", name: "A" });
+  event(
+    "a",
+    { type: "play", cmd: { type: "park", at: { x: 14, z: 1 }, turn: 0 } },
+    1,
+  );
+  event("a", { type: "play", cmd: { type: "expand", size: 17 } }, 2);
+  event("b", { type: "join", name: "B" }, 1, 2);
+  assert.equal(room.players.a.cash, 2250);
+  assert.equal(room.players.b.cash, 450);
+  assert.equal(room.city.sides.west, 17);
+  event(
+    "a",
+    { type: "play", cmd: { type: "remove", at: { x: 14, z: 1 }, turn: 0 } },
+    3,
+    2,
+  );
+  assert.equal(room.players.a.cash, 2375);
+});
+test("Başkasının evine isim verilemez", () => {
+  const r = room();
+  play(r, "a", "house");
+  const action = {
+    type: "play",
+    cmd: { type: "rename", name: "Tuna", axis: "place", at: { x: 14, z: 1 } },
+  };
+  assert.throws(() => send(r, "b", action), /owner/);
+  send(r, "a", action);
+  assert.equal(r.city.board["14,1"].names.place, "Tuna");
 });

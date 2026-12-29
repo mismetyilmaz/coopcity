@@ -80,7 +80,7 @@ function play(r: Room, uid: string, cmd: Command) {
       action = { type: "rate", rate: cmd.rate };
       break;
     case "expand":
-      action = { type: "expand", size: cmd.size };
+      action = { type: "expand", size: cmd.size, side: cmd.side };
       break;
     case "rename":
     case "remove": {
@@ -144,7 +144,11 @@ export function apply(
         ),
         "taken",
       );
-      r.players[uid] = { name: n, cash: config.cash, seq: 0 };
+      r.players[uid] = {
+        name: n,
+        cash: r.city.legacy ? config.legacyCash : config.cash,
+        seq: 0,
+      };
     }
   } else check(Object.hasOwn(r.players, uid), "member");
   const me = r.players[uid];

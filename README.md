@@ -1,24 +1,24 @@
 # Çiykent • Söğüt Vadisi
 
-Aşama 4.1 / 5. Tek kişilik oyun tarayıcıda çalışır ve yenilenince sıfırlanır. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
+Aşama 4.2 / 5. Tek kişilik oyun tarayıcıda çalışır ve yenilenince sıfırlanır. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
 
 ## Çevrimiçi şehir
 
 Sol üstte **Çevrimiçi** düğmesine bas. Oyuncu ve şehir adını yazıp **Şehir kur** seçeneğini kullan. **Daveti kopyala** ile aldığın bağlantıyı arkadaşlarınla paylaş. Bağlantıya sahip herkes bir isim seçip katılabilir. Bağlantıyı herkese açık paylaşma. İstersen Katıl alanına bağlantının tamamını veya city parametresindeki kodu yazabilirsin.
 
 - 10 ayrı oyuncu kimliğine kadar yer ayrılır. Aynı tarayıcı profili ve site adresi aynı anonim Firebase kimliğini kullanır. Çevrimdışı oyuncunun bütçesi, yapıları ve yeri saklanır. Site verilerini silmek, gizli pencereyi kapatmak veya cihaz değiştirmek eski kimliğe erişimi kaybettirebilir. Hesap kurtarma yoktur.
-- Her oyuncu 3.000 parayla başlar. Yola bağlı konut ve işyerlerinden gelen vergi ve aktif kamu binalarının bakımı sahibine aittir. Hizmet etkileri, harita, nüfus ve kilitler ortaktır. Vergi oranını kurucu değiştirir. Arazi genişletme bedelini satın alan öder.
-- Bina, yol veya köprüyü sahibi yıkabilir. Geri alma şehirdeki en son düzenlemeyi yapan kişiye açıktır. Gez modunda kare seçerek sahibini görebilirsin.
-- Şehir adına dokunarak bütçeleri ve son 50 sohbet veya transfer kaydını gör. **Ortak Fon kur** ile 300 paraya binayı yerleştir. Dış bağlantılı bir yolun yanında olmalı. Binaya veya şehir adına dokunarak alıcı ve tutar seç. Para doğrudan iki oyuncu arasında taşınır. Binanın sahibi ayrıca onay vermez.
+- Yeni oyuncular 450 parayla başlar. Yola bağlı konut ve işyerlerinden gelen vergi ve aktif kamu binalarının bakımı sahibine aittir. Hizmet etkileri, harita, nüfus ve kilitler ortaktır. Vergi oranını kurucu değiştirir. Arazi genişletme bedelini satın alan öder.
+- Bina, yol veya köprüyü yalnızca sahibi adlandırabilir ve yıkabilir. Geri alma şehirdeki en son düzenlemeyi yapan kişiye açıktır. Gez modunda kare seçerek sahibini görebilirsin.
+- Sağ üstte **Sohbet** düğmesi son 50 mesaj ve transfer kaydını açar. Kırmızı rozet okunmamış mesaj sayısını gösterir. Şehir adına dokunarak bütçeleri gör. **Ortak Fon kur** ile 300 paraya binayı yerleştir. Dış bağlantılı bir yolun yanında olmalı. Binaya veya şehir adına dokunarak alıcı ve tutar seç. Para doğrudan iki oyuncu arasında taşınır. Binanın sahibi ayrıca onay vermez.
 - İşaretle düğmesi haritada bir noktayı geçici olarak vurgular. Diğer oyuncuların imleç etiketi seçili aracı gösterir. Oyun açıkken her 30 saniyede bir ortak gün işlenir. Uzun süre kimse oynamazsa geri dönüşte en fazla bir gün işlenir.
 
 ## Firebase kurulumu
 
-Çiykent 4.1, GitHub Pages üzerinde Firebase Anonymous Authentication ve Realtime Database ile çalışır. Spark planı yeterlidir. Cloud Functions, Firestore, Node.js sunucusu ve Blaze planı gerekmez. Web yapılandırması `citycoop-11a6f` projesi için hazırdır.
+Çiykent 4.2, GitHub Pages üzerinde Firebase Anonymous Authentication ve Realtime Database ile çalışır. Spark planı yeterlidir. Cloud Functions, Firestore, Node.js sunucusu ve Blaze planı gerekmez. Web yapılandırması `citycoop-11a6f` projesi için hazırdır.
 
 1. Firebase Authentication → Sign-in method altında Anonymous seçeneğini aç. Settings → Authorized domains listesinde `mismetyilmaz.github.io` bulunmalı.
 2. [Realtime Database → Rules](https://console.firebase.google.com/project/citycoop-11a6f/database/citycoop-11a6f-default-rtdb/rules) ekranında doğru veritabanının seçildiğini doğrula. Bu oyun için ayrılmış veritabanına [database.rules.json](database.rules.json) içeriğinin tamamını yapıştırıp **Publish / Yayınla** düğmesine bas. Başka uygulama kurallarını ezme. Herkese okuma ve yazma yetkisi verme.
-3. [Oyunu aç](https://mismetyilmaz.github.io/coopcity/?v=41), Çevrimiçi düğmesiyle bir şehir kur. Davet bağlantısını farklı bir tarayıcı profilinde açıp ikinci oyuncuyla katıl. GitHub Pages güncellemesi Firebase kurallarını kendiliğinden yayımlamaz.
+3. [Oyunu aç](https://mismetyilmaz.github.io/coopcity/?v=42), Çevrimiçi düğmesiyle bir şehir kur. Davet bağlantısını farklı bir tarayıcı profilinde açıp ikinci oyuncuyla katıl. GitHub Pages güncellemesi Firebase kurallarını kendiliğinden yayımlamaz.
 4. Başka bir projeye geçersen web uygulamasının herkese açık SDK bilgilerini, özellikle Realtime Database adresini [docs/firebase-config.json](docs/firebase-config.json) ve [public/firebase-config.json](public/firebase-config.json) içinde güncelle. Özel anahtar veya yönetici kimlik bilgisi ekleme.
 
 Konsol yerine Firebase CLI ile kural yayımlamak istersen proje kökünde şu komutları kullanabilirsin.
@@ -49,21 +49,20 @@ Ardından `npm test`, `node emulator-test.mjs` ve `node coop-test.mjs` çalışt
 
 ## Arazi sınırı ve genişleme
 
-Sol üstteki Arazim düğmesinde açık renkli kare senin alanın, nokta kameranın odağıdır. Oyun haritasında sınırın dışı gölgelidir. Arazim düğmesine basarak vadiyi tepeden incele. Krem çizgi mevcut sınırı, sarı şerit bir sonraki genişlemeyi gösterir. Şehre dön ile önceki kamera konumuna dönersin.
+29 × 29 karelik başlangıç alanının dışı gölgelidir. Kamerayı istediğin sınıra kaydırıp **+** düğmesine bas. Onayladığında yalnızca seçtiğin kenara üç sıra eklenir. Her kenar iki kez genişleyebilir. Örneğin doğuya ilk genişleme alanı 32 × 29 yapar. Tüm kenarlar açıldığında 41 × 41 kareye ulaşırsın.
 
-| Alan | Ücretsiz açılış | Erken satın alma |
+| Kenar başına | Ücretsiz açılış | Erken satın alma |
 |---|---:|---:|
-| 29 × 29 | Başlangıç | — |
-| 35 × 35 | 16 kişi | 500 |
-| 41 × 41 | 40 kişi | 1.000 |
+| İlk üç sıra | 16 kişi | 500 |
+| İkinci üç sıra | 40 kişi | 1.000 |
 
-Alanı büyüt düğmesi gösterilen tutarı kasadan düşer. Geri al son satın almayı iptal eder. Nüfusla açılmış bir alan kapanmaz. Arazi almak yapıların nüfus hedeflerini değiştirmez.
+Nüfus eşiğine ulaşınca alanı + ile ücretsiz açabilirsin. Geri al son genişletmeyi ve ücretini geri çevirir. Çevrimiçi şehirde alan ortaktır. Önceki sürümde açılan alanlar ve bakiyeler korunur. Birlikte oynarken herkes yeni sürümü yüklemeli.
 
 ## İlk sokağını kur
 
 1. Yol menüsünden şerit sayısını ve yönü seç. Şehir girişi tabelasının önünden merkeze doğru sürükle. Viraj veya Dik dönüş seçeneğini kullan. İlk yönde en az bir kare ilerle, sonra bırakmadan yana sürükle. Her sürükleme bir dönüş yapar. U şeklinde yol için uçtan ikinci kez sürükle. Standart çift yönlü yolun karesi 10 tutar.
-2. Ev aracını seç. Yolla kenar paylaşan bir kareye küçük ev koy. Fiyatı 100. R veya döndürme düğmesiyle yönünü değiştir.
-3. Köprü aracını seçip nehirde bir kare seç. İki kıyı arasındaki su karelerinin tanesi 40 tutar. Girişlere sonradan yol bağlayabilirsin.
+2. Yapılar → Evler → Ev seç. Yolla kenar paylaşan bir kareye küçük ev koy. Fiyatı 100. R veya döndürme düğmesiyle yönünü değiştir.
+3. Karadan başlayıp nehri düz geçerek karşı kıyıya yol çiz. Su karelerine otomatik köprü kurulur. Her su karesi 40 tutar. Önizleme toplam maliyeti gösterir.
 4. Masaüstünde sol tuşu bırakınca, mobilde Onayla düğmesine dokununca işlem uygulanır. Kırmızı önizleme geçersiz konumu veya yıkılacak alanı gösterir. Esc ya da İptal ile Gez moduna dön.
 5. Yık aracı ücretin yarısını iade eder. Bir yapının son yol bağlantısı korunur. Köprü tek parça kaldırılır. Geri al son başarılı işlemi ve para değişimini bir kez tersine çevirir.
 
@@ -79,7 +78,7 @@ Alanı büyüt düğmesi gösterilen tutarı kasadan düşer. Geri al son satın
 | Çift yön · 2 + 2 | 24 |
 | Çift yön · 3 + 3 | 36 |
 
-Yollar tepe eğimine otomatik oturur. Yapılar düz bir temel üzerine kurulur. Yol menüsündeki Tepeyi düzleştir aracı seçilen noktanın çevresini 20 karşılığında alçaltır. Tesviye geri alınabilir. Su üzerinde köprü gerekir. Arazi yüzeyi kesintisizdir. Yerleştirme karelerini görmek için Izgara düğmesini kullan.
+Yollar tepe eğimine otomatik oturur. Yapılar düz bir temel üzerine kurulur. Yol menüsündeki Tepeyi düzleştir aracı seçilen noktanın çevresini 20 karşılığında alçaltır. Tesviye geri alınabilir. Su üzerinde köprü gerekir. Arazi yüzeyi kesintisizdir. Izgara sürekli görünür.
 
 ## İsim verme
 
@@ -88,7 +87,7 @@ Gez modunda bir binanın tabanını, yol karesini veya köprüyü seç. Bilgi ku
 - Bir köprünün tüm kareleri aynı adı taşır. Evler seviye atladığında adları korunur.
 - Sokak adı aynı doğrultuda kesintisiz devam eden yol boyunca uygulanır. Kavşaklarda doğu–batı ve kuzey–güney ayrı isimler alabilir. Yönün yanındaki sayı seçilen uzunluğu kare olarak gösterir. Dönüşten sonraki kol ayrı isim alır.
 - Gez modunda isimler haritada görünür. Birbirine çok yakın etiketlerin bazıları gizlenir. İlgili kareyi seçtiğinde tam adı bilgi kutusunda görebilirsin.
-- Bu sürümde isimler de şehir gibi oturum boyunca tutulur.
+- Çevrimiçi şehirde isimler komut geçmişinde saklanır.
 
 ## Şehir girişi ve doluluk
 
@@ -98,7 +97,7 @@ Bağımsız bir sokak ve yanına yapılar kurabilirsin. Dışarıya yol yoksa ü
 
 ## Kasabanı büyüt
 
-İki küçük ev ve bir park iyi bir başlangıçtır. Yapılar düğmesi Evler, Kamu binaları ve İşyerleri sekmelerini açar. Kamu yapılarının kartlarında sırasıyla bakım, bonus ve yarıçap gösterilir. Yerleştirmeden önce görünen çember, kare merkezleri arasındaki kuş uçuşu mesafeyi kullanır. Gez modunda bir evin tabanına dokunarak seviyesini, mutluluğunu, bonusunu ve vergisini incele.
+450 para ile beş standart yol karesi ve dört küçük ev kurabilirsin. Park için 400 para biriktir. Yapılar düğmesi Evler, Kamu binaları ve İşyerleri sekmelerini açar. Kamu yapılarının kartlarında sırasıyla bakım, bonus ve yarıçap gösterilir. Yerleştirmeden önce görünen çember, kare merkezleri arasındaki kuş uçuşu mesafeyi kullanır. Gez modunda bir evin tabanına dokunarak seviyesini, mutluluğunu, bonusunu ve vergisini incele.
 
 Üstteki gün ve nüfus düğmesi bütçeyi açar. Her 30 saniyede bir konut ve işyeri vergileri toplanır, toplam en yakın tam sayıya yuvarlanır ve bakım düşülür. Kasa sıfırın altına inmez. Gelir yoksa yıkım iadesiyle tekrar inşa edebilirsin. Vergi değişiklikleri de geri alınabilir.
 
@@ -126,26 +125,26 @@ Konut kulesi | 52 | 1100 | +145 | — | —
 
 | Yapı | Nüfus hedefi | Fiyat | Günlük vergi veya bakım | Bonus | Yarıçap |
 |---|---:|---:|---:|---:|---:|
-Park | 0 | 250 | −5 | %10 | 3
-Anaokulu | 4 | 380 | −12 | %11 | 3
-Zabıta merkezi | 6 | 470 | −14 | %12 | 4
-Botanik bahçesi | 6 | 450 | −14 | %13 | 4
-Diş kliniği | 10 | 550 | −18 | %13 | 4
-Karakol | 12 | 680 | −23 | %16 | 5
-Yüzme havuzu | 12 | 580 | −18 | %14 | 4
-İlkokul | 12 | 800 | −30 | %20 | 5
-Spor salonu | 14 | 650 | −20 | %16 | 5
-Ambulans merkezi | 16 | 660 | −21 | %15 | 5
-Kütüphane | 16 | 600 | −20 | %15 | 4
-Ortaokul | 18 | 950 | −34 | %21 | 5
-Tiyatro | 20 | 820 | −25 | %18 | 5
-İtfaiye | 20 | 700 | −25 | %15 | 4
-Arama kurtarma | 22 | 790 | −26 | %17 | 5
-Sağlık ocağı | 24 | 900 | −35 | %20 | 5
-Lise | 26 | 1150 | −40 | %22 | 6
-Müze | 26 | 940 | −30 | %20 | 6
-Hastane | 40 | 1550 | −52 | %26 | 7
-Üniversite | 52 | 1900 | −60 | %28 | 8
+Park | 0 | 400 | −5 | %10 | 3
+Anaokulu | 4 | 608 | −12 | %11 | 3
+Zabıta merkezi | 6 | 752 | −14 | %12 | 4
+Botanik bahçesi | 6 | 720 | −14 | %13 | 4
+Diş kliniği | 10 | 880 | −18 | %13 | 4
+Karakol | 12 | 1088 | −23 | %16 | 5
+Yüzme havuzu | 12 | 928 | −18 | %14 | 4
+İlkokul | 12 | 1280 | −30 | %20 | 5
+Spor salonu | 14 | 1040 | −20 | %16 | 5
+Ambulans merkezi | 16 | 1056 | −21 | %15 | 5
+Kütüphane | 16 | 960 | −20 | %15 | 4
+Ortaokul | 18 | 1520 | −34 | %21 | 5
+Tiyatro | 20 | 1312 | −25 | %18 | 5
+İtfaiye | 20 | 1120 | −25 | %15 | 4
+Arama kurtarma | 22 | 1264 | −26 | %17 | 5
+Sağlık ocağı | 24 | 1440 | −35 | %20 | 5
+Lise | 26 | 1840 | −40 | %22 | 6
+Müze | 26 | 1504 | −30 | %20 | 6
+Hastane | 40 | 2480 | −52 | %26 | 7
+Üniversite | 52 | 3040 | −60 | %28 | 8
 
 ### İşyerleri
 
@@ -176,8 +175,8 @@ Otel | 32 | 960 | +89 | — | —
 Ofis kulesi | 40 | 1200 | +110 | — | —
 AVM | 48 | 1450 | +130 | — | —
 
-- Konutların nüfus kapasitesi türe ve seviyeye bağlıdır. En yüksek nüfus 16 ve 40 olduğunda merkezdeki 29 × 29 alan önce 35 × 35, sonra 41 × 41 olur. Ulaşılan hedefler oturum boyunca açık kalır.
-- Hizmet bonusları tür başına bir kez uygulanır. Toplam bonus en fazla %75 olur. Mutluluk 60 puandan başlar ve bonus kadar puan artar. Düşük vergi ×0,8 ve +10 puan, normal ×1 ve yüksek ×1,25 ve −20 puan getirir.
+- Nüfus 16 ve 40 olduğunda kenar genişletmeleri ücretsiz olur.
+- Hizmet bonusları tür başına bir kez uygulanır. Toplam bonus en fazla %75 olur. Normal vergide mutluluk %35 ile başlar. Hizmet bonusunun her puanı 3,5 mutluluk puanı getirir. Park tek başına mutluluğu %70’e yükseltir. Düşük vergi ×0,8 ve +10 puan, normal ×1 ve yüksek ×1,25 ve −20 puan getirir.
 - Hizmet alan ve en az %70 mutlu olan evler iki ardışık gün sonunda bir seviye yükselir. Üç seviyenin nüfus ve vergi çarpanları 1, 1,5 ve 2 olur. Yeni seviye bir sonraki günün vergisini etkiler.
 
 ## Yerelde çalıştırma
@@ -186,12 +185,12 @@ Node.js 24 ve WebGL 2 destekli bir tarayıcı kullan. Proje kökünde sırasıyl
 
 - Masaüstünde WASD veya sol sürükleme ile gezin. Sağ sürükleme döndürür, tekerlek yakınlığı değiştirir. Sol tık kare seçer, Esc seçimi kaldırır.
 - Telefonda tek parmakla kaydır, iki parmakla yakınlaştır ve döndür. Dokunarak kare seç.
-- Izgara düğmesi kareleri gösterir. Sağdaki hedef düğmesi kamerayı sıfırlar.
+- Izgara hep açıktır. Sağdaki hedef düğmesi kamerayı sıfırlar.
 
 ## Test
 
 `npm test` komut ve arazi testlerini çalıştırır. `npm run build` TypeScript denetimi yapar ve dist klasörünü üretir.
-Ardından `npx vite preview --host 127.0.0.1` çalışırken ikinci terminalden yeni menüler için `node update-test.mjs`, tesviye ve hareket için `node hill-test.mjs`, isimler için `node names-test.mjs`, arazi için `node land-test.mjs`, bağlantı testi için `node network-test.mjs`, kamera için `node browser.mjs`, inşa ve kontrollü gün geçişleri için `node build-test.mjs`, gerçek zamanlayıcı için `node timer-test.mjs` çalıştır. Test 4173 portunu ve /usr/bin/chromium yolunu kullanır. Başka bir Chromium için CHROME ortam değişkenine çalıştırılabilir dosyanın yolunu ver. Test üç ekran görüntüsünü proje köküne yazar.
+Tarayıcı denemeleri için yerel önizlemede node growth-test.mjs ve node road-test.mjs çalıştır. Eski aşamalardaki ekran koordinatlarına dayalı testler önceki arayüz sürümlerine aittir.
 
 ## GitHub Pages
 

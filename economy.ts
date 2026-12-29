@@ -1,7 +1,12 @@
 import { connected, key } from "./network.ts";
 import { config as c, shop, home, service, type Rate } from "./config.ts";
 import type { Board, Piece, City } from "./city.ts";
-export function budget(board: Board, rate: Rate, owner?: string) {
+export function budget(
+  board: Board,
+  rate: Rate,
+  owner?: string,
+  legacy = false,
+) {
   const active = connected(board);
   const all = Object.values(board).filter((p) => active.has(key(p)));
   const nearby = all.flatMap((p) =>
@@ -29,7 +34,11 @@ export function budget(board: Board, rate: Rate, owner?: string) {
       c.maxBonus,
       [...types.values()].reduce((a, b) => a + b, 0),
     );
-    const happy = Math.min(100, c.baseMood + bonus + c.rates[rate].mood);
+    const happy = Math.min(
+      100,
+      (legacy ? 60 + bonus : c.baseMood + Math.round(c.moodPerBonus * bonus)) +
+        c.rates[rate].mood,
+    );
     const def = c.homes[p.kind],
       factor = c.levels[p.level - 1];
     const tax = def.tax * factor * (1 + bonus / 100) * c.rates[rate].factor;
@@ -50,7 +59,7 @@ export function budget(board: Board, rate: Rate, owner?: string) {
   };
 }
 export function advance(city: City): City {
-  const b = budget(city.board, city.rate);
+  const b = budget(city.board, city.rate, undefined, city.legacy);
   const board = { ...city.board };
   for (const [id, p] of Object.entries(board)) {
     const info = b.houses.get(p);

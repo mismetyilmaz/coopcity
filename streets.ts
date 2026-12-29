@@ -1,5 +1,5 @@
 import { roads } from "./config.ts";
-import { key, fixed, adjacent } from "./network.ts";
+import { key, joined, fixed, adjacent } from "./network.ts";
 import { elevation, type Cuts } from "./world.ts";
 import type { Board, Point, Piece } from "./city.ts";
 export const directions = [
@@ -23,10 +23,8 @@ export function links(board: Board, p: Piece) {
           (p.dir ?? 0) % 2 === (q.dir ?? 0) % 2 &&
           ((p.dir ?? 0) % 2 === 0 ? p.x === q.x : p.z === q.z)
         ) &&
-        (p.z === q.z ||
-          (p.kind !== "bridge" &&
-            q.kind !== "bridge" &&
-            !(fixed(p) && fixed(q)))),
+        joined(p, q) &&
+        (p.z === q.z || !(fixed(p) && fixed(q))),
     );
 }
 export function exits(board: Board, p: Piece) {
