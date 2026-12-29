@@ -1,3 +1,6 @@
+import { editor } from "./name-editor";
+import { targets, type Axis } from "./names";
+import { naming } from "./tr";
 import { land } from "./land";
 import { territory } from "./city";
 import { landText } from "./tr";
@@ -71,6 +74,7 @@ function send(c: Parameters<typeof reduce>[1]) {
   dirty = true;
 }
 const output = document.querySelector("output")!;
+const namesUI = editor(output, () => city, commit);
 const cityLayer = layer(scene),
   preview = layer(scene, true);
 let city = initial,
@@ -99,7 +103,9 @@ document.body.insertAdjacentHTML(
 );
 const el = (id: string) => document.getElementById(id) as HTMLButtonElement;
 const money = document.querySelector("small")!;
-document.querySelector("dialog p")!.append(" " + ui.instructions);
+document
+  .querySelector("dialog p")!
+  .append(" " + ui.instructions + " " + naming.hint);
 const list = (Object.keys(lots) as Lot[]).sort(
   (a, b) => lots[a].unlock - lots[b].unlock,
 );
@@ -144,10 +150,34 @@ function hud() {
   report = budget(city.board, city.rate);
   pins.replaceChildren();
   labels = [];
-  if (!city.board["2,0"]) label(entry, ui.gate, 1, true);
+  if (!city.board["2,0"] && !city.board[key(entry)]?.names?.x)
+    label(entry, ui.gate, 1, true);
   for (const p of Object.values(city.board))
     if (building(p.kind) && !report.active.has(key(p)))
       label(p, "!", p.kind === "flats" ? 1.4 + p.level * 0.335 : 1.25);
+  const marked = new Set<string>();
+  for (const p of Object.values(city.board)) {
+    for (const a of Object.keys(p.names ?? {}) as Axis[]) {
+      if (marked.has(key(p) + a)) continue;
+      const run = targets(city.board, p, a);
+      for (const q of run) marked.add(key(q) + a);
+      const anchor =
+        run.find((q) => fixed(q) && q.x === entry.x) ??
+        run[Math.floor((run.length - 1) / 2)];
+      const height =
+        p.kind === "road"
+          ? 0.12
+          : p.kind === "bridge"
+            ? 0.44
+            : p.kind === "flats"
+              ? 1.55 + p.level * 0.34
+              : 1.22;
+      label(anchor, p.names![a]!, height);
+      const node = labels.at(-1)!.node;
+      node.className = "placeTag";
+      node.title = p.names![a]!;
+    }
+  }
   const b = report;
   stats.innerHTML = `<b>☀️ ${eco.day} ${city.day}</b> <b>👥 ${b.people}</b> <b>🙂 %${b.happiness}</b> <b>🪙 ${signed(b.net)}</b> ▾`;
   stats.title = eco.budget;
@@ -434,10 +464,25 @@ function draw() {
           " · ",
         )
       : tr.hint);
-  if (output.value !== msg) output.value = msg;
+  namesUI.display(msg, t && tool === "move" ? city.board[key(t)] : undefined);
   renderer.render(scene, camera);
+  const placed: { x: number; y: number; w: number }[] = [];
   for (const { node, point, height } of labels) {
     const v = new T.Vector3(point.x, height, point.z).project(camera);
+    const px = ((1 + v.x) * innerWidth) / 2,
+      py = ((1 - v.y) * innerHeight) / 2;
+    const half = node.classList.contains("placeTag")
+      ? Math.min(92, 14 + (node.textContent?.length ?? 0) * 3.6)
+      : 20;
+    if (node.classList.contains("placeTag")) {
+      node.hidden =
+        tool !== "move" ||
+        placed.some(
+          (r) => Math.abs(r.x - px) < r.w + half && Math.abs(r.y - py) < 32,
+        );
+      if (node.hidden) continue;
+    }
+    placed.push({ x: px, y: py, w: half });
     node.style.left = ((1 + v.x) * innerWidth) / 2 + "px";
     node.style.top = ((1 - v.y) * innerHeight) / 2 + "px";
   }
@@ -469,7 +514,7 @@ window.onkeydown = (e) => {
     if (e.code === "Escape") parcel.close();
     return;
   }
-  if (dialog.open || panel.open) return;
+  if (dialog.open || panel.open || namesUI.modal.open) return;
   keys.add(e.code);
   if (e.code === "Escape") choose("move");
   if (e.code === "KeyR" && building(tool)) spin();
@@ -481,7 +526,13 @@ function frame(now: number) {
   last = now;
   const dx = +keys.has("KeyD") - +keys.has("KeyA"),
     dz = +keys.has("KeyS") - +keys.has("KeyW");
-  if ((dx || dz) && !parcel.shown && !dialog.open && !panel.open)
+  if (
+    (dx || dz) &&
+    !parcel.shown &&
+    !dialog.open &&
+    !panel.open &&
+    !namesUI.modal.open
+  )
     send({ type: "pan", dx: dx * step, dz: dz * step });
   if (dirty) draw();
   requestAnimationFrame(frame);

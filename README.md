@@ -1,6 +1,6 @@
 # Çiykent • Söğüt Vadisi
 
-Aşama 3.2 / 5. 41 × 41 karelik vadiyi keşfet ve bir kare seçerek türünü ve koordinatlarını incele. Şehri kurmaya 3.000 parayla başla. Sayfayı yenileyince şehir sıfırlanır. Kayıt ve ortak oyun dördüncü aşamada eklenecek.
+Aşama 3.3 / 5. 41 × 41 karelik vadiyi keşfet ve bir kare seçerek türünü ve koordinatlarını incele. Şehri kurmaya 3.000 parayla başla. Sayfayı yenileyince şehir sıfırlanır. Kayıt ve ortak oyun dördüncü aşamada eklenecek.
 
 ## Arazi sınırı ve genişleme
 
@@ -21,6 +21,15 @@ Alanı büyüt düğmesi gösterilen tutarı kasadan düşer. Geri al son satın
 3. Köprü aracını seçip nehirde bir kare seç. İki kıyı arasındaki su karelerinin tanesi 40 tutar. Girişlere sonradan yol bağlayabilirsin.
 4. Masaüstünde sol tuşu bırakınca, mobilde Onayla düğmesine dokununca işlem uygulanır. Kırmızı önizleme geçersiz konumu veya yıkılacak alanı gösterir. Esc ya da İptal ile Gez moduna dön.
 5. Yık aracı ücretin yarısını iade eder. Bir yapının son yol bağlantısı korunur. Köprü tek parça kaldırılır. Geri al son başarılı işlemi ve para değişimini bir kez tersine çevirir.
+
+## İsim verme
+
+Gez modunda bir binanın tabanını, yol karesini veya köprüyü seç. Bilgi kutusundaki **İsim ver** düğmesine bas. En fazla 40 karakterle tam adı yazıp **Kaydet** düğmesine dokun. Örneğin Yıldız Apartmanı, Güneş İlkokulu veya İnci Köprüsü yazabilirsin. İsim değiştirmek ve kaldırmak ücretsizdir. Son işlemini geri alabilirsin.
+
+- Bir köprünün tüm kareleri aynı adı taşır. Evler seviye atladığında adları korunur.
+- Sokak adı aynı doğrultuda kesintisiz devam eden yol boyunca uygulanır. Kavşaklarda doğu–batı ve kuzey–güney ayrı isimler alabilir. Yönün yanındaki sayı seçilen uzunluğu kare olarak gösterir. Dönüşten sonraki kol ayrı isim alır.
+- Gez modunda isimler haritada görünür. Birbirine çok yakın etiketlerin bazıları gizlenir. İlgili kareyi seçtiğinde tam adı bilgi kutusunda görebilirsin.
+- Bu sürümde isimler de şehir gibi oturum boyunca tutulur.
 
 ## Şehir girişi ve doluluk
 
@@ -60,7 +69,7 @@ Node.js 24 ve WebGL 2 destekli bir tarayıcı kullan. Proje kökünde sırasıyl
 ## Test
 
 `npm test` komut ve arazi testlerini çalıştırır. `npm run build` TypeScript denetimi yapar ve dist klasörünü üretir.
-Ardından `npx vite preview --host 127.0.0.1` çalışırken ikinci terminalden arazi için `node land-test.mjs`, bağlantı testi için `node network-test.mjs`, kamera için `node browser.mjs`, inşa ve kontrollü gün geçişleri için `node build-test.mjs`, gerçek zamanlayıcı için `node timer-test.mjs` çalıştır. Test 4173 portunu ve /usr/bin/chromium yolunu kullanır. Başka bir Chromium için CHROME ortam değişkenine çalıştırılabilir dosyanın yolunu ver. Test üç ekran görüntüsünü proje köküne yazar.
+Ardından `npx vite preview --host 127.0.0.1` çalışırken ikinci terminalden isimler için `node names-test.mjs`, arazi için `node land-test.mjs`, bağlantı testi için `node network-test.mjs`, kamera için `node browser.mjs`, inşa ve kontrollü gün geçişleri için `node build-test.mjs`, gerçek zamanlayıcı için `node timer-test.mjs` çalıştır. Test 4173 portunu ve /usr/bin/chromium yolunu kullanır. Başka bir Chromium için CHROME ortam değişkenine çalıştırılabilir dosyanın yolunu ver. Test üç ekran görüntüsünü proje köküne yazar.
 
 ## GitHub Pages
 

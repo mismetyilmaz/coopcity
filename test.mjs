@@ -250,3 +250,56 @@ test("Arazi alımı geri alınır, nüfusla açılan bölge korunur", () => {
   assert.equal(expansion(free).price, 1000);
   assert.equal(territory({ ...initial, peak: 40 }), 20);
 });
+const named = (s, x, z, name, axis = "place") =>
+  run(s, { type: "rename", name, at: { x, z }, axis });
+test("Ev adı gelişim ve geri alma boyunca korunur", () => {
+  const s = named(park, 0, 1, "  Çiçek   Evi  ");
+  assert.equal(s.board["0,1"].names.place, "Çiçek Evi");
+  const n = day(day(named(s, 0, 1, "Gül Evi")));
+  assert.equal(n.board["0,1"].names.place, "Gül Evi");
+  const u = run(n, { type: "undo" });
+  assert.equal(u.board["0,1"].names.place, "Çiçek Evi");
+  assert.equal(u.board["0,1"].level, 2);
+  assert.equal(u.cash, n.cash);
+  assert.equal(named(u, 0, 1, "").board["0,1"].names.place, undefined);
+});
+test("Her konut ve kamu binasına bağımsız ad verilebilir", () => {
+  for (const kind of Object.keys({ ...config.services, ...config.homes })) {
+    const s = run({ ...street, peak: 40 }, cmd(kind, 0, 1));
+    const n = named(s, 0, 1, "İnönü 19 Mayıs");
+    assert.equal(n.board["0,1"].names.place, "İnönü 19 Mayıs");
+    assert.equal(n.cash, s.cash);
+  }
+});
+test("Köprü tek isim taşır ve yıkım geri alınınca adı döner", () => {
+  const s = named(run(street, cmd("bridge", -3, 0)), -4, 0, "Yıldız Köprüsü");
+  const restored = run(run(s, cmd("remove", -2, 0)), { type: "undo" });
+  for (const x of [-4, -3, -2])
+    assert.equal(restored.board[x + ",0"].names.place, "Yıldız Köprüsü");
+  assert.equal(s.board["-1,0"].names, undefined);
+});
+test("Kavşak iki yönü ayırır ve yeni yol aynı adı alır", () => {
+  const cross = run(street, cmd("road", 1, -2, { x: 1, z: 2 }));
+  const s = named(
+    named(cross, 1, 0, "Elma Sokağı", "x"),
+    1,
+    0,
+    "Kiraz Sokağı",
+    "z",
+  );
+  assert.equal(s.board["1,0"].names.x, "Elma Sokağı");
+  assert.equal(s.board["1,0"].names.z, "Kiraz Sokağı");
+  assert.equal(s.board["0,0"].names.z, undefined);
+  const extended = run(s, cmd("road", 1, -3));
+  assert.equal(extended.board["1,-3"].names.z, "Kiraz Sokağı");
+  assert.equal(
+    named(extended, 1, -3, "Kısa Sokak", "z").board["1,2"].names.z,
+    "Kısa Sokak",
+  );
+});
+test("Geçersiz isim veya yön işlem oluşturmaz", () => {
+  for (const name of ["a".repeat(41), "<b>", "\n", "\u202e"])
+    assert.equal(named(block, 0, 1, name), block);
+  assert.equal(named(block, 0, 1, "xx", "x"), block);
+  assert.equal(named(block, 7, 4, "xx"), block);
+});

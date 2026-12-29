@@ -1,3 +1,4 @@
+import { extend, rename, type Rename, type Axis } from "./names.ts";
 import { entrance, fixed, key, adjacent } from "./network.ts";
 export { key, adjacent } from "./network.ts";
 import { tile } from "./world.ts";
@@ -12,6 +13,7 @@ export type Piece = Point & {
   turn: number;
   level: number;
   progress: number;
+  names?: Partial<Record<Axis, string>>;
 };
 export type Board = Record<string, Piece>;
 type Change = {
@@ -120,6 +122,11 @@ export function plan(city: City, c: Build) {
     cost += config[type];
   }
   if (!cost) return result("same");
+  if (type === "road")
+    extend(
+      board,
+      cells.filter((p) => !city.board[key(p)]).map((p) => board[key(p)]),
+    );
   if (
     Object.values(board).some(
       (p) =>
@@ -137,6 +144,7 @@ export const expansion = (city: City) =>
 export function execute(
   city: City,
   c:
+    | Rename
     | Build
     | { type: "expand"; size: number }
     | { type: "undo" }
@@ -144,6 +152,7 @@ export function execute(
     | { type: "rate"; rate: Rate },
   owner: string,
 ): City {
+  if (c.type === "rename") return rename(city, c, owner);
   if (c.type === "expand") {
     const next = expansion(city);
     if (!next || next.size !== c.size || city.cash < next.price) return city;
@@ -173,7 +182,13 @@ export function execute(
     if (!last || last.owner !== owner || city.cash + last.cost < 0) return city;
     // Retain daily progression of buildings that survived the action.
     const board = { ...last.before };
-    for (const id in board) if (city.board[id]) board[id] = city.board[id];
+    for (const id in board)
+      if (city.board[id])
+        board[id] = {
+          ...board[id],
+          level: city.board[id].level,
+          progress: city.board[id].progress,
+        };
     return {
       ...city,
       board,

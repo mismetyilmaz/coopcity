@@ -101,3 +101,27 @@ export const landText = {
   inside: "Şehir içinde",
   undo: "Geri al",
 };
+export const naming = {
+  add: "İsim ver",
+  edit: "İsmi değiştir",
+  save: "Kaydet",
+  clear: "İsmi kaldır",
+  invalid: "En fazla 40 karakter kullan. < ve > işaretleri kullanılamaz.",
+  x: "Doğu – Batı",
+  z: "Kuzey – Güney",
+  road: "Sokak",
+  bridge: "Köprü",
+  examples: {
+    house: "Menekşe Evi",
+    family: "Çınar Konağı",
+    flats: "Yıldız Apartmanı",
+    school: "Güneş İlkokulu",
+    clinic: "Umut Hastanesi",
+    library: "Çınar Kütüphanesi",
+    fire: "Vadi İtfaiyesi",
+    park: "Lale Parkı",
+    road: "Papatya Sokağı",
+    bridge: "Deniz Köprüsü",
+  },
+  hint: "Gez modunda bir yapı, köprü veya yol seçip İsim ver düğmesine dokun.",
+};
