@@ -628,7 +628,7 @@ test("Yerel işyerleri, tür ve mesafe sınırı, ihtiyaçlar", () => {
   assert.equal(info().shopMood, 5);
   s = run(s, cmd("road", 13, -1, { x: 7, z: -1 }));
   s = run(s, cmd("cafe", 7, 0));
-  s = run(s, cmd("road", 12, 0, { x: 12, z: 2 }));
+  s = run(s, cmd("road", 12, -1, { x: 12, z: 2 }));
   assert.equal(info().shopMood, 5);
   for (const [x, z, k] of [
     [13, 1, "bakery"],
@@ -641,4 +641,38 @@ test("Yerel işyerleri, tür ve mesafe sınırı, ihtiyaçlar", () => {
   }
   assert.equal(info().shopMood, 20);
   assert.deepEqual(needs(info().covered).shops, []);
+});
+test("Paralel sokaklar ancak aralarına bağlantı çizildiğinde birleşir", () => {
+  let s = run(fresh(21), cmd("road", 14, 0, { x: 8, z: 0 }));
+  s = run(s, cmd("road", 13, 1, { x: 8, z: 1 }));
+  s = run(s, cmd("house", 10, 2));
+  assert.equal(report(s).people, 0);
+  for (let i = 9; i < 13; i++)
+    assert.equal(links(s.board, s.board[i + ",1"]).length, 2);
+  const joined = run(s, cmd("road", 10, 0, { x: 10, z: 1 }));
+  assert.equal(joined.cash, s.cash);
+  assert.equal(report(joined).people, 4);
+  assert.equal(links(joined.board, joined.board["10,0"]).length, 3);
+  assert.equal(links(joined.board, joined.board["10,1"]).length, 3);
+  assert.equal(report(run(joined, { type: "undo" })).people, 0);
+});
+test("Tek yönlü paralel yollar ve otomatik viraj", () => {
+  const draw = (s, x, z, a, b) =>
+    run(s, {
+      ...cmd("road", x, z, { x: a, z: b }),
+      road: "lane",
+      round: false,
+    });
+  const a = draw(fresh(21), 14, -1, 10, -1);
+  const b = draw(a, 10, -2, 13, -2);
+  assert.equal(links(b.board, b.board["10,-1"]).length, 1);
+  const c = draw(b, 10, -1, 10, -2);
+  assert.equal(links(c.board, c.board["10,-1"]).length, 2);
+  assert(c.board["10,-1"].round);
+});
+test("Mevcut ucundan uzatılan sokak ilk dönüşte bağlantıyı korur", () => {
+  const s = run(fresh(21), cmd("road", 14, 0, { x: 10, z: 0 }));
+  const bend = run(s, cmd("road", 10, 0, { x: 10, z: 3 }));
+  assert.equal(links(bend.board, bend.board["10,0"]).length, 2);
+  assert(report(bend).active.has("10,3"));
 });

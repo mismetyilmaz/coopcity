@@ -12,6 +12,9 @@ try {
   });
   p.setDefaultTimeout(80000);
   await p.goto("http://127.0.0.1:4173");
+  await p.click("#newCity");
+  await p.fill("#soloTitle", "Bahar");
+  await p.click("#startCity");
   for (const [width, height] of [
     [844, 390],
     [390, 844],

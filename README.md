@@ -1,24 +1,30 @@
 # Çiykent • Söğüt Vadisi
 
-Aşama 4.4 / 5. Tek kişilik oyun tarayıcıda çalışır ve yenilenince sıfırlanır. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
+Aşama 4.5 / 5. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
+
+## Ana menü
+
+**Yeni şehir** ile isim verip başla. **Devam et** son tek kişilik şehrini, bütçeni ve son işlemi geri getirir. Sol üstteki **Ana menü** ile seçim ekranına dönebilirsin. Tek kişilik bir kayıt yuvası var. Yeni şehri onaylamak önceki yerel kaydın üzerine yazar. Tarayıcının site verilerini silersen kayıt ve çevrimiçi geçmiş listesi kaybolur.
+
+**Çok oyunculu → Geçmiş şehirler** bu cihazda katıldığın şehirleri son ziyaret sırasına göre listeler. Önceki sürümden kalan son oda kodu da varsa gösterilir. Çevrimiçi şehre katılmak tek kişilik kaydı değiştirmez.
 
 ## Çevrimiçi şehir
 
-Sol üstte **Çevrimiçi** düğmesine bas. Oyuncu ve şehir adını yazıp **Şehir kur** seçeneğini kullan. **Daveti kopyala** ile aldığın bağlantıyı arkadaşlarınla paylaş. Bağlantıya sahip herkes bir isim seçip katılabilir. Bağlantıyı herkese açık paylaşma. İstersen Katıl alanına bağlantının tamamını veya city parametresindeki kodu yazabilirsin.
+**Çok oyunculu → Şehir kur** seçeneğini aç. Oyuncu ve şehir adını yazıp **Şehir kur** seçeneğini kullan. **Daveti kopyala** ile aldığın bağlantıyı arkadaşlarınla paylaş. Davet bağlantısı doğrudan **Şehre katıl** ekranını açar. Takma adını yaz ve **Katıl** düğmesine bas. Bağlantıyı herkese açık paylaşma. İstersen Katıl alanına bağlantının tamamını veya city parametresindeki kodu yazabilirsin.
 
 - 10 ayrı oyuncu kimliğine kadar yer ayrılır. Aynı tarayıcı profili ve site adresi aynı anonim Firebase kimliğini kullanır. Çevrimdışı oyuncunun bütçesi, yapıları ve yeri saklanır. Site verilerini silmek, gizli pencereyi kapatmak veya cihaz değiştirmek eski kimliğe erişimi kaybettirebilir. Hesap kurtarma yoktur.
 - Yeni oyuncular 450 parayla başlar. Yola bağlı konut ve işyerlerinden gelen vergi ve aktif kamu binalarının bakımı sahibine aittir. Hizmet etkileri, harita, nüfus ve kilitler ortaktır. Vergi oranını kurucu değiştirir. Arazi genişletme bedelini satın alan öder.
 - Bina, yol veya köprüyü yalnızca sahibi adlandırabilir ve yıkabilir. Geri alma şehirdeki en son düzenlemeyi yapan kişiye açıktır. Gez modunda kare seçerek sahibini görebilirsin.
-- Sağ üstte **Sohbet** düğmesi son 50 mesaj ve transfer kaydını açar. Kırmızı rozet okunmamış mesaj sayısını gösterir. Şehir adına dokunarak bütçeleri gör. **Ortak Fon kur** ile 300 paraya binayı yerleştir. Dış bağlantılı bir yolun yanında olmalı. Binaya veya şehir adına dokunarak alıcı ve tutar seç. Para doğrudan iki oyuncu arasında taşınır. Binanın sahibi ayrıca onay vermez.
+- Sağ üstte **Sohbet** düğmesi son 50 mesaj ve transfer kaydını açar. Kırmızı rozet okunmamış mesaj sayısını gösterir. Sol üstteki Çevrimiçi düğmesine dokunarak bütçeleri gör. **Ortak Fon kur** ile 300 paraya binayı yerleştir. Dış bağlantılı bir yolun yanında olmalı. Binaya veya Çevrimiçi düğmesine dokunarak alıcı ve tutar seç. Para doğrudan iki oyuncu arasında taşınır. Binanın sahibi ayrıca onay vermez.
 - İşaretle düğmesi haritada bir noktayı geçici olarak vurgular. Diğer oyuncuların imleç etiketi seçili aracı gösterir. Oyun açıkken her 30 saniyede bir ortak gün işlenir. Uzun süre kimse oynamazsa geri dönüşte en fazla bir gün işlenir.
 
 ## Firebase kurulumu
 
-Çiykent 4.4, GitHub Pages üzerinde Firebase Anonymous Authentication ve Realtime Database ile çalışır. Spark planı yeterlidir. Cloud Functions, Firestore, Node.js sunucusu ve Blaze planı gerekmez. Web yapılandırması `citycoop-11a6f` projesi için hazırdır.
+Çiykent 4.5, GitHub Pages üzerinde Firebase Anonymous Authentication ve Realtime Database ile çalışır. Spark planı yeterlidir. Cloud Functions, Firestore, Node.js sunucusu ve Blaze planı gerekmez. Web yapılandırması `citycoop-11a6f` projesi için hazırdır.
 
 1. Firebase Authentication → Sign-in method altında Anonymous seçeneğini aç. Settings → Authorized domains listesinde `mismetyilmaz.github.io` bulunmalı.
 2. [Realtime Database → Rules](https://console.firebase.google.com/project/citycoop-11a6f/database/citycoop-11a6f-default-rtdb/rules) ekranında doğru veritabanının seçildiğini doğrula. Bu oyun için ayrılmış veritabanına [database.rules.json](database.rules.json) içeriğinin tamamını yapıştırıp **Publish / Yayınla** düğmesine bas. Başka uygulama kurallarını ezme. Herkese okuma ve yazma yetkisi verme.
-3. [Oyunu aç](https://mismetyilmaz.github.io/coopcity/?v=42), Çevrimiçi düğmesiyle bir şehir kur. Davet bağlantısını farklı bir tarayıcı profilinde açıp ikinci oyuncuyla katıl. GitHub Pages güncellemesi Firebase kurallarını kendiliğinden yayımlamaz.
+3. [Oyunu aç](https://mismetyilmaz.github.io/coopcity/?v=45), Çok oyunculu düğmesiyle bir şehir kur. Davet bağlantısını farklı bir tarayıcı profilinde açıp ikinci oyuncuyla katıl. GitHub Pages güncellemesi Firebase kurallarını kendiliğinden yayımlamaz.
 4. Başka bir projeye geçersen web uygulamasının herkese açık SDK bilgilerini, özellikle Realtime Database adresini [docs/firebase-config.json](docs/firebase-config.json) ve [public/firebase-config.json](public/firebase-config.json) içinde güncelle. Özel anahtar veya yönetici kimlik bilgisi ekleme.
 
 Konsol yerine Firebase CLI ile kural yayımlamak istersen proje kökünde şu komutları kullanabilirsin.
@@ -57,7 +63,7 @@ Nüfus eşiğine ulaşınca alanı + ile ücretsiz açabilirsin. Geri al son gen
 
 ## İlk sokağını kur
 
-1. Yol menüsünden şerit sayısını ve yönü seç. Şehir girişi tabelasının önünden merkeze doğru sürükle. Viraj veya Dik dönüş seçeneğini kullan. İlk yönde en az bir kare ilerle, sonra bırakmadan yana sürükle. Her sürükleme bir dönüş yapar. U şeklinde yol için uçtan ikinci kez sürükle. Standart çift yönlü yolun karesi 10 tutar.
+1. Yol menüsünden şerit sayısını ve yönü seç. Şehir girişi tabelasının önünden merkeze doğru sürükle. Köşeler otomatik kıvrılır. İlk yönde en az bir kare ilerle, sonra bırakmadan yana sürükle. Her sürükleme bir dönüş yapar. U şeklinde yol için uçtan ikinci kez sürükle. Standart çift yönlü yolun karesi 10 tutar.
 2. Yapılar → Evler → Ev seç. Yolla kenar paylaşan bir kareye küçük ev koy. Fiyatı 100. Binaların ön cephesi otomatik olarak bitişik yola döner.
 3. Karadan başlayıp nehri düz geçerek karşı kıyıya yol çiz. Su karelerine otomatik asma köprü kurulur. Her su karesi 40 tutar. Önizleme toplam maliyeti gösterir.
 4. Masaüstünde sol tuşu bırakınca, mobilde Onayla düğmesine dokununca işlem uygulanır. Kırmızı önizleme geçersiz konumu veya yıkılacak alanı gösterir. Esc ya da İptal ile Gez moduna dön.
@@ -88,7 +94,7 @@ Gez modunda bir binanın tabanını, yol karesini veya köprüyü seç. Bilgi ku
 
 ## Şehir girişi ve doluluk
 
-Haritanın dışında iki yönde uzanan otoyol, dört rampayla başlangıç arazisinin doğu sınırına bağlanır. Otoyoldaki araçlar ve şehir içi hareket ayrı görsel döngülerdir. Şehirde ve otoyolda trafik sağdan akar. Dış şeritlerden ayrılan rampalar, şehir sınırında iki şeritli giriş ve çıkışa bağlanır. Yamaçta asfalt, çizgiler ve kaldırımlar arazi yüksekliğini birlikte izler. Otoyoldan gelen iki ayrı tek yönlü yol ücretsizdir ve korunur. Tabelanın önünden uzatabilir veya yanına sokak bağlayabilirsin. Yalnızca ortak kenarı olan yollar birleşir. Nehrin iki kıyısı köprüyle bağlanır. Binalar, çapraz kareler ve yan yana iki köprünün korkulukları geçiş sağlamaz.
+Haritanın dışında iki yönde uzanan otoyol, dört rampayla başlangıç arazisinin doğu sınırına bağlanır. Otoyoldaki araçlar ve şehir içi hareket ayrı görsel döngülerdir. Şehirde ve otoyolda trafik sağdan akar. Dış şeritlerden ayrılan rampalar, şehir sınırında iki şeritli giriş ve çıkışa bağlanır. Yamaçta asfalt, çizgiler ve kaldırımlar arazi yüksekliğini birlikte izler. Otoyoldan gelen iki ayrı tek yönlü yol ücretsizdir ve korunur. Tabelanın önünden uzatabilir veya yanına sokak bağlayabilirsin. Yeni paralel sokaklar ayrı kalır. Aralarında bağlantı kurmak için bir yolun üstünden diğerinin üstüne sürükle. İki bitişik yol arasında mevcut karelerden ücret alınmaz. Aynı doğrultudaki uçlar kendiliğinden birleşir. 4.4 ve öncesinde inşa edilen yolların eski bağlantıları korunur. Nehrin iki kıyısı köprüyle bağlanır. Binalar, çapraz kareler ve yan yana iki köprünün korkulukları geçiş sağlamaz.
 
 Bağımsız bir sokak ve yanına yapılar kurabilirsin. Dışarıya yol yoksa ünlem görünür. Gez modunda yapının tabanına dokunarak durumunu kontrol et. Bağlantı yokken evler nüfus ve vergi üretmez, seviye atlamaz. Kamu yapılarının hizmeti ve bakım gideri durur. Bir yol veya köprü yıkıldığında alternatif güzergâh varsa mahalle çalışmaya devam eder. Yeniden bağlantı kurduğunda doluluk ve hizmet anında geri döner. Kazanılan bina seviyeleri ve açılmış alanlar korunur.
 
@@ -195,7 +201,7 @@ Node.js 24 ve WebGL 2 destekli bir tarayıcı kullan. Proje kökünde sırasıyl
 ## Test
 
 `npm test` komut ve arazi testlerini çalıştırır. `npm run build` TypeScript denetimi yapar ve dist klasörünü üretir.
-Tarayıcı denemeleri için yerel önizlemede node growth-test.mjs ve node road-test.mjs çalıştır. Eski aşamalardaki ekran koordinatlarına dayalı testler önceki arayüz sürümlerine aittir.
+Tarayıcı denemeleri için yerel önizlemede node menu-test.mjs, node growth-test.mjs ve node road-test.mjs çalıştır. Eski aşamalardaki ekran koordinatlarına dayalı testler önceki arayüz sürümlerine aittir.
 
 ## GitHub Pages
 

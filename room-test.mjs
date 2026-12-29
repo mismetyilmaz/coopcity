@@ -161,3 +161,33 @@ test("4.3 şehirlerinde eski gelir korunur, yeni gün işyerini hesaba katar", (
   assert.equal(r.players.b.cash, 302);
   assert.throws(() => play(r, "a", "market", 13, 0), /rejected/);
 });
+import { connected } from "./network.ts";
+test("4.4 sokakları korunur, farklı oyuncuların yeni paralel yolları ayrı kalır", () => {
+  let n = 0,
+    r;
+  function event(uid, v, action, seq) {
+    r = step(r, {
+      uid,
+      time: 0,
+      n: n++,
+      join: action.type === "join",
+      body: JSON.stringify({ v, seed: 21, action, seq, title: "Göl" }),
+    });
+  }
+  const draw = (x, z, endX, endZ) => ({
+    type: "play",
+    cmd: { type: "road", at: { x, z }, end: { x: endX, z: endZ }, turn: 0 },
+  });
+  event("a", 4, { type: "join", name: "Ada" });
+  event("a", 4, draw(14, 0, 12, 0), 1);
+  event("b", 5, { type: "join", name: "Deniz" });
+  event("a", 5, draw(12, 0, 8, 0), 2);
+  event("b", 5, draw(12, 1, 8, 1), 1);
+  assert(!connected(r.city.board).has("9,1"));
+  event("b", 5, draw(9, 1, 9, 0), 2);
+  assert(connected(r.city.board).has("9,1"));
+  assert.equal(r.city.board["9,0"].owner, "a");
+  event("b", 5, { type: "play", cmd: { type: "undo" } }, 3);
+  assert(!connected(r.city.board).has("9,1"));
+  assert(connected(r.city.board).has("8,0"));
+});

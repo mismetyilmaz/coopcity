@@ -36,6 +36,12 @@ export function frontage(board: Board, p: Point, preferred = 0) {
   return options.includes(preferred) ? preferred : (options[0] ?? preferred);
 }
 export function joined(a: Board[string], b: Board[string]) {
+  if (a.kind === "road" && b.kind === "road")
+    return (
+      (!a.ports || a.ports.includes(key(b))) &&
+      (!b.ports || b.ports.includes(key(a)))
+    );
+
   return [a, b].every(
     (p) => p.kind !== "bridge" || (p.axis === "z" ? a.x === b.x : a.z === b.z),
   );
@@ -51,6 +57,12 @@ export function connected(board: Board) {
       const id = key(n),
         next = board[id]?.kind;
       if (!next || reached.has(id)) continue;
+      if (
+        kind === "road" &&
+        next === "road" &&
+        !joined(board[key(p)], board[id])
+      )
+        continue;
       if (kind === "bridge" || next === "bridge") {
         if (!joined(board[key(p)], board[id]) || building(next)) continue;
       }

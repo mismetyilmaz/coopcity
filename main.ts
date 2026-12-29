@@ -1,3 +1,4 @@
+import { menuText } from "./tr";
 import { online } from "./online";
 import { onlineText } from "./tr";
 import { highway } from "./highway";
@@ -82,7 +83,14 @@ const marker = new T.Mesh(
   new T.MeshBasicMaterial({ color: 0xfff5a1, transparent: true, opacity: 0.8 }),
 );
 scene.add(marker);
-let state = { ...start, x: 16.7, z: -0.5, angle: -Math.PI / 2, scale: 0.65 },
+const arrival = {
+  ...start,
+  x: 16.7,
+  z: -0.5,
+  angle: -Math.PI / 2,
+  scale: 0.65,
+};
+let state = { ...start, x: -5 },
   unit = 1,
   dirty = true;
 function send(c: Parameters<typeof reduce>[1]) {
@@ -188,12 +196,11 @@ function catalogue() {
       choose(k);
     };
 }
-let round = true,
-  zFirst: boolean | undefined;
+let zFirst: boolean | undefined;
 function roadMenu() {
   panel.dataset.view = "roads";
   const keys = Object.keys(roads) as Road[];
-  panel.innerHTML = `<div class="heading">${tabs.roads}<button id="hideMenu" aria-label="${tr.close}">×</button></div><div class="goal">${tabs.drag}</div><div class="tabs"><button id="curve" aria-pressed="${round}">${tabs.curve}</button><button id="square" aria-pressed="${!round}">${tabs.square}</button></div><div class="roadChoices">${keys
+  panel.innerHTML = `<div class="heading">${tabs.roads}<button id="hideMenu" aria-label="${tr.close}">×</button></div><div class="goal">${tabs.drag}</div><div class="roadChoices">${keys
     .map((k) => {
       const r = roads[k];
       return `<button id="way-${k}"><b>${Array.from({ length: r.lanes }, (_, i) => (!r.one && i < r.lanes / 2 ? "←" : "→")).join("")}</b>${tabs[k]}<em>${r.cost} 🪙</em></button>`;
@@ -202,11 +209,6 @@ function roadMenu() {
       "",
     )}<button id="grade">⛰ ${tabs.grade}<em>${config.grade} 🪙</em></button></div><p>${tabs.terrain}</p>`;
   el("hideMenu").onclick = () => panel.close();
-  for (const id of ["curve", "square"])
-    el(id).onclick = () => {
-      round = id === "curve";
-      roadMenu();
-    };
   for (const k of keys)
     el("way-" + k).onclick = () => {
       road = k;
@@ -243,8 +245,31 @@ function label(point: Point, txt: string, height: number, isGate = false) {
 const parcel = land(scene, (side, size) =>
   commit({ type: "expand", side, size }),
 );
+let onlineStarted = false,
+  soloName = "",
+  timer = 0;
+function saveGame() {
+  if (!soloName || coop.active) return;
+  try {
+    localStorage.setItem(
+      "solo45",
+      JSON.stringify({ title: soloName, city, camera: state }),
+    );
+  } catch {
+    el("online").textContent = menuText.failed;
+    window.alert(menuText.failed);
+    clearInterval(timer);
+  }
+}
+window.addEventListener("pagehide", saveGame);
 const coop = online(
   (next, changed) => {
+    if (soloName || !onlineStarted) {
+      state = { ...arrival };
+      onlineStarted = true;
+      clearInterval(timer);
+      soloName = "";
+    }
     city = next;
     hud();
     if (changed) rebuild();
@@ -254,6 +279,20 @@ const coop = online(
   () => {
     hud();
     dirty = true;
+  },
+  (title, save) => {
+    soloName = title;
+    city = save?.city ?? fresh();
+    state = save?.camera ?? { ...arrival };
+    choose("move");
+    hud();
+    rebuild();
+    refresh();
+    saveGame();
+    clearInterval(timer);
+    timer = window.setInterval(() => {
+      if (!coop.panel.open) commit({ type: "day" });
+    }, config.daySeconds * 1000);
   },
 );
 function hud() {
@@ -559,6 +598,7 @@ function commit(cmd: Parameters<typeof execute>[1]) {
       (k) => next.board[k].level !== city.board[k].level,
     );
   city = next;
+  saveGame();
   hud();
   if (changed) rebuild();
   if (cmd.type !== "day") draft = null;
@@ -581,13 +621,14 @@ for (const k of Object.keys(buttons) as Button[])
         : k === "catalog"
           ? openPanel("catalog")
           : choose(k);
+el("online").addEventListener("click", saveGame);
 el("turn").onclick = spin;
 el("cancel").onclick = () => choose("move");
 el("ok").onclick = () => {
   if (draft) commit(draft);
 };
 refresh();
-setInterval(() => commit({ type: "day" }), config.daySeconds * 1000);
+
 function propose(e: PointerEvent) {
   const p = pick(e);
   touch = e.pointerType !== "mouse";
@@ -600,7 +641,7 @@ function propose(e: PointerEvent) {
     zFirst = Math.abs(p.z - anchor.z) > Math.abs(p.x - anchor.x);
   draft =
     p && tool !== "move"
-      ? { type: tool, at: anchor ?? p, end: p, road, turn, round, zFirst }
+      ? { type: tool, at: anchor ?? p, end: p, road, turn, round: true, zFirst }
       : null;
   refresh();
 }

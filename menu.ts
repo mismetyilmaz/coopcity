@@ -1,0 +1,213 @@
+import { menuText as m, onlineText as t, tr } from "./tr";
+import type { City } from "./city";
+import { normalizeName } from "./names";
+import type { start } from "./world";
+export type Save = { title: string; city: City; camera: typeof start };
+type Visit = { code: string; title: string };
+function read<T>(key: string, fallback: T): T {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? "null") ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+function visits() {
+  const list = read<Visit[]>("visits", []);
+  const last = localStorage.getItem("recentCity");
+  if (last && !list.some((v) => v.code === last))
+    list.push({ code: last, title: m.recent });
+  return list;
+}
+export function remember(code: string, title: string) {
+  const list = visits().filter((v) => v.code !== code);
+  localStorage.setItem("visits", JSON.stringify([{ code, title }, ...list]));
+  localStorage.setItem("recentCity", code);
+}
+export function menu(
+  panel: HTMLDialogElement,
+  solo: (title: string, save?: Save) => void,
+  enter: (create: boolean, name: string, title: string, key: string) => void,
+  busy: () => boolean,
+) {
+  type Page = "home" | "new" | "multi" | "create" | "join" | "history";
+  let page: Page = "home",
+    previous: Page = "home",
+    playing = false;
+  const title = document.querySelector("header strong")!;
+  const url = new URL(location.href);
+  function close(name: string) {
+    title.textContent = name;
+    title.setAttribute("title", name);
+    document.body.classList.remove("opening");
+    panel.classList.remove("lobby");
+    panel.close();
+    panel.oncancel = null;
+  }
+  function show(where: Page, code = "", cityName = "") {
+    if (busy()) return;
+    page = where;
+    panel.classList.add("lobby");
+    panel.innerHTML =
+      '<div class="brand"></div><h2></h2><div id="feedback" hidden></div><form></form>';
+    const form = panel.querySelector("form")!;
+    form.onsubmit = (e) => e.preventDefault();
+    const head = panel.querySelector("h2")!;
+    const brand = panel.querySelector(".brand")!;
+    const logo = document
+      .querySelector("header svg")!
+      .cloneNode(true) as SVGElement;
+    logo.querySelector("clipPath")!.id = "menuDisc";
+    logo.querySelector("g")!.setAttribute("clip-path", "url(#menuDisc)");
+    brand.append(logo, tr.title);
+    const add = (id: string, label: string, fn: () => void, detail = "") => {
+      const b = document.createElement("button");
+      b.id = id;
+      b.type = "button";
+      b.textContent = label;
+      b.onclick = fn;
+      if (detail) {
+        const small = document.createElement("small");
+        small.textContent = detail;
+        b.append(small);
+      }
+      form.append(b);
+      return b;
+    };
+    const field = (id: string, label: string, max = 24) => {
+      const el = document.createElement("input");
+      el.id = id;
+      el.placeholder = label;
+      el.setAttribute("aria-label", label);
+      el.maxLength = max;
+      el.required = true;
+      form.append(el);
+      return el;
+    };
+    function hint(text: string) {
+      const p = document.createElement("p");
+      p.textContent = text;
+      form.append(p);
+    }
+    function submit(id: string, text: string, fn: () => void) {
+      const b = add(id, text, () => {});
+      b.type = "submit";
+      form.onsubmit = (e) => {
+        e.preventDefault();
+        fn();
+      };
+    }
+    if (where === "home" || where === "new") {
+      const save = read<Save | undefined>("solo45", undefined);
+      if (where === "home") {
+        head.textContent = m.tag;
+        add("newCity", "＋  " + m.newCity, () => show("new"));
+        add(
+          "continue",
+          m.resume,
+          () => {
+            if (save) {
+              playing = true;
+              close(save.title);
+              solo(save.title, save);
+            }
+          },
+          save ? save.title + " · " + m.day + " " + save.city.day : m.local,
+        ).disabled = !save;
+        add("multiplayer", m.multi, () => show("multi"));
+      } else {
+        head.textContent = m.newCity;
+        const town = field("soloTitle", t.title);
+        hint(save ? save.title + " · " + m.replace : m.save);
+        submit("startCity", save ? m.confirm : m.start, () => {
+          const name = normalizeName(town.value);
+          if (!name) {
+            town.setCustomValidity(t.errors.name);
+            town.reportValidity();
+            return;
+          }
+          playing = true;
+          close(name);
+          solo(name);
+        });
+        town.oninput = () => town.setCustomValidity("");
+      }
+    } else if (where === "multi") {
+      head.textContent = m.multi;
+      add("hostCity", t.create, () => show("create"));
+      add("joinCity", m.join, () => {
+        previous = "multi";
+        show("join");
+      });
+      add("past", m.history, () => show("history"));
+      hint(t.hint);
+    } else if (where === "history") {
+      head.textContent = m.history;
+      const list = visits();
+      if (!list.length) hint(m.empty);
+      list.forEach((v, i) =>
+        add(
+          "visit" + i,
+          v.title,
+          () => {
+            previous = "history";
+            show("join", v.code, v.title);
+          },
+          v.code,
+        ),
+      );
+    } else {
+      const create = where === "create";
+      head.textContent = create ? t.create : m.join;
+      if (code) hint(cityName || m.guest);
+      const nick = field("nick", m.nickname);
+      nick.value = localStorage.getItem("cityNick") || "";
+      const town = create ? field("townTitle", t.title) : undefined;
+      const key =
+        !create && !code ? field("joinCode", t.code, 1024) : undefined;
+      submit(where, create ? t.create : t.join, () =>
+        enter(
+          create,
+          nick.value.trim(),
+          town?.value.trim() ?? "",
+          code ||
+            key?.value.trim().split("city=").pop()?.split(/[&#]/)[0] ||
+            "",
+        ),
+      );
+    }
+    if (where !== "home") add("back", "← " + m.back, back);
+    if (playing)
+      add("returnGame", m.close, () => {
+        if (!busy()) panel.close();
+      });
+    panel.oncancel = (e) => {
+      e.preventDefault();
+      back();
+    };
+    if (!panel.open) panel.showModal();
+  }
+  function back() {
+    if (busy()) return;
+    if (page === "home") {
+      if (playing) panel.close();
+      return;
+    }
+    if (page === "join" && url.searchParams.has("city")) {
+      url.searchParams.delete("city");
+      history.replaceState(null, "", url);
+    }
+    show(
+      page === "join"
+        ? previous
+        : page === "new" || page === "multi"
+          ? "home"
+          : "multi",
+    );
+  }
+  document.body.classList.add("opening");
+  const invite = url.searchParams.get("city");
+  previous = "multi";
+  if (invite && /^[a-f0-9]{18}$/.test(invite)) show("join", invite);
+  else show("home");
+  return { show, close };
+}

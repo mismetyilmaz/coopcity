@@ -14,6 +14,9 @@ try {
   p.on("pageerror", (e) => errors.push(e));
   p.setDefaultTimeout(90000);
   await p.goto("http://127.0.0.1:4173");
+  await p.click("#newCity");
+  await p.fill("#soloTitle", "Bahar");
+  await p.click("#startCity");
   await p.waitForSelector("#online");
   const u = (650 / 12) * 0.65;
   async function drag(a, b, button = "left") {

@@ -18,6 +18,8 @@ export function links(board: Board, p: Piece) {
         q &&
         (q.kind === "bridge" || q.kind === "road") &&
         !(
+          !p.ports &&
+          !q.ports &&
           roads[p.road ?? "street"].one &&
           roads[q.road ?? "street"].one &&
           (p.dir ?? 0) % 2 === (q.dir ?? 0) % 2 &&

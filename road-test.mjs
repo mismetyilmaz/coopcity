@@ -25,6 +25,9 @@ try {
       console.log(e);
     });
     await p.goto("http://127.0.0.1:4173");
+    await p.click("#newCity");
+    await p.fill("#soloTitle", "Bahar");
+    await p.click("#startCity");
     await p.waitForSelector("#online");
     const click = (id) => (touch ? p.tap("#" + id) : p.click("#" + id));
     const unit = Math.max(
@@ -62,7 +65,7 @@ try {
     await snap("gate");
     console.log(width, "gate");
     await click("road");
-    await click("curve");
+
     await click("way-lane");
     await drag([
       [14, -1],
@@ -72,7 +75,7 @@ try {
     await snap("turn");
     assert.equal(await p.locator("small").innerText(), "🪙 420");
     await click("road");
-    await click("square");
+
     await click("way-street");
     await drag([
       [14, -5],

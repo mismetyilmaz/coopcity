@@ -18,6 +18,9 @@ try {
       a instanceof Uint32Array && a.length === 1 ? a.fill(21) : original(a);
   });
   await p.goto("http://127.0.0.1:4173/");
+  await p.click("#newCity");
+  await p.fill("#soloTitle", "Bahar");
+  await p.click("#startCity");
   await p.waitForSelector("#expand-east");
   assert.equal(await p.locator("#grid,#house,#bridge,#land").count(), 0);
   assert.equal(await p.locator("section button").count(), 5);
@@ -45,6 +48,9 @@ try {
   console.log("PASS 16 residents > East 47 × 41");
   await p.click("#panel .heading button");
   await p.reload();
+  await p.click("#newCity");
+  await p.fill("#soloTitle", "Bahar");
+  await p.click("#startCity");
   await p.waitForSelector("#expand-east");
   await p.click("#home");
   await p.click("#road");

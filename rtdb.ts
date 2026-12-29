@@ -20,9 +20,17 @@ function current(r: Room): Room {
 }
 function upgraded(room: Room) {
   const r = current(room);
-  return r.city.districts
+  return r.city.routes
     ? r
-    : { ...r, city: { ...r.city, seed: r.city.seed ?? 0, districts: true } };
+    : {
+        ...r,
+        city: {
+          ...r.city,
+          seed: r.city.seed ?? 0,
+          districts: true,
+          routes: true,
+        },
+      };
 }
 export function step(before: Room | undefined, e: Event) {
   const { action, title, seq, v, seed } = JSON.parse(e.body);
@@ -30,9 +38,10 @@ export function step(before: Room | undefined, e: Event) {
   if (!before) {
     if (!e.join || e.n !== 0) throw Error("code");
     const first = createRoom(title, e.uid, action.name, e.time);
-    if (v === 3 || v === 4) {
+    if (v === 3 || v === 4 || v === 5) {
       first.city = fresh(Number.isSafeInteger(seed) && seed > 0 ? seed : 1);
-      first.city.districts = v === 4;
+      first.city.districts = v >= 4;
+      first.city.routes = v === 5;
     } else if (v !== 2) {
       first.city.legacy = true;
       first.city.sides = undefined;
@@ -48,7 +57,9 @@ export function step(before: Room | undefined, e: Event) {
   };
   if (v === 2 || v === 3) r.city = current(r).city;
   if (v === 3 && r.city.seed === undefined) r.city = { ...r.city, seed: 0 };
-  if (v === 4) r.city = upgraded(r).city;
+  if (v === 4 && !r.city.districts)
+    r.city = { ...upgraded(r).city, routes: false };
+  if (v === 5) r.city = upgraded(r).city;
   const changed = apply(r, e.uid, action, e.time, seq);
   return changed ? r : before;
 }
@@ -93,7 +104,7 @@ export function channel(db: Database, uid: string, code: string) {
           action,
           title,
           seq,
-          v: 4,
+          v: 5,
           seed:
             n === 0
               ? crypto.getRandomValues(new Uint32Array(1))[0] || 1

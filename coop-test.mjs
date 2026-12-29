@@ -32,12 +32,13 @@ async function page(width, height, url) {
     }),
   );
   await p.goto(url);
-  await p.waitForSelector("#online");
+  await p.waitForSelector("#coop.lobby");
   return p;
 }
 try {
   const a = await page(1200, 760, "http://127.0.0.1:4173/");
-  await a.click("#online");
+  await a.click("#multiplayer");
+  await a.click("#hostCity");
   await a.fill("#nick", "Ada");
   await a.fill("#townTitle", "Kirazlı");
   await a.click("#create");
@@ -45,7 +46,9 @@ try {
   console.log("created");
   const link = await a.inputValue("#invite");
   const b = await page(390, 844, link);
+  assert.equal(await b.locator("#create,#townTitle,#joinCode").count(), 0);
   await b.fill("#nick", "Deniz");
+  await b.screenshot({ path: "invite390.png" });
   await b.tap("#join");
   await b.waitForSelector("#invite");
   await a.locator("#players").getByText("Deniz", { exact: false }).waitFor();
@@ -81,10 +84,20 @@ try {
   await b.locator("#transfer").scrollIntoViewIfNeeded();
   await b.screenshot({ path: "coop844.png" });
   await b.reload();
+  await b.tap("#join");
   await b.waitForSelector("#invite");
   assert.equal(await b.locator("#players>div").count(), 2);
   assert.deepEqual(errors, []);
   console.log("resume OK");
+  await b.tap("#leave");
+  await b.tap("#multiplayer");
+  await b.tap("#past");
+  assert.match(await b.innerText("#visit0"), /Kirazlı/);
+  await b.tap("#visit0");
+  await b.tap("#join");
+  await b.waitForSelector("#invite");
+  assert.equal(await b.innerText("header strong"), "Kirazlı");
+  console.log("history OK");
 } finally {
   for (const c of browser.contexts())
     for (const p of c.pages())

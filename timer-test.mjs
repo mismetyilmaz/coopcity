@@ -7,6 +7,9 @@ const browser = await chromium.launch({
 try {
   const p = await browser.newPage({ viewport: { width: 1366, height: 768 } });
   await p.goto("http://127.0.0.1:4173");
+  await p.click("#newCity");
+  await p.fill("#soloTitle", "Bahar");
+  await p.click("#startCity");
   await p.waitForSelector("#stats", { state: "attached" });
   const time = Date.now();
   await p.waitForFunction(

@@ -22,6 +22,9 @@ try {
   });
   p.setDefaultTimeout(80000);
   await p.goto("http://127.0.0.1:4173");
+  await p.click("#newCity");
+  await p.fill("#soloTitle", "Bahar");
+  await p.click("#startCity");
   const click = (id) => p.click("#" + id);
   const put = (z) =>
     p.mouse.click(
@@ -69,6 +72,7 @@ try {
     await p.screenshot({ path: "district" + width + ".png" });
   }
   await p.reload();
+  await p.click("#continue");
   await p.waitForSelector("#audio");
   assert.equal(await p.innerText("#audio"), "🔇");
   assert.deepEqual(errors, []);

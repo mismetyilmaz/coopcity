@@ -18,6 +18,7 @@ export type Build = {
   turn: number;
 };
 export type Piece = Point & {
+  ports?: string[];
   owner?: string;
   axis?: "x" | "z";
   paid?: number;
@@ -72,6 +73,7 @@ type Change = {
   owner: string;
 };
 export type City = {
+  routes?: boolean;
   districts?: boolean;
   seed?: number;
   sides?: ReturnType<typeof square>;
@@ -100,6 +102,7 @@ export function fresh(
 ): City {
   return {
     ...initial,
+    routes: true,
     districts: true,
     seed,
     sides: { ...config.startArea },
@@ -299,7 +302,8 @@ export function plan(city: City, c: Build) {
               : b.z > a.z
                 ? 1
                 : 3;
-      board[k].round = c.round !== false;
+      if (city.routes) board[k].ports = [];
+      board[k].round = city.routes || c.round !== false;
       board[k].dir = dir;
       board[k].road = r;
       cost += roads[r].cost;
@@ -308,7 +312,45 @@ export function plan(city: City, c: Build) {
       cost += board[k].paid!;
     }
   }
-  if (!cost) return result("same");
+  let linked = false;
+  if (city.routes && type === "road") {
+    // A stroke contributes edges only along the traced path. Aligned ends snap
+    // to the next road so extending an existing street still takes one gesture.
+    function connect(a: Point, b: Point) {
+      const p = board[key(a)],
+        q = board[key(b)];
+      if (!p || !q || (fixed(p) && fixed(q))) return;
+      for (const [from, to] of [
+        [p, q],
+        [q, p],
+      ]) {
+        if (from.ports && !from.ports.includes(key(to))) {
+          board[key(from)] = {
+            ...from,
+            ports: [...from.ports, key(to)],
+            round: true,
+          };
+          linked = true;
+        }
+      }
+    }
+    for (let i = 1; i < cells.length; i++) connect(cells[i - 1], cells[i]);
+    for (const i of new Set([0, cells.length - 1])) {
+      const p = cells[i];
+      if (city.board[key(p)] || board[key(p)].kind !== "road") continue;
+      const prev = cells[i === 0 ? 1 : i - 1];
+      for (const q of adjacent(p)) {
+        const road = city.board[key(q)];
+        if (road?.kind !== "road") continue;
+        const axis = q.z === p.z ? 0 : 1;
+        if ((road.dir ?? 0) % 2 !== axis) continue;
+        if (prev && (q.x !== 2 * p.x - prev.x || q.z !== 2 * p.z - prev.z))
+          continue;
+        connect(p, q);
+      }
+    }
+  }
+  if (!cost && !linked) return result("same");
   if (type === "road" && cells.length > 1) {
     const a = cells[0],
       b = cells[1],
@@ -316,12 +358,14 @@ export function plan(city: City, c: Build) {
     if (
       old?.kind === "road" &&
       !fixed(a) &&
-      !city.board[key(b)] &&
-      adjacent(a).filter((q) => city.board[key(q)]?.kind === "road").length <= 1
+      (!city.board[key(b)] || (city.routes && linked)) &&
+      (old.ports?.filter((id) => city.board[id]?.kind === "road").length ??
+        adjacent(a).filter((q) => city.board[key(q)]?.kind === "road")
+          .length) <= 1
     )
       board[key(a)] = {
-        ...old,
-        round: c.round !== false,
+        ...board[key(a)],
+        round: city.routes || c.round !== false,
         dir: b.x > a.x ? 0 : b.x < a.x ? 2 : b.z > a.z ? 1 : 3,
       };
   }

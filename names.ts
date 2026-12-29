@@ -1,5 +1,5 @@
 import type { Board, Point, Piece, City } from "./city.ts";
-import { key } from "./network.ts";
+import { joined, key } from "./network.ts";
 export type Axis = "x" | "z" | "place";
 export type Rename = { type: "rename"; at: Point; axis: Axis; name: string };
 export const maxName = 40;
@@ -9,7 +9,9 @@ export function normalizeName(value: string) {
   return name.length <= maxName ? name : null;
 }
 function neighbor(board: Board, p: Point, a: "x" | "z", step: number) {
-  return board[key({ ...p, [a]: p[a] + step })];
+  const q = board[key({ ...p, [a]: p[a] + step })];
+  const here = board[key(p)];
+  return q && here && !joined(here, q) ? undefined : q;
 }
 export function axes(board: Board, p: Piece): Axis[] {
   if (p.kind !== "road") return ["place"];

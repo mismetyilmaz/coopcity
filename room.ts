@@ -119,7 +119,11 @@ function play(r: Room, uid: string, cmd: Command) {
     }
     for (const [id, p] of Object.entries(c.board)) {
       if (!next.board[id]) check(p.owner === uid, "owner");
-      if (p.owner !== uid && next.board[id] !== p) next.board[id] = p;
+      if (p.owner !== uid && next.board[id] !== p) {
+        const ports = next.board[id]?.ports;
+        next.board[id] =
+          p.ports && ports && ports !== p.ports ? { ...p, ports } : p;
+      }
     }
   }
   r.players[uid].cash = next.cash;

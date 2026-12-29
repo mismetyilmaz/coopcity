@@ -1,3 +1,5 @@
+import { menu, remember, type Save } from "./menu";
+import { menuText } from "./tr";
 import { onlineText as t, ui } from "./tr";
 import { config } from "./config";
 import { view, funded, type Room, type Command, type Action } from "./room";
@@ -8,12 +10,13 @@ export function online(
   update: (city: City, geometry: boolean) => void,
   choose: (s: "fund" | "move") => void,
   redraw: () => void,
+  solo: (title: string, save?: Save) => void,
 ) {
   const panel = document.createElement("dialog"),
     button = document.createElement("button"),
     toast = document.createElement("div");
   button.id = "online";
-  button.textContent = "● " + t.button;
+  button.textContent = "☰ " + menuText.main;
   panel.id = "coop";
   toast.id = "notice";
   toast.hidden = true;
@@ -89,46 +92,13 @@ export function online(
     '">×</button></div><div id="feedback" hidden></div>';
   const url = new URL(location.href);
   let code = url.searchParams.get("city") || "";
-  function lobby() {
-    panel.innerHTML =
-      header +
-      "<p>" +
-      t.hint +
-      '</p><input id="nick" maxlength="24" placeholder="' +
-      t.name +
-      '"><div class="pair"><input id="townTitle" maxlength="24" placeholder="' +
-      t.title +
-      '"><button id="create">' +
-      t.create +
-      '</button></div><div class="pair"><input id="joinCode" placeholder="' +
-      t.code +
-      '"><button id="join">' +
-      t.join +
-      '</button></div><button id="resume">' +
-      t.again +
-      "</button>";
-    get("heading").textContent = t.init;
-    get("dismissOnline").onclick = () => panel.close();
-    input("nick").value = localStorage.getItem("cityNick") || "";
-    input("joinCode").value = code;
-    const recent = localStorage.getItem("recentCity");
-    get("resume").hidden = !recent;
-    get("resume").onclick = () => {
-      input("joinCode").value = recent!;
-      enter(false);
-    };
-    get("create").onclick = () => enter(true);
-    get("join").onclick = () => enter(false);
-  }
-  async function enter(create: boolean) {
+  async function enter(
+    create: boolean,
+    name: string,
+    title: string,
+    key: string,
+  ) {
     if (busy) return;
-    const name = input("nick").value.trim(),
-      title = input("townTitle").value.trim(),
-      key = input("joinCode")
-        .value.trim()
-        .split("city=")
-        .pop()!
-        .split(/[&#]/)[0];
     if (!name || (create && !title)) return note(t.errors.name);
     if (!create && !/^[a-f0-9]{18}$/.test(key)) return note(t.errors.code);
     busy = true;
@@ -138,7 +108,7 @@ export function online(
       code = await client.enter(create ? "" : key, title, name);
       uid = client.uid;
       localStorage.setItem("cityNick", name);
-      localStorage.setItem("recentCity", code);
+
       url.searchParams.set("city", code);
       history.replaceState(null, "", url);
       client.listen(
@@ -171,6 +141,9 @@ export function online(
           }
           room = r;
           if (first) {
+            remember(code, r.title);
+            lobby.close(r.title);
+
             choose("move");
             dashboard();
             if (!panel.open) panel.showModal();
@@ -247,7 +220,7 @@ export function online(
  <div class="pair"><button id="ping">${t.ping}</button>${["👋", "💚", "👏"].map((e, i) => '<button id="emo' + i + '">' + e + "</button>").join("")}</div>
  </div><div class="account"><p>${t.saved}</p><button id="leave">${t.leave}</button></div>`;
     get("heading").textContent = room!.title;
-    button.textContent = "● " + room!.title;
+    button.textContent = "● " + t.button;
     get("dismissOnline").onclick = () => panel.close();
     input("invite").value = url.href;
     get("copy").onclick = async () => {
@@ -328,15 +301,15 @@ export function online(
     get("messages").scrollTop = get("messages").scrollHeight;
   }
   button.onclick = () => {
+    if (!room) {
+      lobby.show("home");
+      return;
+    }
     tab(false);
     panel.showModal();
     paint();
   };
-  lobby();
-  if (code) {
-    panel.showModal();
-    if (localStorage.getItem("cityNick")) enter(false);
-  }
+  const lobby = menu(panel, solo, enter, () => busy);
   setInterval(() => {
     for (const [id, m] of marks)
       if (Date.now() - m.time > 6000) {
@@ -351,7 +324,7 @@ export function online(
     ready: () => Date.now() - last >= 1200,
     chat() {
       if (!room) {
-        button.click();
+        lobby.show("multi");
         return;
       }
       tab(true);
