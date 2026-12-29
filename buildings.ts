@@ -4,7 +4,7 @@ import { pavement } from "./streets.ts";
 import { elevation, type Cuts } from "./world.ts";
 import { shop } from "./config.ts";
 
-import { entry } from "./network.ts";
+import { entry, frontage } from "./network.ts";
 import { service, home, building } from "./config.ts";
 import * as T from "three";
 import { adjacent, key, type Board, type Point } from "./city.ts";
@@ -49,7 +49,7 @@ export function layer(scene: T.Scene, ghost = false) {
         piece?.axis === "z"
           ? 1
           : piece && building(piece.kind)
-            ? piece.turn
+            ? frontage(board, piece, piece.turn)
             : 0;
       const height = (x: number, z: number) =>
         Math.max(0, elevation(x, z, cuts));

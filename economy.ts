@@ -10,12 +10,14 @@ export function budget(
   owner?: string,
   legacy = false,
   adjust = true,
+  districts = true,
 ) {
   const active = connected(board);
   const all = Object.values(board).filter((p) => active.has(key(p)));
   const nearby = all.flatMap((p) =>
     service(p.kind) ? [{ ...p, ...c.services[p.kind] }] : [],
   );
+  const stores = districts ? all.filter((p) => shop(p.kind)) : [];
   const fees = nearby
     .filter((p) => !owner || p.owner === owner)
     .reduce((s, p) => s + p.fee, 0);
@@ -24,7 +26,14 @@ export function budget(
     totalMood = 0;
   const houses = new Map<
     Piece,
-    { bonus: number; happy: number; tax: number; residents: number }
+    {
+      covered: Set<string>;
+      shopMood: number;
+      bonus: number;
+      happy: number;
+      tax: number;
+      residents: number;
+    }
   >();
   for (const p of all) {
     if ((!owner || owner === p.owner) && shop(p.kind))
@@ -38,10 +47,18 @@ export function budget(
       c.maxBonus,
       [...types.values()].reduce((a, b) => a + b, 0),
     );
+    const local = new Set(
+      stores
+        .filter((s) => Math.hypot(s.x - p.x, s.z - p.z) <= c.commerce.radius)
+        .map((s) => s.kind),
+    );
+    const shopMood = Math.min(c.commerce.max, local.size * c.commerce.points);
+    const covered = new Set([...types.keys(), ...local]);
     const happy = Math.min(
       100,
       (legacy ? 60 + bonus : c.baseMood + Math.round(c.moodPerBonus * bonus)) +
-        c.rates[rate].mood,
+        c.rates[rate].mood +
+        shopMood,
     );
     const def = c.homes[p.kind],
       factor = c.levels[p.level - 1];
@@ -55,7 +72,7 @@ export function budget(
     if (!owner || owner === p.owner) total += tax;
     people += residents;
     totalMood += happy;
-    houses.set(p, { bonus, happy, tax, residents });
+    houses.set(p, { covered, shopMood, bonus, happy, tax, residents });
   }
   return {
     active,
@@ -74,6 +91,7 @@ export function advance(city: City): City {
     undefined,
     city.legacy,
     city.seed !== undefined,
+    !!city.districts,
   );
   const board = { ...city.board };
   for (const [id, p] of Object.entries(board)) {
@@ -92,5 +110,23 @@ export function advance(city: City): City {
     day: city.day + 1,
     cash: Math.max(0, city.cash + b.net),
     peak: Math.max(city.peak, budget(board, city.rate).people),
+  };
+}
+// Each need is met by any one of the alternatives within its own radius.
+export function needs(covered: Set<string>) {
+  const missing = <K extends string>(groups: K[][]) =>
+    groups.filter((g) => !g.some((k) => covered.has(k))).map((g) => g[0]);
+  return {
+    public: missing<keyof typeof c.services>([
+      ["park", "garden", "sports", "pool"],
+      ["school", "nursery", "middle", "high", "university", "library"],
+      ["clinic", "hospital", "dental", "ambulance"],
+      ["fire", "police", "guard", "rescue"],
+    ]),
+    shops: missing<keyof typeof c.shops>([
+      ["market", "mall"],
+      ["cafe", "bakery", "restaurant", "ice", "pizza", "patisserie", "burger"],
+      ["pharmacy"],
+    ]),
   };
 }

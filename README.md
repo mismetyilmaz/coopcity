@@ -1,6 +1,6 @@
 # Çiykent • Söğüt Vadisi
 
-Aşama 4.3 / 5. Tek kişilik oyun tarayıcıda çalışır ve yenilenince sıfırlanır. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
+Aşama 4.4 / 5. Tek kişilik oyun tarayıcıda çalışır ve yenilenince sıfırlanır. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
 
 ## Çevrimiçi şehir
 
@@ -14,7 +14,7 @@ Sol üstte **Çevrimiçi** düğmesine bas. Oyuncu ve şehir adını yazıp **Ş
 
 ## Firebase kurulumu
 
-Çiykent 4.3, GitHub Pages üzerinde Firebase Anonymous Authentication ve Realtime Database ile çalışır. Spark planı yeterlidir. Cloud Functions, Firestore, Node.js sunucusu ve Blaze planı gerekmez. Web yapılandırması `citycoop-11a6f` projesi için hazırdır.
+Çiykent 4.4, GitHub Pages üzerinde Firebase Anonymous Authentication ve Realtime Database ile çalışır. Spark planı yeterlidir. Cloud Functions, Firestore, Node.js sunucusu ve Blaze planı gerekmez. Web yapılandırması `citycoop-11a6f` projesi için hazırdır.
 
 1. Firebase Authentication → Sign-in method altında Anonymous seçeneğini aç. Settings → Authorized domains listesinde `mismetyilmaz.github.io` bulunmalı.
 2. [Realtime Database → Rules](https://console.firebase.google.com/project/citycoop-11a6f/database/citycoop-11a6f-default-rtdb/rules) ekranında doğru veritabanının seçildiğini doğrula. Bu oyun için ayrılmış veritabanına [database.rules.json](database.rules.json) içeriğinin tamamını yapıştırıp **Publish / Yayınla** düğmesine bas. Başka uygulama kurallarını ezme. Herkese okuma ve yazma yetkisi verme.
@@ -58,7 +58,7 @@ Nüfus eşiğine ulaşınca alanı + ile ücretsiz açabilirsin. Geri al son gen
 ## İlk sokağını kur
 
 1. Yol menüsünden şerit sayısını ve yönü seç. Şehir girişi tabelasının önünden merkeze doğru sürükle. Viraj veya Dik dönüş seçeneğini kullan. İlk yönde en az bir kare ilerle, sonra bırakmadan yana sürükle. Her sürükleme bir dönüş yapar. U şeklinde yol için uçtan ikinci kez sürükle. Standart çift yönlü yolun karesi 10 tutar.
-2. Yapılar → Evler → Ev seç. Yolla kenar paylaşan bir kareye küçük ev koy. Fiyatı 100. R veya döndürme düğmesiyle yönünü değiştir.
+2. Yapılar → Evler → Ev seç. Yolla kenar paylaşan bir kareye küçük ev koy. Fiyatı 100. Binaların ön cephesi otomatik olarak bitişik yola döner.
 3. Karadan başlayıp nehri düz geçerek karşı kıyıya yol çiz. Su karelerine otomatik asma köprü kurulur. Her su karesi 40 tutar. Önizleme toplam maliyeti gösterir.
 4. Masaüstünde sol tuşu bırakınca, mobilde Onayla düğmesine dokununca işlem uygulanır. Kırmızı önizleme geçersiz konumu veya yıkılacak alanı gösterir. Esc ya da İptal ile Gez moduna dön.
 5. Yık aracı ücretin yarısını iade eder. Bir yapının son yol bağlantısı korunur. Köprü tek parça kaldırılır. Geri al son başarılı işlemi ve para değişimini bir kez tersine çevirir.
@@ -98,6 +98,14 @@ Bağımsız bir sokak ve yanına yapılar kurabilirsin. Dışarıya yol yoksa ü
 
 Üstteki gün ve nüfus düğmesi bütçeyi açar. Her 30 saniyede bir konut ve işyeri vergileri toplanır, toplam en yakın tam sayıya yuvarlanır ve bakım düşülür. Kasa sıfırın altına inmez. Gelir yoksa yıkım iadesiyle tekrar inşa edebilirsin. Vergi değişiklikleri de geri alınabilir.
 
+### Mahalle ihtiyaçları ve nüfus
+
+Gez modunda bir ev seç. Eksikler listesinde yeşil alan, eğitim, sağlık, güvenlik, alışveriş, yeme içme ve eczane ihtiyaçları için öneriler görünür. Örneğin fırın, kafe ihtiyacını da karşılar. Aktif işyerleri dört kare içinde farklı tür başına 5 mutluluk puanı verir. Ev başına üst sınır 20 puandır. Kamu binalarının vergi bonusu ayrı hesaplanır.
+
+Tablolardaki hedef ilk bina içindir. Aynı türde her ek işyeri için ilk hedef veya 20, her ek kamu binası için ilk hedef veya 32 kadar nüfus daha gerekir. İki değerden büyük olanı kullanılır. Örneğin market 0, 20, 40 ve lise 64, 128, 192 kişide açılır. Tüm oyuncuların yapıları birlikte sayılır. Şehrin ulaştığı en yüksek nüfus esas alınır. Yıkılan yapı sayımdan çıkar.
+
+İlk dokunuş veya tuşla müzik başlar. Sağ üstteki 🎵 düğmesi müziği ve efektleri birlikte kapatır. Tercih cihazda saklanır.
+
 ### Evler
 
 | Yapı | Nüfus hedefi | Fiyat | Günlük vergi veya bakım | Bonus | Yarıçap |
@@ -133,15 +141,15 @@ Yüzme havuzu | 12 | 928 | −18 | %14 | 4
 Spor salonu | 14 | 1040 | −20 | %16 | 5
 Ambulans merkezi | 16 | 1056 | −21 | %15 | 5
 Kütüphane | 16 | 960 | −20 | %15 | 4
-Ortaokul | 18 | 1520 | −34 | %21 | 5
-Tiyatro | 20 | 1312 | −25 | %18 | 5
+Ortaokul | 32 | 1520 | −34 | %21 | 5
+Tiyatro | 48 | 1312 | −25 | %18 | 5
 İtfaiye | 20 | 1120 | −25 | %15 | 4
 Arama kurtarma | 22 | 1264 | −26 | %17 | 5
 Sağlık ocağı | 24 | 1440 | −35 | %20 | 5
-Lise | 26 | 1840 | −40 | %22 | 6
-Müze | 26 | 1504 | −30 | %20 | 6
-Hastane | 40 | 2480 | −52 | %26 | 7
-Üniversite | 52 | 3040 | −60 | %28 | 8
+Lise | 64 | 1840 | −40 | %22 | 6
+Müze | 60 | 1504 | −30 | %20 | 6
+Hastane | 90 | 2480 | −52 | %26 | 7
+Üniversite | 150 | 3040 | −60 | %28 | 8
 
 ### İşyerleri
 
@@ -162,15 +170,15 @@ Giyim mağazası | 8 | 330 | +30 | — | —
 Pizzacı | 8 | 260 | +25 | — | —
 Burgerci | 8 | 280 | +27 | — | —
 Veteriner | 8 | 320 | +29 | — | —
-Restoran | 10 | 350 | +34 | — | —
+Restoran | 20 | 350 | +34 | — | —
 Fitness merkezi | 12 | 390 | +36 | — | —
-Elektronik mağazası | 16 | 500 | +46 | — | —
+Elektronik mağazası | 28 | 500 | +46 | — | —
 Mobilyacı | 16 | 480 | +44 | — | —
-Sinema | 24 | 720 | +66 | — | —
-Banka | 28 | 800 | +74 | — | —
-Otel | 32 | 960 | +89 | — | —
-Ofis kulesi | 40 | 1200 | +110 | — | —
-AVM | 48 | 1450 | +130 | — | —
+Sinema | 56 | 720 | +66 | — | —
+Banka | 48 | 800 | +74 | — | —
+Otel | 72 | 960 | +89 | — | —
+Ofis kulesi | 96 | 1200 | +110 | — | —
+AVM | 120 | 1450 | +130 | — | —
 
 - Tablodaki konut vergileri taban değerlerdir. Seviye, hizmet bonusu ve vergi oranından sonra mutluluk payı uygulanır. %25 altında 😢 %10, %25–39 arasında 😟 %20, %40–49 arasında 😐 %50, %50–69 arasında 🙂 %70, %70 ve üzerinde 😄 %100 tahsil edilir. Normal oranda hizmet almayan küçük ev günde 3 kazandırır. İşyerleri bu kesintiden etkilenmez.
 - Hizmet bonusları tür başına bir kez uygulanır. Toplam bonus en fazla %75 olur. Normal vergide mutluluk %35 ile başlar. Hizmet bonusunun her puanı 3,5 mutluluk puanı getirir. Park tek başına mutluluğu %70’e yükseltir. Düşük vergi ×0,8 ve +10 puan, normal ×1 ve yüksek ×1,25 ve −20 puan getirir.

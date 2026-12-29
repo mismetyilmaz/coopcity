@@ -18,3 +18,5 @@ Aile evi, apartman, beş kamu yapısı ve gelişim seviyeleri kodla üretildi. Y
 3.5 sürümündeki otoyol, bağlantı rampaları, viyadükler ve şehir içi virajlar Three.js geometrileriyle bu oyun için üretildi.
 
 Asma köprünün kuleleri, kabloları ve tabliyesi kodla oluşturulur. Mutluluk yüzleri cihazın emoji yazı tipini kullanır.
+
+Müzik ve işlem sesleri sound.ts içinde özgün nota dizileri ve Web Audio API ile üretilir. Harici ses kaydı kullanılmaz.

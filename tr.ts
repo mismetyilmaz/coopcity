@@ -1,5 +1,10 @@
 export const tr = {
   title: "Çiykent",
+  mute: "Müziği ve efektleri kapat",
+  unmute: "Müziği ve efektleri aç",
+  needs: "Eksik hizmetler",
+  complete: "Temel ihtiyaçlar karşılandı",
+  shops: "Eksik işyerleri",
   region: "Söğüt Vadisi",
   chatButton: "Sohbet",
   help: "Kontroller",
@@ -116,7 +121,7 @@ export const ui = {
     remove: "Yapı seç · %50 iade",
   },
   instructions:
-    "Şehir girişinden yol çiz. Bağlantısı kopan evler boşalır ve kamu hizmetleri durur. Ev için yola komşu bir kare seç. Yolu bir kıyıdan diğerine çizerek köprü kur. Sınırdaki + ile alanı genişlet. R evi döndürür. Dokunmatik ekranda Onayla ile işlemi tamamla.",
+    "Şehir girişinden yol çiz. Bağlantısı kopan evler boşalır ve kamu hizmetleri durur. Ev için yola komşu bir kare seç. Yolu bir kıyıdan diğerine çizerek köprü kur. Sınırdaki + ile alanı genişlet. Binalar yola döner. Gez modunda eve dokunarak eksikleri gör. Aynı yapıdan yenisini açmak için nüfusu artır. Dokunmatik ekranda Onayla ile işlemi tamamla.",
 };
 export const eco = {
   day: "Gün",

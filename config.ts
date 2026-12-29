@@ -1,5 +1,22 @@
 export const config = {
   cash: 450,
+  milestones: {
+    middle: 32,
+    high: 64,
+    university: 150,
+    hospital: 90,
+    museum: 60,
+    theatre: 48,
+    mall: 120,
+    hotel: 72,
+    office: 96,
+    cinema: 56,
+    bank: 48,
+    tech: 28,
+    restaurant: 20,
+  },
+  repeat: { shop: 20, service: 32 },
+  commerce: { radius: 4, points: 5, max: 20 },
   startArea: { west: 26, east: 14, north: 20, south: 20 },
   expansionStep: 6,
   homeIncome: [

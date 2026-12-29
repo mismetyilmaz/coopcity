@@ -10,7 +10,8 @@ import { editor } from "./name-editor";
 import { targets, type Axis } from "./names";
 import { naming } from "./tr";
 import { land } from "./land";
-import { bounds, inside } from "./city";
+import { sound } from "./sound";
+import { threshold, bounds, inside } from "./city";
 import { landText } from "./tr";
 import { entry, connected, fixed } from "./network";
 import {
@@ -25,7 +26,7 @@ import {
 import { key } from "./city";
 import { eco } from "./tr";
 import { houseStyles } from "./architecture";
-import { budget, mood } from "./economy";
+import { needs, budget, mood } from "./economy";
 import { config, building, service, lots, type Lot, type Rate } from "./config";
 import { ui } from "./tr";
 import { layer } from "./buildings";
@@ -46,7 +47,7 @@ const icons = {
 function btn(k: keyof typeof icons) {
   return `<button id="${k}" title="${tr[k]}" aria-label="${tr[k]}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[k]}"/></svg>${k === "chatButton" ? "<span>" + tr.chatButton + "</span><b id=badge hidden></b>" : ""}</button>`;
 }
-document.body.innerHTML = `<header><svg width="54" height="54" viewBox="0 0 54 54"><clipPath id="disc"><circle cx="27" cy="27" r="27"/></clipPath><g clip-path="url(#disc)"><rect width="54" height="54" fill="#a5e3db"/><circle cx="35" cy="16" r="9" fill="#ffcf52"/><path d="M0 18Q21 18 54 49V54H0" fill="#78b54e"/><path d="M0 52Q28 23 54 24V54H0" fill="#267555"/><path d="M16 54Q44 41 30 34Q57 42 29 55" fill="#fffbee"/><path d="M14 10L5 28H10L4 36H24L18 28H23Z" fill="#195b46"/></g></svg><div><strong>${tr.title}</strong><small>${tr.region}</small></div></header><aside>${btn("chatButton")}<i></i>${btn("help")}</aside><output></output><nav>${btn("left")}${btn("right")}<i></i>${btn("home")}<i></i>${btn("minus")}${btn("plus")}</nav><dialog>${tr.help}<p>${navigator.maxTouchPoints ? tr.mobile : tr.desktop}</p><button>${tr.close}</button></dialog>`;
+document.body.innerHTML = `<header><svg width="54" height="54" viewBox="0 0 54 54"><clipPath id="disc"><circle cx="27" cy="27" r="27"/></clipPath><g clip-path="url(#disc)"><rect width="54" height="54" fill="#a5e3db"/><circle cx="35" cy="16" r="9" fill="#ffcf52"/><path d="M0 18Q21 18 54 49V54H0" fill="#78b54e"/><path d="M0 52Q28 23 54 24V54H0" fill="#267555"/><path d="M16 54Q44 41 30 34Q57 42 29 55" fill="#fffbee"/><path d="M14 10L5 28H10L4 36H24L18 28H23Z" fill="#195b46"/></g></svg><div><strong>${tr.title}</strong><small>${tr.region}</small></div></header><aside><button id="audio"></button>${btn("chatButton")}<i></i>${btn("help")}</aside><output></output><nav>${btn("left")}${btn("right")}<i></i>${btn("home")}<i></i>${btn("minus")}${btn("plus")}</nav><dialog>${tr.help}<p>${navigator.maxTouchPoints ? tr.mobile : tr.desktop}</p><button>${tr.close}</button></dialog>`;
 const renderer = new T.WebGLRenderer({ antialias: true });
 const canvas = renderer.domElement;
 document.body.append(canvas);
@@ -113,6 +114,7 @@ document.body.insertAdjacentHTML(
   `<section>${(Object.keys(buttons) as Button[]).map((k) => `<button id="${k}"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${buttons[k]}</svg>${ui[k]}</button>`).join("")}</section><div id="actions"><button id="turn">↻ ${ui.turn}</button><button id="cancel">${ui.cancel}</button><button id="ok">${ui.ok}</button></div>`,
 );
 const el = (id: string) => document.getElementById(id) as HTMLButtonElement;
+const play = sound(el("audio"));
 const money = document.querySelector("small")!;
 document
   .querySelector("dialog p")!
@@ -140,7 +142,8 @@ function catalogue() {
  <div class="lots">${items
    .map((k, i) => {
      const data = lots[k],
-       locked = data.unlock > city.peak;
+       required = threshold(city, k),
+       locked = required > city.peak;
      const detail =
        k === "fund"
          ? onlineText.pay
@@ -156,8 +159,15 @@ function catalogue() {
            : "+" +
              data.tax +
              " 🪙" +
-             ("people" in data ? " · " + data.people + " 👥" : "");
-     return `<button id="lot-${k}" ${locked ? "disabled" : ""}><div>${home(k) ? emojis[i % 5] : shop(k) ? "🏪" : "🏛️"} ${ui[k]}</div><em>${price(k)} 🪙 ${locked ? " · 🔒 " + data.unlock + " 👥" : ""}</em><em>${detail}</em></button>`;
+             ("people" in data
+               ? " · " + data.people + " 👥"
+               : " · +" +
+                 config.commerce.points +
+                 " 🙂 · " +
+                 config.commerce.radius +
+                 " " +
+                 eco.radius);
+     return `<button id="lot-${k}" ${locked ? "disabled" : ""}><div>${home(k) ? emojis[i % 5] : shop(k) ? "🏪" : "🏛️"} ${ui[k]}</div><em>${price(k)} 🪙 ${locked ? " · 🔒 " + required + " 👥" : ""}</em><em>${detail}</em></button>`;
    })
    .join("")}</div>`;
   el("hideMenu").onclick = () => panel.close();
@@ -307,9 +317,19 @@ function renderPanel() {
   panel.dataset.view = "budget";
 
   const b = report;
-  const next = list.find((k) => lots[k].unlock > city.peak);
+  const next = list
+    .filter(
+      (k) => threshold(city, k) > city.peak && (k !== "fund" || coop.active),
+    )
+    .sort((a, b) => threshold(city, a) - threshold(city, b))[0];
   const target = next
-    ? eco.next + " · " + ui[next] + " · " + lots[next].unlock + " " + eco.people
+    ? eco.next +
+      " · " +
+      ui[next] +
+      " · " +
+      threshold(city, next) +
+      " " +
+      eco.people
     : eco.max;
   const extent = bounds(city),
     width = extent.east + extent.west + 1;
@@ -363,11 +383,13 @@ disk.renderOrder = 5;
 scene.add(ring, disk);
 function coverage(p: Point | null, k: string) {
   ring.visible = disk.visible = false;
-  if (p && service(k)) {
+  if (p && (service(k) || shop(k))) {
     for (const m of [ring, disk]) {
       m.visible = true;
       m.position.set(p.x, surface(p.x, p.z, ground(city)) + 0.11, p.z);
-      m.scale.setScalar(config.services[k].radius);
+      m.scale.setScalar(
+        service(k) ? config.services[k].radius : config.commerce.radius,
+      );
     }
   }
 }
@@ -385,21 +407,40 @@ function inspect(p: Point) {
       ui.isolated
     );
   if (shop(k)) return ui[k] + " · +" + config.shops[k].tax + " 🪙";
-  if (h)
+  if (h) {
+    const missing = needs(h.covered);
+    const names = (items: Lot[]) =>
+      items
+        .map(
+          (k) =>
+            ui[k] +
+            (city.peak < threshold(city, k) ? " 🔒" + threshold(city, k) : ""),
+        )
+        .join(", ");
+    const lines = [
+      missing.public.length ? tr.needs + " · " + names(missing.public) : "",
+      missing.shops.length ? tr.shops + " · " + names(missing.shops) : "",
+    ].filter(Boolean);
     return (
       ui[k] +
       " · " +
       eco.level +
       " " +
       item.level +
-      " · 🙂 %" +
+      " · " +
+      mood(h.happy).icon +
+      " %" +
       h.happy +
       " · +%" +
       h.bonus +
       " · " +
       Number(h.tax.toFixed(2)) +
-      " 🪙"
+      " 🪙" +
+      (h.shopMood ? " · 🏪 +" + h.shopMood : "") +
+      "\n" +
+      (lines.join("\n") || tr.complete)
     );
+  }
   if (k === "fund") return ui.fund;
   if (service(k))
     return (
@@ -426,7 +467,7 @@ function refresh() {
       String(k === tool || (k === "catalog" && building(tool))),
     );
   el("undo").disabled = !city.last || city.cash + city.last.cost < 0;
-  el("turn").hidden = !building(tool) && !(tool === "road" && roads[road].one);
+  el("turn").hidden = !(tool === "road" && roads[road].one);
   el("cancel").hidden = tool === "move";
   el("ok").hidden = !draft || !touch;
   if (!draft) {
@@ -453,7 +494,10 @@ function refresh() {
   const r = plan(city, draft);
   el("ok").disabled = !!r.error;
   tip = r.error
-    ? ui[r.error]
+    ? ui[r.error] +
+      (r.error === "locked" && building(draft.type)
+        ? " · " + threshold(city, draft.type) + " 👥"
+        : "")
     : ui[tool] + " · " + (r.cost < 0 ? "+" : "−") + Math.abs(r.cost) + " 🪙";
   if (
     !r.error &&
@@ -487,6 +531,7 @@ function commit(cmd: Parameters<typeof execute>[1]) {
   if (coop.active) {
     if (cmd.type !== "day") {
       void coop.play(cmd).then((ok) => {
+        play(ok ? cmd.type : "error");
         if (ok) {
           draft = null;
           refresh();
@@ -496,6 +541,7 @@ function commit(cmd: Parameters<typeof execute>[1]) {
     return;
   }
   const next = execute(city, cmd, "local");
+  play(next === city ? "error" : cmd.type);
   if (next === city) {
     output.animate(
       [
@@ -608,6 +654,10 @@ function draw() {
   const foreign = coop.active && item?.owner !== coop.uid;
   const name =
     foreign && item ? Object.values(item.names ?? {}).join(" · ") : "";
+  output.classList.toggle(
+    "needs",
+    !!item && home(item.kind) && tool === "move",
+  );
   namesUI.display(
     owner && tool === "move"
       ? [name, msg, owner].filter(Boolean).join(" · ")
@@ -660,6 +710,7 @@ dialog.querySelector("button")!.onclick = () => dialog.close();
 document.querySelectorAll("nav button,aside button").forEach((b) =>
   b.addEventListener("click", () => {
     const k = b.id;
+    if (k === "audio") return;
     if (k === "help") dialog.showModal();
     else if (k === "chatButton") coop.chat();
     else if (k === "home") send({ type: "reset" });
@@ -678,7 +729,7 @@ window.onkeydown = (e) => {
     return;
   keys.add(e.code);
   if (e.code === "Escape") choose("move");
-  if (e.code === "KeyR" && (building(tool) || tool === "road")) spin();
+  if (e.code === "KeyR" && tool === "road" && roads[road].one) spin();
 };
 window.onkeyup = (e) => keys.delete(e.code);
 let last = performance.now();

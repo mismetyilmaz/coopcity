@@ -166,6 +166,7 @@ export function apply(
             id,
             false,
             r.city.seed !== undefined,
+            !!r.city.districts,
           ).net,
       );
     r.city = { ...advance(r.city), cash: 0 };

@@ -1,0 +1,113 @@
+import { tr } from "./tr";
+// Original arpeggios in D major, with a quiet bass and a bell overtone.
+const chords = [
+  [50, 57, 61, 66, 69, 73],
+  [45, 57, 64, 68, 71, 76],
+  [47, 54, 62, 66, 69, 74],
+  [43, 55, 59, 62, 66, 71],
+  [42, 54, 57, 62, 66, 69],
+  [43, 55, 59, 62, 69, 74],
+  [45, 52, 59, 62, 64, 69],
+  [50, 57, 61, 64, 66, 69],
+];
+export function sound(button: HTMLButtonElement) {
+  let ctx: AudioContext | undefined,
+    master: GainNode,
+    next = 0,
+    index = 0;
+  let muted = localStorage.getItem("quiet") === "1";
+  function display() {
+    button.textContent = muted ? "🔇" : "🎵";
+    button.title = muted ? tr.unmute : tr.mute;
+    button.setAttribute("aria-label", button.title);
+  }
+  function note(n: number, when: number, duration: number, volume: number) {
+    if (!ctx || muted) return;
+    for (const harmonic of [1, 2]) {
+      const tone = ctx.createOscillator(),
+        amp = ctx.createGain();
+      tone.frequency.value = 440 * 2 ** ((n - 69) / 12) * harmonic;
+      amp.gain.setValueAtTime(0, when);
+      amp.gain.linearRampToValueAtTime(
+        volume / (harmonic === 1 ? 1 : 7),
+        when + 0.024,
+      );
+      amp.gain.exponentialRampToValueAtTime(
+        0.00001,
+        when + duration / harmonic,
+      );
+      tone.connect(amp).connect(master);
+      tone.start(when);
+      tone.stop(when + duration / harmonic + 0.02);
+    }
+  }
+  function schedule() {
+    if (!ctx || ctx.state !== "running" || muted || document.hidden) return;
+    next = Math.max(ctx.currentTime, next);
+    while (next < ctx.currentTime + 0.45) {
+      const bar = Math.floor(index / 8) % 8,
+        beat = index % 8,
+        chord = chords[bar];
+      const pattern =
+        bar % 2 ? [1, 3, 2, 4, -1, 3, 5, -1] : [1, 2, 3, -1, 5, 4, 2, -1];
+      if (!beat) note(chord[0], next, 3.6, 0.045);
+      if (pattern[beat] > 0)
+        note(chord[pattern[beat]], next, 2.45, beat % 4 === 0 ? 0.052 : 0.032);
+      next += 0.42;
+      index++;
+    }
+  }
+  function start() {
+    if (muted || !window.AudioContext) return;
+    if (!ctx) {
+      ctx = new AudioContext();
+      master = ctx.createGain();
+      master.connect(ctx.destination);
+    }
+    if (ctx.state === "suspended") void ctx.resume();
+    schedule();
+  }
+  window.addEventListener("pointerdown", start);
+  window.addEventListener("keydown", start);
+  setInterval(schedule, 180);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) void ctx?.suspend();
+    else if (ctx && !muted) void ctx.resume();
+  });
+  function play(action: string) {
+    if (!ctx || muted || action === "day") return;
+    const notes =
+      action === "tap"
+        ? [76]
+        : action === "remove" || action === "undo"
+          ? [66, 59]
+          : action === "error"
+            ? [50]
+            : action === "road"
+              ? [62, 69]
+              : action === "expand"
+                ? [62, 66, 69, 74]
+                : [69, 73, 78];
+    const now = ctx.currentTime;
+    notes.forEach((n, i) =>
+      note(
+        n,
+        now + i * 0.078,
+        action === "tap" ? 0.16 : 0.51,
+        action === "tap" ? 0.028 : 0.072,
+      ),
+    );
+  }
+  document.addEventListener("click", (e) => {
+    if ((e.target as Element).closest("button")) play("tap");
+  });
+  button.onclick = () => {
+    muted = !muted;
+    localStorage.setItem("quiet", muted ? "1" : "0");
+    display();
+    start();
+    if (ctx) master.gain.setTargetAtTime(muted ? 0 : 1, ctx.currentTime, 0.015);
+  };
+  display();
+  return play;
+}

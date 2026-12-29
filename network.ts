@@ -27,6 +27,14 @@ export const adjacent = ({ x, z }: Point) => [
   { x, z: z + 1 },
   { x, z: z - 1 },
 ];
+// Model doors face local +Z. A positive quarter turn points them toward +X.
+export function frontage(board: Board, p: Point, preferred = 0) {
+  const turns = [1, 3, 0, 2];
+  const options = adjacent(p).flatMap((q, i) =>
+    board[key(q)]?.kind === "road" ? [turns[i]] : [],
+  );
+  return options.includes(preferred) ? preferred : (options[0] ?? preferred);
+}
 export function joined(a: Board[string], b: Board[string]) {
   return [a, b].every(
     (p) => p.kind !== "bridge" || (p.axis === "z" ? a.x === b.x : a.z === b.z),

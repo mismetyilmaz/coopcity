@@ -577,3 +577,68 @@ test("Yeni nehirde asma köprü ve tek işlemle geri alma", () => {
   );
   assert.deepEqual(run(built, { type: "undo" }).board, s.board);
 });
+import { threshold } from "./city.ts";
+import { frontage } from "./network.ts";
+import { needs } from "./economy.ts";
+test("Cepheler dört yönde yola döner, köşede kalan yol seçilir", () => {
+  const p = { x: 10, z: 1 };
+  for (const [turn, dir] of [
+    [0, "10,2"],
+    [1, "11,1"],
+    [2, "10,0"],
+    [3, "9,1"],
+  ]) {
+    const s = fresh(21);
+    s.board[dir] = {
+      ...s.board["14,0"],
+      x: +dir.split(",")[0],
+      z: +dir.split(",")[1],
+    };
+    assert.equal(run(s, cmd("house", 10, 1)).board["10,1"].turn, turn);
+  }
+  assert.equal(frontage({ "9,1": { kind: "road" } }, p, 1), 3);
+});
+test("Aynı yapı için nüfus basamakları ve geri alma", () => {
+  for (const [kind, first, second] of [
+    ["park", 0, 32],
+    ["market", 0, 20],
+    ["high", 64, 128],
+    ["university", 150, 300],
+    ["mall", 120, 240],
+  ]) {
+    const s = { ...fresh(21), cash: 20000, peak: first };
+    const a = cmd(kind, 14, 1),
+      b = cmd(kind, 14, -2);
+    if (first) assert.equal(plan({ ...s, peak: first - 1 }, a).error, "locked");
+    const next = run(s, a);
+    assert.equal(threshold(next, kind), second);
+    assert.equal(plan(next, b).error, "locked");
+    assert.equal(plan({ ...next, peak: second }, b).error, "");
+    assert.equal(threshold(run(next, { type: "undo" }), kind), first);
+  }
+});
+test("Yerel işyerleri, tür ve mesafe sınırı, ihtiyaçlar", () => {
+  let s = { ...fresh(21), peak: 200, cash: 30000 };
+  s = run(s, cmd("house", 14, 1));
+  s = run(s, cmd("market", 14, -2));
+  const info = () => report(s).houses.get(s.board["14,1"]);
+  assert.equal(info().happy, 40);
+  assert(!needs(info().covered).shops.includes("market"));
+  s = run(s, cmd("market", 13, 0));
+  assert.equal(info().shopMood, 5);
+  s = run(s, cmd("road", 13, -1, { x: 7, z: -1 }));
+  s = run(s, cmd("cafe", 7, 0));
+  s = run(s, cmd("road", 12, 0, { x: 12, z: 2 }));
+  assert.equal(info().shopMood, 5);
+  for (const [x, z, k] of [
+    [13, 1, "bakery"],
+    [11, 1, "pharmacy"],
+    [11, 0, "book"],
+    [13, -2, "flower"],
+  ]) {
+    s = run(s, cmd(k, x, z));
+    assert.equal(s.board[x + "," + z]?.kind, k);
+  }
+  assert.equal(info().shopMood, 20);
+  assert.deepEqual(needs(info().covered).shops, []);
+});

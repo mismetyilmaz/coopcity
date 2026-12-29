@@ -876,3 +876,30 @@ output.editable b:not([hidden]) + div {
 #pins .mood:after {
   display: none;
 }
+output.needs,
+output.needs.editable {
+  white-space: pre-line;
+  font-size: 13px;
+  line-height: 1.55;
+  max-width: min(90vw, 560px);
+  width: max-content;
+  box-sizing: border-box;
+  border-radius: 20px;
+  overflow-wrap: anywhere;
+  max-height: 40dvh;
+  overflow: auto;
+  pointer-events: auto;
+}
+@media (max-width: 600px), (max-height: 500px) {
+  output.needs,
+  output.needs.editable {
+    font-size: 11px;
+    line-height: 1.45;
+  }
+  aside button {
+    min-width: 43px;
+  }
+  #audio {
+    padding: 0;
+  }
+}

@@ -1,6 +1,6 @@
 import { price, roads, type Road } from "./config.ts";
 import { extend, rename, type Rename, type Axis } from "./names.ts";
-import { entrance, fixed, key, adjacent } from "./network.ts";
+import { frontage, entrance, fixed, key, adjacent } from "./network.ts";
 export { key, adjacent } from "./network.ts";
 import { motorway, tile, type Cuts } from "./world.ts";
 import { budget, advance } from "./economy.ts";
@@ -72,6 +72,7 @@ type Change = {
   owner: string;
 };
 export type City = {
+  districts?: boolean;
   seed?: number;
   sides?: ReturnType<typeof square>;
   legacy?: boolean;
@@ -99,6 +100,7 @@ export function fresh(
 ): City {
   return {
     ...initial,
+    districts: true,
     seed,
     sides: { ...config.startArea },
     board: entrance(),
@@ -130,6 +132,34 @@ function span({ x, z }: Point, cuts: Cuts) {
   while (tile(l - 1, z, cuts)?.water) l--;
   while (tile(r + 1, z, cuts)?.water) r++;
   return line({ x: l, z }, { x: r, z });
+}
+// Commands replace the board. Share one count across catalogue cards and previews.
+const countsByBoard = new WeakMap<Board, Map<Kind, number>>();
+function countOf(board: Board, k: Kind) {
+  let counts = countsByBoard.get(board);
+  if (!counts) {
+    counts = new Map();
+    for (const p of Object.values(board))
+      counts.set(p.kind, (counts.get(p.kind) ?? 0) + 1);
+    countsByBoard.set(board, counts);
+  }
+  return counts.get(k) ?? 0;
+}
+export function threshold(city: City, k: Lot) {
+  const base = lots[k].unlock;
+  if (!city.districts || Object.hasOwn(config.homes, k)) return base;
+  const first = (config.milestones as Partial<Record<Lot, number>>)[k] ?? base;
+  const count = countOf(city.board, k);
+  return (
+    first +
+    count *
+      Math.max(
+        first,
+        Object.hasOwn(config.shops, k)
+          ? config.repeat.shop
+          : config.repeat.service,
+      )
+  );
 }
 export function plan(city: City, c: Build) {
   const { at, end = at, type } = c;
@@ -165,7 +195,8 @@ export function plan(city: City, c: Build) {
   }
   if (type === "road" && c.road !== undefined && !Object.hasOwn(roads, c.road))
     return result("bounds");
-  if (building(type) && city.peak < lots[type].unlock) return result("locked");
+  if (building(type) && city.peak < threshold(city, type))
+    return result("locked");
   if (!inside(city, at) || !inside(city, end)) return result("area");
   if (type === "road") cells = line(at, end, c.zFirst);
   if (
@@ -246,7 +277,13 @@ export function plan(city: City, c: Build) {
       })
     )
       return result("shore");
-    board[k] = { ...p, turn: c.turn, kind: type, level: 1, progress: 0 };
+    board[k] = {
+      ...p,
+      turn: building(type) && city.districts ? frontage(board, p) : c.turn,
+      kind: type,
+      level: 1,
+      progress: 0,
+    };
     if (type === "road") {
       const r = c.road ?? "street";
       const i = cells.indexOf(p),

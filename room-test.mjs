@@ -133,3 +133,31 @@ test("Kayıtta ortak tohum, eski ve yeni günlerin ayrı tahsilatı", () => {
     assert.equal(r.players.a.cash, v === 2 ? 368 : 356);
   }
 });
+test("4.3 şehirlerinde eski gelir korunur, yeni gün işyerini hesaba katar", () => {
+  let r;
+  const event = (n, uid, action, time = 0, v = 3) => {
+    r = step(r, {
+      uid,
+      n,
+      join: action.type === "join",
+      time,
+      body: JSON.stringify({ v, seed: 21, action, seq: 1, title: "Dere" }),
+    });
+  };
+  event(0, "a", { type: "join", name: "Ada" });
+  event(1, "b", { type: "join", name: "Bora" });
+  event(2, "a", {
+    type: "play",
+    cmd: { type: "house", at: { x: 14, z: 1 }, turn: 0 },
+  });
+  event(3, "b", {
+    type: "play",
+    cmd: { type: "market", at: { x: 14, z: -2 }, turn: 0 },
+  });
+  event(4, "a", { type: "tick" }, 30000);
+  assert.equal(r.players.a.cash, 353);
+  event(5, "a", { type: "tick" }, 60000, 4);
+  assert.equal(r.players.a.cash, 361);
+  assert.equal(r.players.b.cash, 302);
+  assert.throws(() => play(r, "a", "market", 13, 0), /rejected/);
+});
