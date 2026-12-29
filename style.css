@@ -494,3 +494,107 @@ canvas {
     left: 67%;
   }
 }
+#land,
+#landPanel,
+#landNotice {
+  position: fixed;
+  background: #fffbed;
+  border: 2px solid #fffef9;
+  box-shadow:
+    0 4px 0 #76512e38,
+    0 8px 25px #243d2829;
+  border-radius: 20px;
+}
+#land {
+  left: 20px;
+  top: 112px;
+  height: auto;
+  padding: 6px;
+  flex-direction: column;
+  font-size: 13px;
+  gap: 3px;
+}
+#land canvas {
+  position: static;
+  width: 94px;
+  height: 94px;
+  border-radius: 13px;
+  z-index: auto;
+  cursor: pointer;
+  pointer-events: none;
+}
+#landPanel,
+#landNotice {
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  white-space: nowrap;
+  font-size: 13px;
+}
+#landPanel strong {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 18px;
+  letter-spacing: 0;
+}
+.landButtons {
+  display: flex;
+  gap: 6px;
+}
+#expand {
+  background: #236e54;
+  color: white;
+  flex-direction: column;
+  gap: 1px;
+  padding: 0 13px;
+}
+#expand:disabled {
+  background: #797972;
+}
+#landNotice {
+  top: 22%;
+  bottom: auto;
+  pointer-events: none;
+  background: #205e47;
+  color: white;
+}
+.survey
+  > :is(header, nav, aside, output, section, #stats, #land, #pins, #actions) {
+  display: none;
+}
+.survey > canvas {
+  pointer-events: none;
+}
+@media (max-width: 730px), (max-height: 520px) {
+  #land {
+    top: 142px;
+    left: 8px;
+    font-size: 11px;
+    padding: 4px;
+    border-radius: 15px;
+  }
+  #land canvas {
+    width: 65px;
+    height: 65px;
+    border-radius: 10px;
+  }
+}
+@media (max-width: 649px) {
+  #landPanel {
+    flex-direction: column;
+    text-align: center;
+    gap: 9px;
+    font-size: 11px;
+    white-space: normal;
+    width: min(87vw, 335px);
+  }
+}
+@media (max-height: 520px) {
+  #land {
+    top: 90px;
+  }
+}

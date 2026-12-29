@@ -1,6 +1,18 @@
 # Çiykent • Söğüt Vadisi
 
-Aşama 3.1 / 5. 41 × 41 karelik vadiyi keşfet ve bir kare seçerek türünü ve koordinatlarını incele. Şehri kurmaya 3.000 parayla başla. Sayfayı yenileyince şehir sıfırlanır. Kayıt ve ortak oyun dördüncü aşamada eklenecek.
+Aşama 3.2 / 5. 41 × 41 karelik vadiyi keşfet ve bir kare seçerek türünü ve koordinatlarını incele. Şehri kurmaya 3.000 parayla başla. Sayfayı yenileyince şehir sıfırlanır. Kayıt ve ortak oyun dördüncü aşamada eklenecek.
+
+## Arazi sınırı ve genişleme
+
+Sol üstteki Arazim düğmesinde açık renkli kare senin alanın, nokta kameranın odağıdır. Oyun haritasında sınırın dışı gölgelidir. Arazim düğmesine basarak vadiyi tepeden incele. Krem çizgi mevcut sınırı, sarı şerit bir sonraki genişlemeyi gösterir. Şehre dön ile önceki kamera konumuna dönersin.
+
+| Alan | Ücretsiz açılış | Erken satın alma |
+|---|---:|---:|
+| 21 × 21 | Başlangıç | — |
+| 31 × 31 | 16 kişi | 500 |
+| 41 × 41 | 40 kişi | 1.000 |
+
+Alanı büyüt düğmesi gösterilen tutarı kasadan düşer. Geri al son satın almayı iptal eder. Nüfusla açılmış bir alan kapanmaz. Arazi almak yapıların nüfus hedeflerini değiştirmez.
 
 ## İlk sokağını kur
 
@@ -48,7 +60,7 @@ Node.js 24 ve WebGL 2 destekli bir tarayıcı kullan. Proje kökünde sırasıyl
 ## Test
 
 `npm test` komut ve arazi testlerini çalıştırır. `npm run build` TypeScript denetimi yapar ve dist klasörünü üretir.
-Ardından `npx vite preview --host 127.0.0.1` çalışırken ikinci terminalden bağlantı testi için `node network-test.mjs`, kamera için `node browser.mjs`, inşa ve kontrollü gün geçişleri için `node build-test.mjs`, gerçek zamanlayıcı için `node timer-test.mjs` çalıştır. Test 4173 portunu ve /usr/bin/chromium yolunu kullanır. Başka bir Chromium için CHROME ortam değişkenine çalıştırılabilir dosyanın yolunu ver. Test üç ekran görüntüsünü proje köküne yazar.
+Ardından `npx vite preview --host 127.0.0.1` çalışırken ikinci terminalden arazi için `node land-test.mjs`, bağlantı testi için `node network-test.mjs`, kamera için `node browser.mjs`, inşa ve kontrollü gün geçişleri için `node build-test.mjs`, gerçek zamanlayıcı için `node timer-test.mjs` çalıştır. Test 4173 portunu ve /usr/bin/chromium yolunu kullanır. Başka bir Chromium için CHROME ortam değişkenine çalıştırılabilir dosyanın yolunu ver. Test üç ekran görüntüsünü proje köküne yazar.
 
 ## GitHub Pages
 

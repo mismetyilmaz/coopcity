@@ -14,12 +14,19 @@ export type Piece = Point & {
   progress: number;
 };
 export type Board = Record<string, Piece>;
-type Change = { before: Board; rate?: Rate; cost: number; owner: string };
+type Change = {
+  before: Board;
+  purchased?: number;
+  rate?: Rate;
+  cost: number;
+  owner: string;
+};
 export type City = {
   board: Board;
   cash: number;
   day: number;
   peak: number;
+  purchased: number;
   rate: Rate;
   last?: Change;
 };
@@ -27,6 +34,7 @@ export const initial: City = {
   board: entrance(),
   day: 1,
   peak: 0,
+  purchased: 0,
   rate: "normal",
   cash: config.cash,
 };
@@ -96,7 +104,7 @@ export function plan(city: City, c: Build) {
       delete board[k];
       continue;
     }
-    if (Math.max(Math.abs(p.x), Math.abs(p.z)) > zone(city.peak))
+    if (Math.max(Math.abs(p.x), Math.abs(p.z)) > territory(city))
       return result("area");
     if (type !== "bridge" && valid(p)?.y !== 0) return result("flat");
     if (type === "road" && old?.kind === "road") continue;
@@ -122,11 +130,35 @@ export function plan(city: City, c: Build) {
     return result("access");
   return result(cost > city.cash ? "funds" : "");
 }
+export const territory = (city: City) =>
+  Math.max(city.purchased, zone(city.peak));
+export const expansion = (city: City) =>
+  config.zones.find((z) => z.size > territory(city));
 export function execute(
   city: City,
-  c: Build | { type: "undo" } | { type: "day" } | { type: "rate"; rate: Rate },
+  c:
+    | Build
+    | { type: "expand"; size: number }
+    | { type: "undo" }
+    | { type: "day" }
+    | { type: "rate"; rate: Rate },
   owner: string,
 ): City {
+  if (c.type === "expand") {
+    const next = expansion(city);
+    if (!next || next.size !== c.size || city.cash < next.price) return city;
+    return {
+      ...city,
+      purchased: next.size,
+      cash: city.cash - next.price,
+      last: {
+        owner,
+        before: city.board,
+        cost: next.price,
+        purchased: city.purchased,
+      },
+    };
+  }
   if (c.type === "day") return advance(city);
   if (c.type === "rate")
     return c.rate === city.rate
@@ -146,6 +178,7 @@ export function execute(
       ...city,
       board,
       last: undefined,
+      purchased: last.purchased ?? city.purchased,
       rate: last.rate ?? city.rate,
       cash: city.cash + last.cost,
     };

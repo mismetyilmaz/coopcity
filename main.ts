@@ -1,3 +1,6 @@
+import { land } from "./land";
+import { territory } from "./city";
+import { landText } from "./tr";
 import { entry, connected, fixed } from "./network";
 import {
   initial,
@@ -10,15 +13,7 @@ import {
 import { key } from "./city";
 import { eco } from "./tr";
 import { budget } from "./economy";
-import {
-  config,
-  building,
-  service,
-  lots,
-  zone,
-  type Lot,
-  type Rate,
-} from "./config";
+import { config, building, service, lots, type Lot, type Rate } from "./config";
 import { ui } from "./tr";
 import { layer } from "./buildings";
 import * as T from "three";
@@ -139,7 +134,13 @@ function label(point: Point, txt: string, height: number, isGate = false) {
   pins.append(node);
   labels.push({ node, point, height });
 }
+const parcel = land(
+  scene,
+  (size) => commit({ type: "expand", size }),
+  () => choose("move"),
+);
 function hud() {
+  parcel.update(city);
   report = budget(city.board, city.rate);
   pins.replaceChildren();
   labels = [];
@@ -158,7 +159,7 @@ function renderPanel() {
   const target = next
     ? eco.next + " · " + ui[next] + " · " + lots[next].unlock + " " + eco.people
     : eco.max;
-  const width = zone(city.peak) * 2 + 1;
+  const width = territory(city) * 2 + 1;
   const rates = Object.keys(config.rates) as Rate[];
   panel.innerHTML =
     `<div class="heading">${eco[mode]}<button aria-label="${tr.close}">×</button></div>
@@ -244,7 +245,10 @@ function coverage(p: Point | null, k: string) {
 }
 function inspect(p: Point) {
   const item = city.board[key(p)];
-  if (!item) return "";
+  if (!item)
+    return Math.max(Math.abs(p.x), Math.abs(p.z)) > territory(city)
+      ? landText.outside
+      : "";
   const h = report.houses.get(item);
   const k = item.kind;
   if (fixed(p)) return ui.gate;
@@ -387,16 +391,31 @@ function propose(e: PointerEvent) {
 }
 
 function draw() {
-  const { x, z, angle, scale, selected: t } = state;
+  const {
+    x,
+    z,
+    angle,
+    scale,
+    selected: t,
+  } = parcel.shown ? { ...start, angle: 0 } : state;
   unit =
     Math.max(
       innerWidth / 23,
       innerHeight / 16,
       Math.min(innerWidth, innerHeight) / 12,
     ) * scale;
+  const offset = parcel.shown ? (innerWidth < 650 ? 157 : 104) : 0;
+  if (parcel.shown)
+    unit = Math.min(innerWidth / 45, (innerHeight - offset) / 34);
+  parcel.draw(state);
   const w = innerWidth / (2 * unit),
     h = innerHeight / (2 * unit);
-  Object.assign(camera, { left: -w, right: w, top: h, bottom: -h });
+  Object.assign(camera, {
+    left: -w,
+    right: w,
+    top: h - offset / (2 * unit),
+    bottom: -h - offset / (2 * unit),
+  });
   camera.position.set(x + 40 * Math.sin(angle), 45, z + 40 * Math.cos(angle));
   camera.lookAt(x, 0, z);
   camera.updateProjectionMatrix();
@@ -446,6 +465,10 @@ document.querySelectorAll("nav button,aside button").forEach((b) =>
 );
 const keys = new Set<string>();
 window.onkeydown = (e) => {
+  if (parcel.shown) {
+    if (e.code === "Escape") parcel.close();
+    return;
+  }
   if (dialog.open || panel.open) return;
   keys.add(e.code);
   if (e.code === "Escape") choose("move");
@@ -458,7 +481,7 @@ function frame(now: number) {
   last = now;
   const dx = +keys.has("KeyD") - +keys.has("KeyA"),
     dz = +keys.has("KeyS") - +keys.has("KeyW");
-  if ((dx || dz) && !dialog.open && !panel.open)
+  if ((dx || dz) && !parcel.shown && !dialog.open && !panel.open)
     send({ type: "pan", dx: dx * step, dz: dz * step });
   if (dirty) draw();
   requestAnimationFrame(frame);

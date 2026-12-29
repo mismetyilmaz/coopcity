@@ -221,3 +221,32 @@ test("Yana bitişik köprülerden geçiş olmaz", () => {
   assert.equal(parallel.board["-3,-1"].kind, "bridge");
   assert.equal(report(parallel).active.has("-3,-1"), false);
 });
+import { territory, expansion } from "./city.ts";
+test("Arazi alımı inşa sınırını genişletir, nüfus kilidini değiştirmez", () => {
+  const cmd1 = { type: "expand", size: 15 };
+  const s = run(initial, cmd1);
+  assert.equal(s.cash, 2500);
+  assert.equal(s.peak, 0);
+  assert.equal(territory(s), 15);
+  assert.equal(plan(s, cmd("road", 12, 1)).error, "");
+  assert.equal(plan(s, cmd("family", 3, 1)).error, "locked");
+  assert.equal(run(s, cmd1), s);
+  assert.equal(run(initial, { type: "expand", size: 20 }), initial);
+  const poor = { ...initial, cash: 499 };
+  assert.equal(run(poor, cmd1), poor);
+  const max = run(s, { type: "expand", size: 20 });
+  assert.equal(max.cash, 1500);
+  assert.equal(expansion(max), undefined);
+  assert.equal(territory(max), 20);
+  assert.equal(run(max, { type: "expand", size: 20 }), max);
+});
+test("Arazi alımı geri alınır, nüfusla açılan bölge korunur", () => {
+  const s = run(initial, { type: "expand", size: 15 });
+  const back = run(s, { type: "undo" });
+  assert.equal(territory(back), 10);
+  assert.equal(back.cash, 3000);
+  const free = { ...s, peak: 16 };
+  assert.equal(territory(run(free, { type: "undo" })), 15);
+  assert.equal(expansion(free).price, 1000);
+  assert.equal(territory({ ...initial, peak: 40 }), 20);
+});

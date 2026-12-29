@@ -35,9 +35,9 @@ export const config = {
   minMood: 70,
   growthDays: 2,
   zones: [
-    { people: 0, size: 10 },
-    { people: 16, size: 15 },
-    { people: 40, size: 20 },
+    { people: 0, size: 10, price: 0 },
+    { people: 16, size: 15, price: 500 },
+    { people: 40, size: 20, price: 1000 },
   ],
 };
 export const lots = { ...config.homes, ...config.services };

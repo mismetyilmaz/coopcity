@@ -88,3 +88,16 @@ export const eco = {
   range: "Etki",
   seconds: "sn",
 };
+export const landText = {
+  title: "Arazim",
+  owned: "Şehir sınırı",
+  buy: "Alanı büyüt",
+  free: "kişide ücretsiz",
+  full: "Tüm vadi senin",
+  close: "Şehre dön",
+  added: "Yeni alan açıldı",
+  preview: "Sarı çizgi yeni sınırı gösterir.",
+  outside: "Sınır dışında",
+  inside: "Şehir içinde",
+  undo: "Geri al",
+};
