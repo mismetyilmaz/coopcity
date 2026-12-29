@@ -12,3 +12,5 @@ Yollar, köprüler ve evler kodla üretilen geometrilerdir. İnşa araçlarını
 Aile evi, apartman, beş kamu yapısı ve gelişim seviyeleri kodla üretildi. Yapı kartları ve bütçe simgeleri sistem emojileridir.
 
 Şehir giriş tabelası, eğimli çatılar, panjurlar, balkonlar ve park ağaçları kodla oluşturulan özgün geometrilerdir.
+
+3.4 sürümünün arazi ağı, çim dokusu, kıyı renkleri, su, ağaçlar, işyeri tabelaları, araçları ve yayaları özgün kodla oluşturulur. Tabelalarda sistem yazı tipi kullanılır.

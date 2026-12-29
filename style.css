@@ -679,3 +679,75 @@ output.editable b:not([hidden]) + div {
     max-width: 60vw;
   }
 }
+#panel[data-view="catalog"] {
+  width: 520px;
+}
+.tabs,
+.roadChoices {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 9px;
+}
+.tabs button,
+.roadChoices button {
+  background: #ebe9d9;
+  color: #214a36;
+  flex: 1;
+  font-size: 14px;
+  padding: 0 5px;
+}
+.tabs button[aria-pressed="true"] {
+  background: #24755a;
+  color: white;
+}
+.subs button {
+  font-size: 13px;
+  min-height: 44px;
+  height: auto;
+}
+.subs button[aria-pressed="true"] {
+  background: #ffd888;
+  color: #593916;
+}
+.roadChoices {
+  flex-direction: column;
+}
+.roadChoices button {
+  min-height: 49px;
+  justify-content: space-between;
+  padding: 0 12px;
+}
+.roadChoices b {
+  font-size: 12px;
+  background: #50575a;
+  color: #fffbe7;
+  width: 85px;
+  padding: 6px 0;
+  border-radius: 5px;
+}
+.roadChoices button:hover {
+  background: #c9e9c3;
+}
+#panel .lots {
+  max-height: calc(80dvh - 170px);
+  overflow: auto;
+  min-height: 91px;
+}
+#panel .lots button {
+  min-height: 85px;
+}
+@media (min-width: 600px) {
+  #panel .lots {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (max-width: 500px) {
+  .tabs button,
+  .subs button {
+    font-size: 12px;
+  }
+  .roadChoices b {
+    width: 67px;
+    font-size: 10px;
+  }
+}

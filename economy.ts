@@ -1,5 +1,5 @@
 import { connected, key } from "./network.ts";
-import { config as c, home, service, type Rate } from "./config.ts";
+import { config as c, shop, home, service, type Rate } from "./config.ts";
 import type { Board, Piece, City } from "./city.ts";
 export function budget(board: Board, rate: Rate) {
   const active = connected(board);
@@ -16,6 +16,7 @@ export function budget(board: Board, rate: Rate) {
     { bonus: number; happy: number; tax: number; residents: number }
   >();
   for (const p of all) {
+    if (shop(p.kind)) total += c.shops[p.kind].tax * c.rates[rate].factor;
     if (!home(p.kind)) continue;
     const types = new Map<string, number>();
     for (const s of nearby)

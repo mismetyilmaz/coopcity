@@ -1,0 +1,166 @@
+import * as T from "three";
+import type { Board, Piece } from "./city.ts";
+import { connected, key } from "./network.ts";
+import { links, exits, roadHeight } from "./streets.ts";
+import { roads } from "./config.ts";
+import type { Cuts } from "./world.ts";
+type Trip = {
+  from: Piece;
+  to: Piece;
+  t: number;
+  walk: boolean;
+  side: number;
+  style: number;
+};
+export function streetLife(scene: T.Scene) {
+  const models = new T.InstancedMesh(
+    new T.BoxGeometry(),
+    new T.MeshStandardMaterial(),
+    1200,
+  );
+  models.frustumCulled = false;
+  models.count = 0;
+  scene.add(models);
+  let trips: Trip[] = [],
+    board: Board = {},
+    cuts: Cuts = [];
+  const moving = new T.Matrix4(),
+    work = new T.Matrix4(),
+    color = new T.Color();
+  function reset(b: Board, c: Cuts) {
+    board = b;
+    cuts = c;
+    const reached = connected(b);
+    const paths = Object.values(b).filter(
+      (p) => p.kind === "road" && reached.has(key(p)) && links(b, p).length,
+    );
+    const central = paths.sort(
+      (a, b) => a.x * a.x + a.z * a.z - b.x * b.x - b.z * b.z,
+    );
+    trips = [];
+    for (const walk of [false, true]) {
+      let i = 0;
+      for (const p of central) {
+        const options = walk ? links(board, p) : exits(board, p);
+        if (!options.length || i++ % (walk ? 2 : 4)) continue;
+        trips.push({
+          from: p,
+          to: options[0],
+          walk,
+          t: 0.16 + (i % 4) * 0.15,
+          side: i % 3 === 1 ? 1 : -1,
+          style: i,
+        });
+        if (trips.length >= (walk ? 64 : 24)) break;
+      }
+    }
+  }
+  let n = 0;
+  function cube(
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+    c: string,
+    tilt = 0,
+  ) {
+    work
+      .makeRotationZ(tilt)
+      .scale(new T.Vector3(w, h, d))
+      .setPosition(x, y, z)
+      .premultiply(moving);
+    models.setMatrixAt(n, work);
+    models.setColorAt(n++, color.set(c));
+  }
+  let last = 0;
+  function update(now: number) {
+    const dt = Math.min(0.18, (now - last) / 1000);
+    last = now;
+    n = 0;
+    for (const trip of trips) {
+      const { walk, style } = trip;
+      trip.t += dt * (walk ? 0.31 : 0.99 + (style % 4) * 0.11);
+      if (trip.t >= 1) {
+        const from = trip.to,
+          choices = walk ? links(board, from) : exits(board, from);
+        const ahead = choices.filter((q) => q !== trip.from);
+        if (choices.length === 0) {
+          const start = Object.values(board).find(
+            (q) => q.x === 20 && q.z === 0,
+          );
+          if (!start) continue;
+          trip.from = start;
+          trip.to = board["19,0"];
+          trip.t = 0;
+        } else {
+          trip.from = from;
+          trip.to = ahead.length
+            ? ahead[Math.floor(Math.random() * ahead.length)]
+            : choices[0];
+          trip.t -= 1;
+        }
+      }
+      const { from, to, t } = trip;
+      const dx = to.x - from.x,
+        dz = to.z - from.z;
+      const spec = roads[from.road ?? "street"];
+      const side = walk
+        ? trip.side * (from.kind === "bridge" ? 0.316 : spec.width / 2 + 0.024)
+        : spec.one
+          ? spec.lanes === 1
+            ? 0
+            : trip.side * 0.14
+          : 0.13;
+      const fade = Math.min(1, 0.48 + Math.min(t, 1 - t) * 3);
+      const x = from.x + dx * t - dz * side * fade,
+        z = from.z + dz * t + dx * side * fade;
+      const h =
+        roadHeight(x, z, cuts) +
+        (walk ? 0.021 : 0) +
+        (from.kind === "bridge" || to.kind === "bridge" ? 0.025 : 0);
+      const pitch = Math.atan2(
+        roadHeight(x + dx * 0.15, z + dz * 0.15, cuts) -
+          roadHeight(x - dx * 0.15, z - dz * 0.15, cuts),
+        0.3,
+      );
+      moving
+        .makeRotationY(-Math.atan2(dz, dx))
+        .multiply(new T.Matrix4().makeRotationZ(pitch))
+        .setPosition(x, h, z);
+      const paint = [
+        "#ef9a38",
+        "#d34c38",
+        "#5383ad",
+        "#fff3d5",
+        "#438576",
+        "#9c6789",
+      ][style % 6];
+      if (walk) {
+        const stride = Math.sin(now * 0.008 + style) * 0.48;
+        cube(0, 0.132, 0, 0.055, 0.087, 0.078, paint);
+        cube(0, 0.201, 0, 0.057, 0.061, 0.056, "#e2a276");
+        cube(-0.008, 0.23, 0, 0.068, 0.026, 0.064, "#573928");
+        for (const s of [-1, 1]) {
+          cube(0, 0.056, 0.019 * s, 0.027, 0.096, 0.029, "#334558", s * stride);
+          cube(0, 0.132, 0.05 * s, 0.023, 0.076, 0.02, paint, -s * stride);
+        }
+      } else {
+        cube(0, 0.064, 0, 0.378, 0.082, 0.171, paint);
+        cube(-0.021, 0.129, 0, 0.217, 0.069, 0.153, "#2f444e");
+        cube(-0.022, 0.168, 0, 0.19, 0.016, 0.154, paint);
+        for (const s of [-1, 1]) {
+          for (const f of [-1, 1])
+            cube(0.115 * f, 0.039, s * 0.083, 0.069, 0.068, 0.022, "#242932");
+          cube(0.19, 0.071, 0.052 * s, 0.01, 0.027, 0.04, "#fff4b4");
+          cube(-0.19, 0.071, 0.052 * s, 0.01, 0.024, 0.046, "#a51619");
+        }
+      }
+    }
+    models.count = n;
+    models.instanceMatrix.needsUpdate = true;
+    if (models.instanceColor) models.instanceColor.needsUpdate = true;
+  }
+  return { reset, update };
+}

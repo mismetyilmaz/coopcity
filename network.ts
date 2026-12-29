@@ -5,10 +5,21 @@ export const entry = { x: 3, z: 0 };
 export function entrance(): Board {
   const road: Board = {};
   for (let x = entry.x; x <= limit; x++)
-    road[x + ",0"] = { x, z: 0, kind: "road", turn: 0, level: 1, progress: 0 };
+    for (const z of [0, -1])
+      road[x + "," + z] = {
+        x,
+        z,
+        kind: "road",
+        turn: 0,
+        level: 1,
+        progress: 0,
+        road: "avenue",
+        dir: z === 0 ? 2 : 0,
+      };
   return road;
 }
-export const fixed = ({ x, z }: Point) => z === 0 && x >= entry.x && x <= limit;
+export const fixed = ({ x, z }: Point) =>
+  (z === 0 || z === -1) && x >= entry.x && x <= limit;
 export const key = ({ x, z }: Point) => x + "," + z;
 export const adjacent = ({ x, z }: Point) => [
   { x: x + 1, z },

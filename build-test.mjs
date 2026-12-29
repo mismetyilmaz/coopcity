@@ -52,6 +52,7 @@ try {
       assert.equal(actual.replace(/\D/g, ""), String(cash));
     }
     await click("road");
+    await click("way-street");
     const a = pos(-1, 0),
       b = pos(2, 0);
     if (touch) {
@@ -98,6 +99,8 @@ try {
     await click("catalog");
     assert(await p.locator("#lot-flats").isDisabled());
     assert(await p.locator("#lot-family").isEnabled());
+    await click("cat-public");
+    await click("sub-culture");
     await click("lot-park");
     await place(0, -1);
     if (touch) await click("ok");
@@ -117,6 +120,7 @@ try {
     await click("rate-normal");
     await p.locator(".heading button").click();
     await click("catalog");
+    await click("cat-homes");
     await click("lot-family");
     await place(1, 1);
     if (touch) await click("ok");

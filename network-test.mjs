@@ -49,6 +49,7 @@ try {
     await p.screenshot({ path: "entry-" + width + ".png" });
     const put = async (k, x, z) => {
       await click(k);
+      if (k === "road") await click("way-street");
       await place(x, z);
       if (touch) await click("ok");
     };
@@ -69,6 +70,8 @@ try {
     await put("lot-family", 2, 1);
     await put("road", 0, 0);
     await click("catalog");
+    await click("cat-public");
+    await click("sub-culture");
     await put("lot-park", 0, -1);
     await click("move");
     await residents(16);

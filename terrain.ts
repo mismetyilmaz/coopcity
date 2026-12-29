@@ -1,193 +1,269 @@
 import * as T from "three";
-import { tile, limit } from "./world";
+import { elevation, surface, riverX, limit, type Cuts } from "./world";
+const size = 2 * limit + 1,
+  half = size / 2;
+function texture() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 512;
+  const ctx = c.getContext("2d")!;
+  ctx.fillStyle = "#ebebeb";
+  ctx.fillRect(0, 0, 512, 512);
+  let seed = 345;
+  const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 47000; i++) {
+    ctx.fillStyle = i % 2 ? "#67593c22" : "#fffece51";
+    ctx.fillRect(r() * 512, r() * 512, 0.6 + r() * 1.7, 1 + r() * 3);
+  }
+  const t = new T.CanvasTexture(c);
+  t.wrapS = t.wrapT = T.RepeatWrapping;
+  t.repeat.set(8, 8);
+  return t;
+}
 export function landscape(scene: T.Scene) {
-  let seed = 78;
-  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const shapes = {
-    box: new T.BoxGeometry(),
-    ball: new T.DodecahedronGeometry(0.5),
-    pine: new T.CylinderGeometry(0.055, 0.5, 1, 9),
-    log: new T.CylinderGeometry(0.4, 0.5, 1, 7),
-    shade: new T.CylinderGeometry(0.5, 0.5, 1, 14),
-  };
-  type Shape = keyof typeof shapes;
-  let owner = "";
-  const updates: ((occupied: Set<string>) => void)[] = [];
-  const batches = new Map<Shape, [T.Matrix4, string, string][]>();
-  function add(
-    k: Shape,
-    x: number,
-    y: number,
-    z: number,
-    w: number,
-    h: number,
-    d: number,
-    color: string,
-  ) {
-    if (!batches.has(k)) batches.set(k, []);
-    batches
-      .get(k)!
-      .push([
-        new T.Matrix4().makeScale(w, h, d).setPosition(x, y, z),
-        color,
-        owner,
-      ]);
+  const ground = new T.PlaneGeometry(size, size, size * 5, size * 5).rotateX(
+    -Math.PI / 2,
+  );
+  const colors = new T.BufferAttribute(
+    new Float32Array(ground.attributes.position.count * 3),
+    3,
+  );
+  ground.setAttribute("color", colors);
+  const earth = new T.Mesh(
+    ground,
+    new T.MeshStandardMaterial({
+      map: texture(),
+      vertexColors: true,
+      roughness: 1,
+    }),
+  );
+  earth.receiveShadow = true;
+  scene.add(earth);
+  const river = new T.PlaneGeometry(size, size, size * 3, size * 3).rotateX(
+    -Math.PI / 2,
+  );
+  const wc = [];
+  for (let i = 0; i < river.attributes.position.count; i++) {
+    const x = river.attributes.position.getX(i),
+      z = river.attributes.position.getZ(i);
+    const mix = Math.min(1, Math.abs(x - riverX(z)) * 0.68);
+    const col = new T.Color("#1c829a")
+      .lerp(new T.Color("#7adacc"), mix ** 2)
+      .multiplyScalar(0.97 + 0.05 * Math.sin(x * 7 + z * 16));
+    wc.push(col.r, col.g, col.b);
   }
-  const lines: number[] = [];
-  for (let x = -limit; x <= limit; x++)
-    for (let z = -limit; z <= limit; z++) {
-      owner = "";
-      const { y, water } = tile(x, z)!;
-      const grass = ["#acd975", "#b3dc79", "#b6df80", "#b0da79"][
-        Math.floor(rand() * 4)
-      ];
-      add(
-        "box",
-        x,
-        (y - 1.3 - (water ? 0 : 0.1)) / 2,
-        z,
-        1,
-        y + 1.3 - (water ? 0 : 0.1),
-        1,
-        water ? "#52cbd4" : "#eabe82",
-      );
-      if (!water) add("box", x, y - 0.058, z, 1.001, 0.116, 1.001, grass);
-      for (const i of [-0.5, 0.5])
-        lines.push(
-          x + i,
-          y + 0.009,
-          z - 0.5,
-          x + i,
-          y + 0.009,
-          z + 0.5,
-          x - 0.5,
-          y + 0.009,
-          z + i,
-          x + 0.5,
-          y + 0.009,
-          z + i,
-        );
-      owner = x + "," + z;
-      const a = x + rand() * 0.42 - 0.21,
-        b = z + rand() * 0.42 - 0.21;
-      if (water) {
-        add(
-          "box",
-          a,
-          y + 0.006,
-          b,
-          0.1 + rand() * 0.4,
-          0.012,
-          0.035,
-          "#a2f1e6",
-        );
-        if (rand() < 0.12) add("ball", a, y, b, 0.55, 0.32, 0.4, "#99afb0");
-        continue;
-      }
-      const forest = Math.sin(x * 1.4 + z * 0.7) + Math.cos(z * 1.2 - x * 0.5);
-      if (rand() < (forest > 0.5 ? 0.58 : 0.082) && Math.hypot(x, z) > 2.3) {
-        const s = 0.66 + rand() * 0.73;
-        add(
-          "shade",
-          a + 0.15,
-          y + 0.006,
-          b + 0.09,
-          s,
-          0.01,
-          s * 0.76,
-          "#000000",
-        );
-        add("log", a, y + 0.32 * s, b, 0.18 * s, 0.64 * s, 0.18 * s, "#975837");
-        if (rand() < 0.53) {
-          const dark = rand() < 0.5;
-          for (let j = 0; j < 3; j++) {
-            const r = s * (1 - j * 0.19);
-            add(
-              "pine",
-              a,
-              y + (0.71 + j * 0.32) * s,
-              b,
-              r,
-              0.84 * s,
-              r,
-              (dark
-                ? ["#247560", "#2e9070", "#43a47b"]
-                : ["#468c48", "#65ab50", "#88bf59"])[j],
-            );
-          }
-        } else {
-          const color =
-            rand() < 0.26 ? "#ff9981" : rand() < 0.32 ? "#ffca54" : "#8acb45";
-          add("ball", a, y + 0.91 * s, b, s, 1.12 * s, s, color);
-          add(
-            "ball",
-            a + 0.27 * s,
-            y + 0.8 * s,
-            b + 0.13 * s,
-            0.64 * s,
-            0.66 * s,
-            0.64 * s,
-            color,
-          );
-        }
-      } else if (rand() < 0.21) {
-        for (let i = 0; i < 3; i++)
-          add(
-            "ball",
-            a + rand() * 0.3,
-            y + 0.06,
-            b + rand() * 0.3,
-            0.105,
-            0.14,
-            0.105,
-            i ? "#fff4cd" : "#ffa434",
-          );
-      } else if (rand() < 0.13)
-        add("ball", a, y + 0.08, b, 0.48, 0.36, 0.41, "#70b956");
-    }
-  for (const [k, items] of batches) {
-    const mesh = new T.InstancedMesh(
-      shapes[k],
-      k === "shade"
-        ? new T.MeshBasicMaterial({
-            transparent: true,
-            opacity: 0.12,
-            depthWrite: false,
-          })
-        : new T.MeshStandardMaterial({ flatShading: true }),
-      items.length,
-    );
-    items.forEach(([m, c], i) => {
-      mesh.setMatrixAt(i, m);
-      mesh.setColorAt(i, new T.Color(c));
-    });
-    updates.push((occupied) => {
-      items.forEach(([m, , id], i) =>
-        mesh.setMatrixAt(
-          i,
-          occupied.has(id) ? new T.Matrix4().makeTranslation(0, -10, 0) : m,
-        ),
-      );
-      mesh.instanceMatrix.needsUpdate = true;
-    });
-    mesh.castShadow = k !== "shade";
-    mesh.receiveShadow = true;
-    scene.add(mesh);
-  }
+  river.setAttribute("color", new T.Float32BufferAttribute(wc, 3));
+  const water = new T.Mesh(
+    river,
+    new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.27 }),
+  );
+  water.position.y = -0.12;
+  water.receiveShadow = true;
+  scene.add(water);
   const grid = new T.LineSegments(
-    new T.BufferGeometry().setAttribute(
-      "position",
-      new T.Float32BufferAttribute(lines, 3),
-    ),
+    new T.BufferGeometry(),
     new T.LineBasicMaterial({
-      color: 0xffffff,
+      color: 0xfffce0,
       transparent: true,
-      opacity: 0.38,
+      opacity: 0.4,
     }),
   );
   scene.add(grid);
-  return {
-    grid,
-    clearLots: (occupied: Set<string>) => updates.forEach((f) => f(occupied)),
+  const shapes = {
+    trunk: new T.CylinderGeometry(0.034, 0.068, 1, 6),
+    pine: new T.ConeGeometry(0.48, 1, 9),
+    ball: new T.DodecahedronGeometry(0.5),
+    rock: new T.DodecahedronGeometry(0.5),
+    wave: new T.BoxGeometry(),
+    tuft: new T.ConeGeometry(0.5, 1, 4),
   };
+  const mat = new T.MeshStandardMaterial({ roughness: 1 });
+  const forest: T.InstancedMesh[] = [];
+  let previous: Cuts | undefined;
+  function clearLots(occupied: Set<string>, cuts: Cuts) {
+    if (previous !== cuts) {
+      previous = cuts;
+      const pos = ground.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i),
+          z = pos.getZ(i),
+          y = elevation(x, z, cuts);
+        pos.setY(i, y);
+        const n =
+          Math.sin(x * 1.6 + z * 0.8) * 0.14 +
+          Math.sin(z * 2 - x * 0.33) * 0.09 +
+          Math.cos(x * 9 + z * 4) * 0.025 +
+          Math.sin(38 * x + 25 * z) * 0.055;
+        const d = Math.abs(x - riverX(z));
+        const col = new T.Color("#78af63")
+          .lerp(new T.Color("#bed67a"), 0.48 + n * 1.6)
+          .lerp(new T.Color("#8f9e53"), Math.max(y, 0) * 0.34)
+          .lerp(
+            new T.Color("#d6b781"),
+            Math.max(0, Math.min(1, (1.99 + n - d) * 2.6)),
+          );
+        colors.setXYZ(i, col.r, col.g, col.b);
+      }
+      pos.needsUpdate = colors.needsUpdate = true;
+      ground.computeVertexNormals();
+      ground.computeBoundingSphere();
+      const lines: number[] = [];
+      for (let a = -half; a <= half; a++)
+        for (let i = -half; i < half; i += 0.25) {
+          for (const u of [i, i + 0.25])
+            lines.push(a, surface(a, u, cuts) + 0.018, u);
+          for (const u of [i, i + 0.25])
+            lines.push(u, surface(u, a, cuts) + 0.018, a);
+        }
+      grid.geometry.dispose();
+      grid.geometry = new T.BufferGeometry().setAttribute(
+        "position",
+        new T.Float32BufferAttribute(lines, 3),
+      );
+    }
+    for (const m of forest) {
+      scene.remove(m);
+      m.dispose();
+    }
+    forest.length = 0;
+    type Shape = keyof typeof shapes;
+    const groups = new Map<Shape, [T.Matrix4, T.Color][]>();
+    let seed = 1267;
+    const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = -limit; i <= limit; i++)
+      for (let j = -limit; j <= limit; j++) {
+        const hidden =
+          occupied.has(i + "," + j) || (i >= 2 && i <= 4 && j === 1);
+        const x = i + rand() * 0.43 - 0.215,
+          z = j + rand() * 0.43 - 0.215,
+          y = elevation(x, z, cuts);
+        function add(
+          k: Shape,
+          a: number,
+          b: number,
+          c: number,
+          w: number,
+          h: number,
+          d: number,
+          color: string,
+        ) {
+          const rot = rand() * 6,
+            tint = 0.9 + 0.2 * rand();
+          if (hidden && k !== "wave") return;
+          if (!groups.has(k)) groups.set(k, []);
+          groups.get(k)!.push([
+            new T.Matrix4()
+              .makeRotationY(k === "wave" ? 0 : rot)
+              .scale(new T.Vector3(w, h, d))
+              .setPosition(a, b, c),
+            new T.Color(color).multiplyScalar(tint),
+          ]);
+        }
+        if (y < -0.12) {
+          for (let n = 0; n < 3; n++)
+            add(
+              "wave",
+              x + rand() * 0.55 - 0.3,
+              -0.114,
+              z + rand() * 0.6 - 0.3,
+              0.08 + rand() * 0.27,
+              0.005,
+              0.009,
+              "#ace8dc",
+            );
+          continue;
+        }
+        const shore = Math.abs(x - riverX(z));
+        if (shore < 2.04) {
+          for (let n = 0; n < 4; n++) {
+            const a = x + rand() * 0.36 - 0.18,
+              b = z + rand() * 0.46 - 0.23;
+            add(
+              "rock",
+              a,
+              elevation(a, b, cuts),
+              b,
+              0.11 + rand() * 0.25,
+              0.08 + rand() * 0.2,
+              0.18 + rand() * 0.17,
+              n % 2 ? "#989582" : "#c1ae90",
+            );
+          }
+          continue;
+        }
+        const forested =
+          Math.sin(x * 0.86 + z * 0.45) + Math.cos(z * 1.05 - x * 0.67);
+        if (
+          rand() < (forested > 0.54 ? 0.67 : 0.075) &&
+          Math.hypot(i, j) > 2.5
+        ) {
+          const s = 0.67 + rand() * 0.64;
+          add("trunk", x, y + 0.32 * s, z, s, 0.85 * s, s, "#76523b");
+          if (rand() < 0.54) {
+            for (let n = 0; n < 5; n++) {
+              const w = (0.91 - n * 0.126) * s;
+              add(
+                "pine",
+                x,
+                y + (0.63 + n * 0.225) * s,
+                z,
+                w,
+                (0.8 - n * 0.052) * s,
+                w,
+                ["#245744", "#296745", "#327750", "#458950", "#61a05a"][n],
+              );
+            }
+          } else {
+            const color = [
+              "#699c41",
+              "#82ac49",
+              "#588b48",
+              "#b1bc48",
+              "#dc8e52",
+              "#d89985",
+            ][Math.floor(rand() * 6)];
+            for (let n = 0; n < 6; n++) {
+              const a = n * 1.257,
+                r = n === 5 ? 0 : 0.244 * s;
+              add(
+                "ball",
+                x + Math.sin(a) * r,
+                y + (n === 5 ? 1.22 : 0.85 + 0.19 * rand()) * s,
+                z + Math.cos(a) * r,
+                0.71 * s,
+                0.79 * s,
+                0.7 * s,
+                color,
+              );
+            }
+          }
+        } else if (rand() < 0.42) {
+          for (let k = 0; k < 6; k++) {
+            const a = x + rand() * 0.33,
+              b = z + rand() * 0.3;
+            add(
+              "tuft",
+              a,
+              elevation(a, b, cuts) + 0.045,
+              b,
+              0.04,
+              0.12 + rand() * 0.07,
+              0.054,
+              k === 1 ? "#ffecc0" : "#62913d",
+            );
+          }
+        }
+      }
+    for (const [k, items] of groups) {
+      const mesh = new T.InstancedMesh(shapes[k], mat, items.length);
+      items.forEach(([m, c], i) => {
+        mesh.setMatrixAt(i, m);
+        mesh.setColorAt(i, c);
+      });
+      mesh.castShadow = k !== "wave" && k !== "tuft";
+      mesh.receiveShadow = true;
+      scene.add(mesh);
+      forest.push(mesh);
+    }
+  }
+  return { grid, clearLots };
 }

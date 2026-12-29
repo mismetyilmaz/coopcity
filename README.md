@@ -1,6 +1,6 @@
 # Çiykent • Söğüt Vadisi
 
-Aşama 3.3 / 5. 41 × 41 karelik vadiyi keşfet ve bir kare seçerek türünü ve koordinatlarını incele. Şehri kurmaya 3.000 parayla başla. Sayfayı yenileyince şehir sıfırlanır. Kayıt ve ortak oyun dördüncü aşamada eklenecek.
+Aşama 3.4 / 5. 41 × 41 karelik vadiyi keşfet ve bir kare seçerek türünü ve koordinatlarını incele. Şehri kurmaya 3.000 parayla başla. Sayfayı yenileyince şehir sıfırlanır. Kayıt ve ortak oyun dördüncü aşamada eklenecek.
 
 ## Arazi sınırı ve genişleme
 
@@ -8,19 +8,33 @@ Sol üstteki Arazim düğmesinde açık renkli kare senin alanın, nokta kameran
 
 | Alan | Ücretsiz açılış | Erken satın alma |
 |---|---:|---:|
-| 21 × 21 | Başlangıç | — |
-| 31 × 31 | 16 kişi | 500 |
+| 29 × 29 | Başlangıç | — |
+| 35 × 35 | 16 kişi | 500 |
 | 41 × 41 | 40 kişi | 1.000 |
 
 Alanı büyüt düğmesi gösterilen tutarı kasadan düşer. Geri al son satın almayı iptal eder. Nüfusla açılmış bir alan kapanmaz. Arazi almak yapıların nüfus hedeflerini değiştirmez.
 
 ## İlk sokağını kur
 
-1. Yol aracını seç. Şehir girişi tabelasının önünden merkeze doğru sürükle. Önce yatay, ardından dikey giden rota mevcut yollarla birleşir. Yeni yol karesi 10 tutar.
-2. Ev aracını seç. Yolla kenar paylaşan düz bir kareye küçük ev koy. Fiyatı 100. R veya döndürme düğmesiyle yönünü değiştir.
+1. Yol menüsünden şerit sayısını ve yönü seç. Şehir girişi tabelasının önünden merkeze doğru sürükle. Önce yatay, ardından dikey giden rota mevcut yollarla birleşir. Standart çift yönlü yolun karesi 10 tutar.
+2. Ev aracını seç. Yolla kenar paylaşan bir kareye küçük ev koy. Fiyatı 100. R veya döndürme düğmesiyle yönünü değiştir.
 3. Köprü aracını seçip nehirde bir kare seç. İki kıyı arasındaki su karelerinin tanesi 40 tutar. Girişlere sonradan yol bağlayabilirsin.
 4. Masaüstünde sol tuşu bırakınca, mobilde Onayla düğmesine dokununca işlem uygulanır. Kırmızı önizleme geçersiz konumu veya yıkılacak alanı gösterir. Esc ya da İptal ile Gez moduna dön.
 5. Yık aracı ücretin yarısını iade eder. Bir yapının son yol bağlantısı korunur. Köprü tek parça kaldırılır. Geri al son başarılı işlemi ve para değişimini bir kez tersine çevirir.
+
+## Yollar ve arazi
+
+Şehir girişinde yan yana iki yol vardır. Oklar giriş ve çıkış yönlerini gösterir. Tek yönlü yolu sürüklediğin yönde çizersin. Tek karede R veya ekrandaki ok ile yönü değiştir. Yol türü yeni karelere uygulanır. Yaya ve araç hareketleri görseldir. Araçlar tek yönleri izler. Trafik yoğunluğu ve çarpışma hesabı yapılmaz. Evler ve hizmetler için girişe fiziksel yol bağlantısı yeterlidir. Cihazda hareket azaltma açıksa araçlar ve yayalar sabit görünür.
+
+| Yol | Kare başına |
+|---|---:|
+| Çift yön · 1 + 1 | 10 |
+| Tek yön · 1 şerit | 6 |
+| Tek yön · 2 şerit | 14 |
+| Çift yön · 2 + 2 | 24 |
+| Çift yön · 3 + 3 | 36 |
+
+Yollar tepe eğimine otomatik oturur. Yapılar düz bir temel üzerine kurulur. Yol menüsündeki Tepeyi düzleştir aracı seçilen noktanın çevresini 20 karşılığında alçaltır. Tesviye geri alınabilir. Su üzerinde köprü gerekir. Arazi yüzeyi kesintisizdir. Yerleştirme karelerini görmek için Izgara düğmesini kullan.
 
 ## İsim verme
 
@@ -33,28 +47,91 @@ Gez modunda bir binanın tabanını, yol karesini veya köprüyü seç. Bilgi ku
 
 ## Şehir girişi ve doluluk
 
-Doğu sınırından gelen hazır yol ücretsizdir ve korunur. Tabelanın önünden uzatabilir veya yanına sokak bağlayabilirsin. Yalnızca ortak kenarı olan yollar birleşir. Nehrin iki kıyısı köprüyle bağlanır. Binalar, çapraz kareler ve yan yana iki köprünün korkulukları geçiş sağlamaz.
+Doğu sınırından gelen iki ayrı tek yönlü yol ücretsizdir ve korunur. Tabelanın önünden uzatabilir veya yanına sokak bağlayabilirsin. Yalnızca ortak kenarı olan yollar birleşir. Nehrin iki kıyısı köprüyle bağlanır. Binalar, çapraz kareler ve yan yana iki köprünün korkulukları geçiş sağlamaz.
 
 Bağımsız bir sokak ve yanına yapılar kurabilirsin. Dışarıya yol yoksa ünlem görünür. Gez modunda yapının tabanına dokunarak durumunu kontrol et. Bağlantı yokken evler nüfus ve vergi üretmez, seviye atlamaz. Kamu yapılarının hizmeti ve bakım gideri durur. Bir yol veya köprü yıkıldığında alternatif güzergâh varsa mahalle çalışmaya devam eder. Yeniden bağlantı kurduğunda doluluk ve hizmet anında geri döner. Kazanılan bina seviyeleri ve açılmış alanlar korunur.
 
 ## Kasabanı büyüt
 
-İki küçük ev ve bir park iyi bir başlangıçtır. Yapılar düğmesi tüm konutları ve kamu binalarını açar. Kamu yapılarının kartlarında sırasıyla bakım, bonus ve yarıçap gösterilir. Yerleştirmeden önce görünen çember, kare merkezleri arasındaki kuş uçuşu mesafeyi kullanır. Gez modunda bir evin tabanına dokunarak seviyesini, mutluluğunu, bonusunu ve vergisini incele.
+İki küçük ev ve bir park iyi bir başlangıçtır. Yapılar düğmesi Evler, Kamu binaları ve İşyerleri sekmelerini açar. Kamu yapılarının kartlarında sırasıyla bakım, bonus ve yarıçap gösterilir. Yerleştirmeden önce görünen çember, kare merkezleri arasındaki kuş uçuşu mesafeyi kullanır. Gez modunda bir evin tabanına dokunarak seviyesini, mutluluğunu, bonusunu ve vergisini incele.
 
-Üstteki gün ve nüfus düğmesi bütçeyi açar. Her 30 saniyede bir ev vergileri toplanır, toplam en yakın tam sayıya yuvarlanır ve bakım düşülür. Kasa sıfırın altına inmez. Gelir yoksa yıkım iadesiyle tekrar inşa edebilirsin. Vergi değişiklikleri de geri alınabilir.
+Üstteki gün ve nüfus düğmesi bütçeyi açar. Her 30 saniyede bir konut ve işyeri vergileri toplanır, toplam en yakın tam sayıya yuvarlanır ve bakım düşülür. Kasa sıfırın altına inmez. Gelir yoksa yıkım iadesiyle tekrar inşa edebilirsin. Vergi değişiklikleri de geri alınabilir.
+
+### Evler
 
 | Yapı | Nüfus hedefi | Fiyat | Günlük vergi veya bakım | Bonus | Yarıçap |
 |---|---:|---:|---:|---:|---:|
-| Ev | 0 | 100 | +15 | — | — |
-| Park | 0 | 250 | −5 | %10 | 3 |
-| Aile evi | 8 | 250 | +35 | — | — |
-| Okul | 12 | 800 | −30 | %20 | 5 |
-| Kütüphane | 16 | 600 | −20 | %15 | 4 |
-| İtfaiye | 20 | 700 | −25 | %15 | 4 |
-| Sağlık ocağı | 24 | 900 | −35 | %20 | 5 |
-| Apartman | 32 | 600 | +80 | — | — |
+Dağ evi | 0 | 140 | +19 | — | —
+Bungalov | 0 | 160 | +21 | — | —
+Taş ev | 0 | 190 | +25 | — | —
+Ev | 0 | 100 | +15 | — | —
+Sıra ev | 4 | 210 | +29 | — | —
+Dubleks | 8 | 290 | +40 | — | —
+Aile evi | 8 | 250 | +35 | — | —
+Alp evi | 10 | 330 | +46 | — | —
+Bahçeli villa | 12 | 390 | +54 | — | —
+Konak | 16 | 490 | +65 | — | —
+Loft daireler | 20 | 450 | +59 | — | —
+Stüdyo blok | 24 | 500 | +68 | — | —
+Apartman | 32 | 600 | +80 | — | —
+Rezidans | 40 | 850 | +112 | — | —
+Konut kulesi | 52 | 1100 | +145 | — | —
 
-- Seviye 1 için nüfuslar 4, 8 ve 20. En yüksek nüfus 16 ve 40 olduğunda merkezdeki 21 × 21 alan önce 31 × 31, sonra 41 × 41 olur. Ulaşılan hedefler oturum boyunca açık kalır.
+### Kamu binaları
+
+| Yapı | Nüfus hedefi | Fiyat | Günlük vergi veya bakım | Bonus | Yarıçap |
+|---|---:|---:|---:|---:|---:|
+Park | 0 | 250 | −5 | %10 | 3
+Anaokulu | 4 | 380 | −12 | %11 | 3
+Zabıta merkezi | 6 | 470 | −14 | %12 | 4
+Botanik bahçesi | 6 | 450 | −14 | %13 | 4
+Diş kliniği | 10 | 550 | −18 | %13 | 4
+Karakol | 12 | 680 | −23 | %16 | 5
+Yüzme havuzu | 12 | 580 | −18 | %14 | 4
+İlkokul | 12 | 800 | −30 | %20 | 5
+Spor salonu | 14 | 650 | −20 | %16 | 5
+Ambulans merkezi | 16 | 660 | −21 | %15 | 5
+Kütüphane | 16 | 600 | −20 | %15 | 4
+Ortaokul | 18 | 950 | −34 | %21 | 5
+Tiyatro | 20 | 820 | −25 | %18 | 5
+İtfaiye | 20 | 700 | −25 | %15 | 4
+Arama kurtarma | 22 | 790 | −26 | %17 | 5
+Sağlık ocağı | 24 | 900 | −35 | %20 | 5
+Lise | 26 | 1150 | −40 | %22 | 6
+Müze | 26 | 940 | −30 | %20 | 6
+Hastane | 40 | 1550 | −52 | %26 | 7
+Üniversite | 52 | 1900 | −60 | %28 | 8
+
+### İşyerleri
+
+| Yapı | Nüfus hedefi | Fiyat | Günlük vergi veya bakım | Bonus | Yarıçap |
+|---|---:|---:|---:|---:|---:|
+Market | 0 | 180 | +16 | — | —
+Çiçekçi | 0 | 120 | +12 | — | —
+Kafe | 0 | 160 | +16 | — | —
+Fırın | 0 | 180 | +18 | — | —
+Kuaför | 0 | 160 | +16 | — | —
+Eczane | 4 | 230 | +22 | — | —
+Dondurmacı | 4 | 140 | +14 | — | —
+Bisikletçi | 4 | 200 | +19 | — | —
+Kitapçı | 6 | 240 | +22 | — | —
+Oyuncakçı | 6 | 220 | +20 | — | —
+Pastane | 6 | 240 | +23 | — | —
+Giyim mağazası | 8 | 330 | +30 | — | —
+Pizzacı | 8 | 260 | +25 | — | —
+Burgerci | 8 | 280 | +27 | — | —
+Veteriner | 8 | 320 | +29 | — | —
+Restoran | 10 | 350 | +34 | — | —
+Fitness merkezi | 12 | 390 | +36 | — | —
+Elektronik mağazası | 16 | 500 | +46 | — | —
+Mobilyacı | 16 | 480 | +44 | — | —
+Sinema | 24 | 720 | +66 | — | —
+Banka | 28 | 800 | +74 | — | —
+Otel | 32 | 960 | +89 | — | —
+Ofis kulesi | 40 | 1200 | +110 | — | —
+AVM | 48 | 1450 | +130 | — | —
+
+- Konutların nüfus kapasitesi türe ve seviyeye bağlıdır. En yüksek nüfus 16 ve 40 olduğunda merkezdeki 29 × 29 alan önce 35 × 35, sonra 41 × 41 olur. Ulaşılan hedefler oturum boyunca açık kalır.
 - Hizmet bonusları tür başına bir kez uygulanır. Toplam bonus en fazla %75 olur. Mutluluk 60 puandan başlar ve bonus kadar puan artar. Düşük vergi ×0,8 ve +10 puan, normal ×1 ve yüksek ×1,25 ve −20 puan getirir.
 - Hizmet alan ve en az %70 mutlu olan evler iki ardışık gün sonunda bir seviye yükselir. Üç seviyenin nüfus ve vergi çarpanları 1, 1,5 ve 2 olur. Yeni seviye bir sonraki günün vergisini etkiler.
 
@@ -69,7 +146,7 @@ Node.js 24 ve WebGL 2 destekli bir tarayıcı kullan. Proje kökünde sırasıyl
 ## Test
 
 `npm test` komut ve arazi testlerini çalıştırır. `npm run build` TypeScript denetimi yapar ve dist klasörünü üretir.
-Ardından `npx vite preview --host 127.0.0.1` çalışırken ikinci terminalden isimler için `node names-test.mjs`, arazi için `node land-test.mjs`, bağlantı testi için `node network-test.mjs`, kamera için `node browser.mjs`, inşa ve kontrollü gün geçişleri için `node build-test.mjs`, gerçek zamanlayıcı için `node timer-test.mjs` çalıştır. Test 4173 portunu ve /usr/bin/chromium yolunu kullanır. Başka bir Chromium için CHROME ortam değişkenine çalıştırılabilir dosyanın yolunu ver. Test üç ekran görüntüsünü proje köküne yazar.
+Ardından `npx vite preview --host 127.0.0.1` çalışırken ikinci terminalden yeni menüler için `node update-test.mjs`, tesviye ve hareket için `node hill-test.mjs`, isimler için `node names-test.mjs`, arazi için `node land-test.mjs`, bağlantı testi için `node network-test.mjs`, kamera için `node browser.mjs`, inşa ve kontrollü gün geçişleri için `node build-test.mjs`, gerçek zamanlayıcı için `node timer-test.mjs` çalıştır. Test 4173 portunu ve /usr/bin/chromium yolunu kullanır. Başka bir Chromium için CHROME ortam değişkenine çalıştırılabilir dosyanın yolunu ver. Test üç ekran görüntüsünü proje köküne yazar.
 
 ## GitHub Pages
 

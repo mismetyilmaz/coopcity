@@ -1,9 +1,14 @@
-import { limit } from "./world";
-import { entry } from "./network";
-import { service, home, building } from "./config";
+import { shopSigns } from "./signs.ts";
+import { commercial, houseStyles } from "./architecture.ts";
+import { pavement } from "./streets.ts";
+import { elevation, type Cuts } from "./world.ts";
+import { shop } from "./config.ts";
+import { limit } from "./world.ts";
+import { entry } from "./network.ts";
+import { service, home, building } from "./config.ts";
 import * as T from "three";
-import { adjacent, key, type Board, type Point } from "./city";
-import { tile } from "./world";
+import { adjacent, key, type Board, type Point } from "./city.ts";
+import { tile } from "./world.ts";
 const crown = new T.DodecahedronGeometry(0.5, 1);
 const cube = new T.BoxGeometry();
 export function layer(scene: T.Scene, ghost = false) {
@@ -13,17 +18,33 @@ export function layer(scene: T.Scene, ghost = false) {
     depthTest: !ghost,
     depthWrite: !ghost,
   });
+  const lettering = ghost ? null : shopSigns(scene);
   const meshes: T.InstancedMesh[] = [];
-  return (board: Board, points?: Point[], bad = false) => {
+  return (board: Board, points?: Point[], bad = false, cuts: Cuts = []) => {
     const pieces: [T.Matrix4, string][] = [];
     const leaves: typeof pieces = [];
     const shade = bad ? "#fa3841" : "#24ee84";
     for (const p of points ?? Object.values(board)) {
       const piece = board[key(p)];
       const turn = piece && building(piece.kind) ? piece.turn : 0;
+      const height = (x: number, z: number) =>
+        Math.max(0, elevation(x, z, cuts));
+      const base = height(p.x, p.z);
+      const pad =
+        piece && building(piece.kind)
+          ? Math.max(
+              ...[-0.44, 0.44].flatMap((a) =>
+                [-0.44, 0.44].map((b) => height(p.x + a, p.z + b)),
+              ),
+            )
+          : base;
       const root = new T.Matrix4()
         .makeRotationY((turn * Math.PI) / 2)
-        .setPosition(p.x, 0, p.z);
+        .setPosition(p.x, piece?.kind === "bridge" ? 0 : pad, p.z);
+      if (piece?.kind === "road") {
+        root.elements[1] = height(p.x + 0.5, p.z) - height(p.x - 0.5, p.z);
+        root.elements[9] = height(p.x, p.z + 0.5) - height(p.x, p.z - 0.5);
+      }
       function box(
         x: number,
         y: number,
@@ -40,67 +61,23 @@ export function layer(scene: T.Scene, ghost = false) {
           .setPosition(x, y, z);
         pieces.push([m.premultiply(root), ghost ? shade : color]);
       }
-      if (ghost)
-        box(0, (tile(p.x, p.z)?.y ?? 0) + 0.04, 0, 0.97, 0.05, 0.97, shade);
+      if (ghost) box(0, 0.04, 0, 0.97, 0.05, 0.97, shade);
       if (!piece || (bad && piece.kind !== "house")) continue;
+      if (building(piece.kind)) box(0, -0.157, 0, 0.92, 0.34, 0.92, "#967a5c");
       if (piece.kind === "road") {
-        const asphalt = "#747577";
-        if (p.x === limit && p.z === 0) {
-          box(1.5, 0, 0, 2, 0.084, 0.74, asphalt);
-          for (const a of [-1, 1])
-            box(1.5, 0.02, a * 0.38, 2, 0.08, 0.04, "#dfd9c9");
-          for (let i = 0; i < 4; i++)
-            box(0.75 + i * 0.5, 0.046, 0, 0.23, 0.008, 0.034, "#fff2ce");
+        pavement(piece, board, box);
+        if (p.x === limit && [0, -1].includes(p.z)) {
+          box(1.5, 0.003, 0, 2, 0.08, 0.64, "#545a61");
+          for (const sign of [-1, 1])
+            box(1.5, 0.052, sign * 0.3, 2, 0.012, 0.023, "#fffadd");
         }
-        if (p.z === entry.z && p.x === entry.x) {
-          for (const a of [-1, 1])
-            box(0.04, 0.36, a * 0.407, 0.048, 0.72, 0.048, "#545555");
-          box(0.04, 0.714, 0, 0.065, 0.265, 0.906, "#f6ecd5");
-          box(0.04, 0.714, 0, 0.084, 0.218, 0.86, "#22695d");
-          for (const a of [-1, 1]) {
-            box(0.04, 0.714, a * 0.19, 0.093, 0.115, 0.024, "#fff9db");
-            box(0.04, 0.77, a * 0.19, 0.094, 0.044, 0.074, "#fff9db");
-          }
-        }
-
-        box(0, 0.021, 0, 0.74, 0.042, 0.74, asphalt);
-        for (const n of adjacent(p)) {
-          const k = board[key(n)]?.kind;
-          const a = n.x - p.x,
-            b = n.z - p.z;
-          if (
-            (n.x > limit && n.z === 0) ||
-            k === "road" ||
-            (k === "bridge" && a)
-          ) {
-            box(
-              a * 0.435,
-              0.021,
-              b * 0.435,
-              a ? 0.13 : 0.74,
-              0.042,
-              b ? 0.13 : 0.74,
-              asphalt,
-            );
-            box(
-              a * 0.32,
-              0.046,
-              b * 0.32,
-              a ? 0.18 : 0.04,
-              0.008,
-              b ? 0.18 : 0.04,
-              "#fff2ce",
-            );
-          } else
-            box(
-              a * 0.39,
-              0.03,
-              b * 0.39,
-              a ? 0.055 : 0.82,
-              0.06,
-              b ? 0.055 : 0.82,
-              "#ebd6ae",
-            );
+        if (p.x === entry.x && p.z === 0) {
+          for (const a of [-0.43, 0.43])
+            box(0, 0.345, a, 0.032, 0.69, 0.04, "#394845");
+          box(0, 0.69, 0, 0.075, 0.24, 0.91, "#faf6dc");
+          box(0, 0.69, 0, 0.087, 0.2, 0.86, "#126755");
+          for (const a of [-0.2, 0.2])
+            box(0, 0.69, a, 0.1, 0.12, 0.035, "#fff9df");
         }
       } else if (piece.kind === "bridge") {
         box(0, 0.005, 0, 1, 0.09, 0.8, "#995236");
@@ -161,81 +138,66 @@ export function layer(scene: T.Scene, ghost = false) {
               ghost ? shade : j % 2 ? "#ffbc44" : "#fff3db",
             ]);
         }
-      } else if (service(piece.kind)) {
-        const k = piece.kind;
-        const color = {
-          fire: "#d14a32",
-          clinic: "#32a691",
-          school: "#3379aa",
-          library: "#9962a6",
-        }[k];
-        box(
-          0,
-          0.39,
-          0,
-          0.86,
-          0.78,
-          0.74,
-          k === "school" ? "#ffd580" : "#ffeed2",
-        );
-        box(0, 0.8, 0, 0.95, 0.12, 0.82, color);
-        box(0, 0.26, 0.38, 0.2, 0.5, 0.04, color);
-        for (const s of [-1, 1]) {
-          box(0.27 * s, 0.34, 0.38, 0.19, 0.25, 0.035, "#5692a7");
-          box(0.437 * s, 0.4, 0, 0.025, 0.32, 0.52, "#5692a7");
-        }
-        for (const side of [-1, 1]) {
-          box(0, 0.09, side * 0.378, 0.9, 0.12, 0.035, "#aa927b");
-          box(0, 0.66, side * 0.375, 0.84, 0.127, 0.021, "#426479");
-          for (let j = -3; j <= 3; j++)
-            box(j * 0.12, 0.66, side * 0.395, 0.017, 0.15, 0.027, "#fff2dd");
-          for (let j = -2; j <= 2; j++)
-            box(side * 0.46, 0.404, j * 0.123, 0.023, 0.356, 0.018, "#fff5d9");
-          box(side * 0.439, 0.645, 0, 0.027, 0.13, 0.52, "#466472");
-          box(0, 0.55, side * 0.415, 0.88, 0.032, 0.11, color);
-        }
-        box(0, 0.06, 0.431, 0.45, 0.092, 0.129, "#e0cdb5");
-        box(0, 0.865, 0, 0.845, 0.028, 0.723, "#8e9289");
-        if (k === "clinic") {
-          box(0, 1, 0, 0.13, 0.44, 0.13, "#dc4345");
-          box(0, 1, 0, 0.44, 0.13, 0.13, "#dc4345");
-        } else if (k === "fire") {
-          box(0.23, 1, 0, 0.23, 0.45, 0.26, color);
-          box(0.23, 1.26, 0, 0.2, 0.1, 0.2, "#ffbf34");
-          box(0, 0.27, 0.41, 0.55, 0.54, 0.05, color);
-          for (let i = 0; i < 4; i++)
-            box(0, 0.1 + i * 0.12, 0.44, 0.5, 0.03, 0.02, "#ffd2a3");
-        } else if (k === "school") {
-          box(0, 1, 0, 0.05, 0.5, 0.05, "#755143");
-          box(0.15, 1.18, 0, 0.3, 0.15, 0.05, "#f8553a");
-        } else
-          for (let j = 0; j < 5; j++)
-            box(
-              j * 0.12 - 0.24,
-              0.98,
-              0,
-              0.1,
-              0.26 + (j % 2) * 0.14,
-              0.3,
-              ["#ffa754", "#4ab99c", color][j % 3],
-            );
+      } else if (service(piece.kind) || shop(piece.kind)) {
+        commercial(piece.kind, box);
+        if (
+          !["pool", "garden", "fire", "guard", "police", "rescue"].includes(
+            piece.kind,
+          )
+        )
+          lettering?.add(piece.kind, root);
       } else if (home(piece.kind)) {
-        const flats = piece.kind === "flats",
-          family = piece.kind === "family";
-        const floors = flats
-          ? piece.level + 3
-          : family
-            ? 2
-            : piece.level === 1
+        const k = piece.kind,
+          [count, w, d, id] = houseStyles[k];
+        const flats = [
+            "flats",
+            "residence",
+            "tower",
+            "studio",
+            "loft",
+          ].includes(k),
+          family = count >= 2;
+        const floors =
+          count +
+          (flats
+            ? piece.level - 1
+            : piece.level === 3 || (count === 1 && piece.level > 1)
               ? 1
-              : 2;
-        const variation = Math.abs(7 * p.x + 3 * p.z) % 4;
-        const wall = flats
-          ? "#efe3cb"
-          : ["#f5e3be", "#f3d0aa", "#b7d7d1", "#f6e9d3"][variation];
-        const roof = ["#ae4d36", "#405d69", "#96604b", "#bd623e"][variation];
-        const w = flats ? 0.84 : family ? 0.77 : 0.66,
-          d = flats ? 0.72 : 0.6;
+              : 0);
+        const wall = [
+          "#ffe9c7",
+          "#a7c3ba",
+          "#efe3cb",
+          "#af7846",
+          "#f5e7cf",
+          "#a09d92",
+          "#c67e5f",
+          "#ddb792",
+          "#faf6e9",
+          "#ead4ae",
+          "#ae6f53",
+          "#b7b9aa",
+          "#e9e1c9",
+          "#8caebb",
+          "#bc895b",
+        ][id];
+        const roof = [
+          "#ad4932",
+          "#40616e",
+          "#89513d",
+          "#5c473d",
+          "#8e6448",
+          "#684e46",
+        ][id % 6];
+        if (["cabin", "chalet", "stone"].includes(k))
+          for (let i = 0; i < 5 * count; i++) {
+            box(0, 0.12 + i * 0.064, d / 2 + 0.004, w, 0.014, 0.016, "#78553c");
+            box(w / 2 + 0.004, 0.12 + i * 0.064, 0, 0.016, 0.014, d, "#78553c");
+          }
+        if (k === "villa" || k === "bungalow")
+          box(0, 0.064, -0.367, 0.631, 0.015, 0.14, "#40b3c5");
+        if (k === "terrace" || k === "duplex")
+          box(0, 0.35, d / 2 + 0.007, 0.046, 0.69, 0.02, "#ffead2");
         const h = floors * 0.335 + 0.07;
         box(0, 0.027, 0, 0.94, 0.05, 0.91, "#c8b99b");
         box(0, 0.075, 0, w + 0.04, 0.11, d + 0.04, "#a08b75");
@@ -336,7 +298,7 @@ export function layer(scene: T.Scene, ghost = false) {
             box(-0.166, h + 0.075, i * 0.15, 0.23, 0.034, 0.123, "#304f66");
         } else {
           // A pitched roof with recessed gables, ridge cap and eaves.
-          const pitch = 0.57;
+          const pitch = k === "chalet" ? 0.85 : k === "bungalow" ? 0.28 : 0.55;
           const half = w / 2 + 0.062;
           const rise = half * Math.tan(pitch);
           for (let i = 0; i < 12; i++)
@@ -398,6 +360,7 @@ export function layer(scene: T.Scene, ghost = false) {
       scene.add(mesh);
       meshes.push(mesh);
     }
+    lettering?.finish();
     batch(cube, pieces);
     batch(crown, leaves);
   };

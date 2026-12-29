@@ -1,3 +1,4 @@
+import { roads, type Road } from "./config.ts";
 import { extend, rename, type Rename, type Axis } from "./names.ts";
 import { entrance, fixed, key, adjacent } from "./network.ts";
 export { key, adjacent } from "./network.ts";
@@ -6,10 +7,18 @@ import { budget, advance } from "./economy.ts";
 import { config, building, lots, zone, type Lot, type Rate } from "./config.ts";
 export type Point = { x: number; z: number };
 export type Kind = "road" | "bridge" | Lot;
-export type Tool = Kind | "remove";
-export type Build = { type: Tool; at: Point; end?: Point; turn: number };
+export type Tool = Kind | "remove" | "grade";
+export type Build = {
+  type: Tool;
+  at: Point;
+  end?: Point;
+  road?: Road;
+  turn: number;
+};
 export type Piece = Point & {
   kind: Kind;
+  road?: Road;
+  dir?: number;
   turn: number;
   level: number;
   progress: number;
@@ -18,6 +27,7 @@ export type Piece = Point & {
 export type Board = Record<string, Piece>;
 type Change = {
   before: Board;
+  cuts?: Point[];
   purchased?: number;
   rate?: Rate;
   cost: number;
@@ -25,6 +35,7 @@ type Change = {
 };
 export type City = {
   board: Board;
+  cuts: Point[];
   cash: number;
   day: number;
   peak: number;
@@ -34,6 +45,7 @@ export type City = {
 };
 export const initial: City = {
   board: entrance(),
+  cuts: [],
   day: 1,
   peak: 0,
   purchased: 0,
@@ -69,17 +81,27 @@ export function plan(city: City, c: Build) {
       | "entry"
       | "bounds"
       | "flat"
+      | "already"
       | "river"
       | "occupied"
       | "access"
       | "empty"
       | "funds"
-      | "bank"
+      | "shore"
       | "same"
       | "locked"
       | "area",
   ) => ({ cells, cost, error, board });
   if (!valid(at) || !valid(end)) return result("bounds");
+  if (type === "grade") {
+    if (Math.max(Math.abs(at.x), Math.abs(at.z)) > territory(city))
+      return result("area");
+    if (tile(at.x, at.z, city.cuts)!.y < 0.01) return result("already");
+    cost = config.grade;
+    return result(city.cash < cost ? "funds" : "");
+  }
+  if (type === "road" && c.road !== undefined && !Object.hasOwn(roads, c.road))
+    return result("bounds");
   if (building(type) && city.peak < lots[type].unlock) return result("locked");
   if (type === "road") cells = line(at, end);
   if (
@@ -94,7 +116,7 @@ export function plan(city: City, c: Build) {
         (x) => !tile(x, at.z) || building(board[key({ x, z: at.z })]?.kind),
       )
     )
-      return result("bank");
+      return result("shore");
   }
   for (const p of cells) {
     const k = key(p),
@@ -102,13 +124,16 @@ export function plan(city: City, c: Build) {
     if (type === "remove") {
       if (fixed(p)) return result("entry");
       if (!old) return result("empty");
-      cost -= config[old.kind] * config.refund;
+      cost -=
+        (old.kind === "road"
+          ? roads[old.road ?? "street"].cost
+          : config[old.kind]) * config.refund;
       delete board[k];
       continue;
     }
     if (Math.max(Math.abs(p.x), Math.abs(p.z)) > territory(city))
       return result("area");
-    if (type !== "bridge" && valid(p)?.y !== 0) return result("flat");
+    if (type !== "bridge" && valid(p)?.water) return result("flat");
     if (type === "road" && old?.kind === "road") continue;
     if (old) return result("occupied");
     if (
@@ -117,9 +142,27 @@ export function plan(city: City, c: Build) {
         .slice(0, 2)
         .some((n) => board[key(n)]?.kind === "bridge")
     )
-      return result("bank");
+      return result("shore");
     board[k] = { ...p, turn: c.turn, kind: type, level: 1, progress: 0 };
-    cost += config[type];
+    if (type === "road") {
+      const r = c.road ?? "street";
+      const i = cells.indexOf(p),
+        a = cells[i - 1] ?? p,
+        b = cells[i + 1] ?? p;
+      const dir =
+        cells.length === 1
+          ? c.turn % 4
+          : b.x > a.x
+            ? 0
+            : b.x < a.x
+              ? 2
+              : b.z > a.z
+                ? 1
+                : 3;
+      board[k].dir = dir;
+      board[k].road = r;
+      cost += roads[r].cost;
+    } else cost += config[type];
   }
   if (!cost) return result("same");
   if (type === "road")
@@ -193,12 +236,20 @@ export function execute(
       ...city,
       board,
       last: undefined,
+      cuts: last.cuts ?? city.cuts,
       purchased: last.purchased ?? city.purchased,
       rate: last.rate ?? city.rate,
       cash: city.cash + last.cost,
     };
   }
   const { board, cost, error } = plan(city, c);
+  if (c.type === "grade" && !error)
+    return {
+      ...city,
+      cash: city.cash - cost,
+      cuts: [...city.cuts, { x: c.at.x, z: c.at.z }],
+      last: { owner, cost, before: city.board, cuts: city.cuts },
+    };
   return error
     ? city
     : {

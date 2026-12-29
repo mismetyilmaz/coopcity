@@ -99,8 +99,13 @@ test("Aynı tür bonus vermez, bakımı ödenir", () => {
 });
 test("Tüm hizmetlerde %75 sınırı ve uzak hizmet", () => {
   const s = { ...block, board: { ...block.board } };
-  Object.keys(config.services).forEach(
-    (kind, i) => (s.board[i - 1 + ",-1"] = { kind, x: i - 1, z: -1 }),
+  ["park", "school", "clinic", "fire", "library"].forEach(
+    (kind, i) =>
+      (s.board[(i === 4 ? 2 : i - 1) + "," + (i === 4 ? 1 : -1)] = {
+        kind,
+        x: i === 4 ? 2 : i - 1,
+        z: i === 4 ? 1 : -1,
+      }),
   );
   const b = report(s);
   assert.equal(b.houses.get(s.board["0,1"]).bonus, 75);
@@ -135,9 +140,9 @@ test("Nüfus eşiği, genişleme ve yol şartı", () => {
   const family = run(grown, cmd("family", 1, 1));
   assert.equal(report(family).people, 16);
   assert.equal(report(family).gross, 65);
-  assert.equal(zone(family.peak), 15);
-  assert.equal(plan(initial, cmd("road", 12, 1)).error, "area");
-  assert.equal(plan(family, cmd("road", 12, 1)).error, "");
+  assert.equal(zone(family.peak), 17);
+  assert.equal(plan(initial, cmd("road", 16, 1)).error, "area");
+  assert.equal(plan(family, cmd("road", 16, 1)).error, "");
   assert.equal(plan(family, cmd("school", 0, -1)).error, "");
 });
 test("Her yapı için eşik, maliyet, bakım ve konut vergisi", () => {
@@ -223,12 +228,12 @@ test("Yana bitişik köprülerden geçiş olmaz", () => {
 });
 import { territory, expansion } from "./city.ts";
 test("Arazi alımı inşa sınırını genişletir, nüfus kilidini değiştirmez", () => {
-  const cmd1 = { type: "expand", size: 15 };
+  const cmd1 = { type: "expand", size: 17 };
   const s = run(initial, cmd1);
   assert.equal(s.cash, 2500);
   assert.equal(s.peak, 0);
-  assert.equal(territory(s), 15);
-  assert.equal(plan(s, cmd("road", 12, 1)).error, "");
+  assert.equal(territory(s), 17);
+  assert.equal(plan(s, cmd("road", 16, 1)).error, "");
   assert.equal(plan(s, cmd("family", 3, 1)).error, "locked");
   assert.equal(run(s, cmd1), s);
   assert.equal(run(initial, { type: "expand", size: 20 }), initial);
@@ -241,12 +246,12 @@ test("Arazi alımı inşa sınırını genişletir, nüfus kilidini değiştirme
   assert.equal(run(max, { type: "expand", size: 20 }), max);
 });
 test("Arazi alımı geri alınır, nüfusla açılan bölge korunur", () => {
-  const s = run(initial, { type: "expand", size: 15 });
+  const s = run(initial, { type: "expand", size: 17 });
   const back = run(s, { type: "undo" });
-  assert.equal(territory(back), 10);
+  assert.equal(territory(back), 14);
   assert.equal(back.cash, 3000);
   const free = { ...s, peak: 16 };
-  assert.equal(territory(run(free, { type: "undo" })), 15);
+  assert.equal(territory(run(free, { type: "undo" })), 17);
   assert.equal(expansion(free).price, 1000);
   assert.equal(territory({ ...initial, peak: 40 }), 20);
 });
@@ -265,7 +270,7 @@ test("Ev adı gelişim ve geri alma boyunca korunur", () => {
 });
 test("Her konut ve kamu binasına bağımsız ad verilebilir", () => {
   for (const kind of Object.keys({ ...config.services, ...config.homes })) {
-    const s = run({ ...street, peak: 40 }, cmd(kind, 0, 1));
+    const s = run({ ...street, peak: 100 }, cmd(kind, 0, 1));
     const n = named(s, 0, 1, "İnönü 19 Mayıs");
     assert.equal(n.board["0,1"].names.place, "İnönü 19 Mayıs");
     assert.equal(n.cash, s.cash);
@@ -302,4 +307,63 @@ test("Geçersiz isim veya yön işlem oluşturmaz", () => {
     assert.equal(named(block, 0, 1, name), block);
   assert.equal(named(block, 0, 1, "xx", "x"), block);
   assert.equal(named(block, 7, 4, "xx"), block);
+});
+import { roads } from "./config.ts";
+import { elevation } from "./world.ts";
+import { exits } from "./streets.ts";
+test("Yokuşa yol ve bina yapılır, tesviye geri alınır", () => {
+  const hill = run(initial, cmd("road", 6, 4, { x: 11, z: 4 }));
+  assert.equal(hill.cash, 2940);
+  assert.equal(run(hill, cmd("house", 9, 5)).board["9,5"].kind, "house");
+  const flat = run(hill, cmd("grade", 9, 4));
+  assert.equal(flat.cash, 2920);
+  assert.equal(elevation(9, 4, flat.cuts), 0);
+  assert.equal(run(flat, cmd("grade", 9, 4)), flat);
+  assert.equal(elevation(9, 4, run(flat, { type: "undo" }).cuts), 1.5);
+  assert.equal(run(initial, cmd("grade", -3, 0)), initial);
+});
+test("Beş yol türü ayrı fiyatlanır, yıkımda yarısı iade edilir", () => {
+  for (const [road, r] of Object.entries(roads)) {
+    const s = run(initial, { ...cmd("road", 0, 0, { x: 2, z: 0 }), road });
+    assert.equal(s.cash, 3000 - r.cost * 3);
+    assert.equal(s.board["1,0"].road, road);
+    assert.equal(run(s, cmd("remove", 1, 0)).cash, s.cash + r.cost / 2);
+  }
+});
+test("Giriş ve çıkış ters yönlü, tek yön sürüklemeyi izler", () => {
+  const b = initial.board;
+  assert.deepEqual(exits(b, b["8,0"]), [b["7,0"]]);
+  assert.deepEqual(exits(b, b["8,-1"]), [b["9,-1"]]);
+  const s = run(initial, {
+    ...cmd("road", 2, 0, { x: -1, z: 0 }),
+    road: "lane",
+  });
+  assert.deepEqual(exits(s.board, s.board["1,0"]), [s.board["0,0"]]);
+});
+test("Tüm işletmeler yol ister, vergi verir, nüfus sayılmaz", () => {
+  for (const [kind, d] of Object.entries(config.shops)) {
+    const city = { ...street, peak: 100 };
+    const s = run(city, cmd(kind, 0, 1));
+    assert.equal(report(s).gross, d.tax);
+    assert.equal(report(s).people, 0);
+    assert.equal(s.cash, 3000 - 40 - config[kind]);
+    assert.equal(report(run(s, cmd("remove", 2, 0))).gross, 0);
+    assert.equal(plan(city, cmd(kind, 5, 3)).error, "access");
+  }
+});
+import { groups, houseStyles } from "./architecture.ts";
+test("Katalogdaki bütün yapılar tek kategoride ve erişilebilir", () => {
+  const { education, health, safety, culture, retail, food, other } = groups;
+  assert.deepEqual(
+    [...education, ...health, ...safety, ...culture].sort(),
+    Object.keys(config.services).sort(),
+  );
+  assert.deepEqual(
+    [...retail, ...food, ...other].sort(),
+    Object.keys(config.shops).sort(),
+  );
+  assert.deepEqual(
+    Object.keys(houseStyles).sort(),
+    Object.keys(config.homes).sort(),
+  );
 });

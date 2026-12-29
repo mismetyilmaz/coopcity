@@ -1,3 +1,8 @@
+import { streetLife } from "./life";
+import { surface, elevation } from "./world";
+import { roads, home, shop, type Road } from "./config";
+import { groups } from "./architecture";
+import { tabs } from "./tr";
 import { editor } from "./name-editor";
 import { targets, type Axis } from "./names";
 import { naming } from "./tr";
@@ -60,6 +65,9 @@ Object.assign(sun.shadow.camera, {
 sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.normalBias = 0.025;
 scene.add(new T.HemisphereLight(0xfffaff, 0xf4ded9, 1.65), sun);
+const life = streetLife(scene);
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+let lastLife = 0;
 const { grid, clearLots } = landscape(scene);
 const marker = new T.Mesh(
   new T.BoxGeometry(1, 0.045, 1),
@@ -109,16 +117,86 @@ document
 const list = (Object.keys(lots) as Lot[]).sort(
   (a, b) => lots[a].unlock - lots[b].unlock,
 );
-const symbols = {
-  house: "🏡",
-  family: "🏘️",
-  flats: "🏢",
-  park: "🌳",
-  school: "🏫",
-  clinic: "🏥",
-  fire: "🚒",
-  library: "📚",
-};
+let group: "homes" | "public" | "shops" = "homes";
+let sub: keyof typeof groups = "education";
+let road: Road = "street";
+const publicGroups = ["education", "health", "safety", "culture"] as const;
+const shopGroups = ["retail", "food", "other"] as const;
+function catalogue() {
+  const sections =
+    group === "homes" ? [] : group === "public" ? publicGroups : shopGroups;
+  const items = list.filter((k) =>
+    group === "homes" ? home(k) : groups[sub].includes(k),
+  );
+  const emojis = ["🏡", "🏠", "🏘️", "🏢", "🏛️"];
+  panel.dataset.view = "catalog";
+  const top = ["homes", "public", "shops"] as const;
+  panel.innerHTML = `<div class="heading">${eco.catalog}<button id="hideMenu" aria-label="${tr.close}">×</button></div>
+ <div class="tabs">${top.map((k) => `<button id="cat-${k}" aria-pressed="${k === group}">${tabs[k]}</button>`).join("")}</div>
+ <div class="tabs subs">${sections.map((k) => `<button id="sub-${k}" aria-pressed="${k === sub}">${tabs[k]}</button>`).join("")}</div>
+ <div class="lots">${items
+   .map((k, i) => {
+     const data = lots[k],
+       locked = data.unlock > city.peak;
+     const detail =
+       "fee" in data
+         ? "−" +
+           data.fee +
+           " 🪙 · +%" +
+           data.bonus +
+           " · " +
+           data.radius +
+           " " +
+           eco.radius
+         : "+" +
+           data.tax +
+           " 🪙" +
+           ("people" in data ? " · " + data.people + " 👥" : "");
+     return `<button id="lot-${k}" ${locked ? "disabled" : ""}><div>${home(k) ? emojis[i % 5] : shop(k) ? "🏪" : "🏛️"} ${ui[k]}</div><em>${config[k]} 🪙 ${locked ? " · 🔒 " + data.unlock + " 👥" : ""}</em><em>${detail}</em></button>`;
+   })
+   .join("")}</div>`;
+  el("hideMenu").onclick = () => panel.close();
+  for (const k of top)
+    el("cat-" + k).onclick = () => {
+      group = k;
+      sub = k === "public" ? "education" : "retail";
+      catalogue();
+    };
+  for (const k of sections)
+    el("sub-" + k).onclick = () => {
+      sub = k;
+      catalogue();
+    };
+  for (const k of items)
+    el("lot-" + k).onclick = () => {
+      panel.close();
+      choose(k);
+    };
+}
+function roadMenu() {
+  panel.dataset.view = "roads";
+  const keys = Object.keys(roads) as Road[];
+  panel.innerHTML = `<div class="heading">${tabs.roads}<button id="hideMenu" aria-label="${tr.close}">×</button></div><div class="goal">${tabs.drag}</div><div class="roadChoices">${keys
+    .map((k) => {
+      const r = roads[k];
+      return `<button id="way-${k}"><b>${Array.from({ length: r.lanes }, (_, i) => (!r.one && i < r.lanes / 2 ? "←" : "→")).join("")}</b>${tabs[k]}<em>${r.cost} 🪙</em></button>`;
+    })
+    .join(
+      "",
+    )}<button id="grade">⛰ ${tabs.grade}<em>${config.grade} 🪙</em></button></div><p>${tabs.terrain}</p>`;
+  el("hideMenu").onclick = () => panel.close();
+  for (const k of keys)
+    el("way-" + k).onclick = () => {
+      road = k;
+      turn = 0;
+      panel.close();
+      choose("road");
+    };
+  el("grade").onclick = () => {
+    panel.close();
+    choose("grade");
+  };
+}
 const panel = document.createElement("dialog");
 panel.id = "panel";
 document.body.append(panel);
@@ -126,7 +204,7 @@ const stats = document.createElement("button");
 stats.id = "stats";
 document.body.append(stats);
 let report = budget(city.board, city.rate);
-let mode: "catalog" | "budget" = "budget";
+let mode: "catalog" | "budget" | "roads" = "budget";
 const signed = (n: number) => (n >= 0 ? "+" : "") + n;
 const pins = document.createElement("div");
 pins.id = "pins";
@@ -184,6 +262,10 @@ function hud() {
   if (panel.open) renderPanel();
 }
 function renderPanel() {
+  if (mode === "roads") return roadMenu();
+  if (mode === "catalog") return catalogue();
+  panel.dataset.view = "budget";
+
   const b = report;
   const next = list.find((k) => lots[k].unlock > city.peak);
   const target = next
@@ -194,47 +276,20 @@ function renderPanel() {
   panel.innerHTML =
     `<div class="heading">${eco[mode]}<button aria-label="${tr.close}">×</button></div>
  <div class="goal">${target}</div>` +
-    (mode === "catalog"
-      ? '<div class="lots">' +
-        list
-          .map((k) => {
-            const locked = lots[k].unlock > city.peak;
-            const d = service(k) ? config.services[k] : null;
-            const detail = d
-              ? "−" +
-                d.fee +
-                " · +%" +
-                d.bonus +
-                " · " +
-                d.radius +
-                " " +
-                eco.radius
-              : "+" + config.homes[k as keyof typeof config.homes].tax + " 🪙";
-            return `<button id="lot-${k}" ${locked ? "disabled" : ""}><div>${symbols[k]} ${ui[k]}</div><em>${config[k]} 🪙 ${locked ? " · 🔒 " + lots[k].unlock + " 👥" : ""}</em><em>${detail}</em></button>`;
-          })
-          .join("") +
-        "</div>"
-      : `<div class="rows">${[
-          [eco.tax, b.gross],
-          [eco.fees, b.fees],
-          [eco.net, signed(b.net)],
-          [eco.population, b.people],
-          [eco.happy, "%" + b.happiness],
-          [eco.zone, width + " × " + width],
-        ]
-          .map(([k, v]) => "<div>" + k + "<b>" + v + "</b></div>")
-          .join("")}</div>
- ${eco.rate}<div class="rates">${rates.map((k) => '<button id="rate-' + k + '" aria-pressed="' + (k === city.rate) + '">' + eco[k] + "<em>×" + config.rates[k].factor + " · " + signed(config.rates[k].mood) + " 🙂</em></button>").join("")}</div><p>${eco.growth}</p>`);
+    `<div class="rows">${[
+      [eco.tax, b.gross],
+      [eco.fees, b.fees],
+      [eco.net, signed(b.net)],
+      [eco.population, b.people],
+      [eco.happy, "%" + b.happiness],
+      [eco.zone, width + " × " + width],
+    ]
+      .map(([k, v]) => "<div>" + k + "<b>" + v + "</b></div>")
+      .join("")}</div>
+ ${eco.rate}<div class="rates">${rates.map((k) => '<button id="rate-' + k + '" aria-pressed="' + (k === city.rate) + '">' + eco[k] + "<em>×" + config.rates[k].factor + " · " + signed(config.rates[k].mood) + " 🙂</em></button>").join("")}</div><p>${eco.growth}</p>`;
   panel.querySelector("button")!.onclick = () => panel.close();
-  if (mode === "catalog")
-    for (const k of list)
-      el("lot-" + k).onclick = () => {
-        panel.close();
-        choose(k);
-      };
-  else
-    for (const rate of rates)
-      el("rate-" + rate).onclick = () => commit({ type: "rate", rate });
+  for (const rate of rates)
+    el("rate-" + rate).onclick = () => commit({ type: "rate", rate });
 }
 function openPanel(which: typeof mode) {
   mode = which;
@@ -268,7 +323,7 @@ function coverage(p: Point | null, k: string) {
   if (p && service(k)) {
     for (const m of [ring, disk]) {
       m.visible = true;
-      m.position.set(p.x, 0.11, p.z);
+      m.position.set(p.x, surface(p.x, p.z, city.cuts) + 0.11, p.z);
       m.scale.setScalar(config.services[k].radius);
     }
   }
@@ -281,13 +336,15 @@ function inspect(p: Point) {
       : "";
   const h = report.houses.get(item);
   const k = item.kind;
-  if (fixed(p)) return ui.gate;
+  if (k === "road")
+    return (fixed(p) ? ui.gate + " · " : "") + tabs[item.road ?? "street"];
   if (!report.active.has(key(p)))
     return (
       (building(k) ? (service(k) ? ui.closed : ui.emptyHome) : ui[k]) +
       " · " +
       ui.isolated
     );
+  if (shop(k)) return ui[k] + " · +" + config.shops[k].tax + " 🪙";
   if (h)
     return (
       ui[k] +
@@ -313,8 +370,10 @@ function inspect(p: Point) {
     );
   return ui[k] + " · " + ui.linked;
 }
-clearLots(new Set(Object.keys(city.board)));
-cityLayer(city.board);
+clearLots(new Set(Object.keys(city.board)), city.cuts);
+cityLayer(city.board, undefined, false, city.cuts);
+life.reset(city.board, city.cuts);
+life.update(performance.now());
 hud();
 
 function refresh() {
@@ -328,16 +387,18 @@ function refresh() {
       ),
     );
   el("undo").disabled = !city.last || city.cash + city.last.cost < 0;
-  el("turn").hidden = !building(tool);
+  el("turn").hidden = !building(tool) && !(tool === "road" && roads[road].one);
   el("cancel").hidden = tool === "move";
   el("ok").hidden = !draft || !touch;
   if (!draft) {
     preview({});
     tip =
-      tool === "move"
-        ? ""
-        : (building(tool) ? ui[tool] : ui.tips[tool]) +
-          (tool === "remove" ? "" : " · " + config[tool] + " 🪙");
+      tool === "road"
+        ? tabs[road] + " · " + roads[road].cost + " 🪙"
+        : tool === "move"
+          ? ""
+          : (building(tool) ? ui[tool] : ui.tips[tool]) +
+            (tool === "remove" ? "" : " · " + config[tool] + " 🪙");
     return;
   }
   const r = plan(city, draft);
@@ -348,6 +409,7 @@ function refresh() {
   if (
     !r.error &&
     draft.type !== "remove" &&
+    draft.type !== "grade" &&
     !connected(r.board).has(key(draft.at))
   )
     tip += " · " + ui.isolated;
@@ -355,10 +417,13 @@ function refresh() {
     draft.type === "remove" ? city.board : r.board,
     r.cells,
     !!r.error || draft.type === "remove",
+    city.cuts,
   );
 }
 function choose(k: Tool | "move") {
   tool = k;
+  el("turn").textContent =
+    tool === "road" ? ["→", "↓", "←", "↑"][turn] : "↻ " + ui.turn;
   anchor = draft = null;
   send({ type: "clear" });
   refresh();
@@ -377,15 +442,17 @@ function commit(cmd: Parameters<typeof execute>[1]) {
     return;
   }
   const changed =
-    cmd.type !== "day" ||
+    !["day", "rename", "rate", "expand"].includes(cmd.type) ||
     Object.keys(next.board).some(
       (k) => next.board[k].level !== city.board[k].level,
     );
   city = next;
   hud();
   if (changed) {
-    clearLots(new Set(Object.keys(city.board)));
-    cityLayer(city.board);
+    clearLots(new Set(Object.keys(city.board)), city.cuts);
+    cityLayer(city.board, undefined, false, city.cuts);
+    life.reset(city.board, city.cuts);
+    life.update(performance.now());
     renderer.shadowMap.needsUpdate = true;
   }
   if (cmd.type !== "day") draft = null;
@@ -396,15 +463,18 @@ function spin() {
   turn = (turn + 1) % 4;
   if (draft) draft = { ...draft, turn };
   refresh();
-  el("turn").textContent = "↻ " + turn * 90 + "°";
+  el("turn").textContent =
+    tool === "road" ? ["→", "↓", "←", "↑"][turn] : "↻ " + turn * 90 + "°";
 }
 for (const k of Object.keys(buttons) as Button[])
   el(k).onclick = () =>
     k === "undo"
       ? commit({ type: "undo" })
-      : k === "catalog"
-        ? openPanel("catalog")
-        : choose(k);
+      : k === "road"
+        ? openPanel("roads")
+        : k === "catalog"
+          ? openPanel("catalog")
+          : choose(k);
 el("turn").onclick = spin;
 el("cancel").onclick = () => choose("move");
 el("ok").onclick = () => {
@@ -416,7 +486,9 @@ function propose(e: PointerEvent) {
   const p = pick(e);
   touch = e.pointerType !== "mouse";
   draft =
-    p && tool !== "move" ? { type: tool, at: anchor ?? p, end: p, turn } : null;
+    p && tool !== "move"
+      ? { type: tool, at: anchor ?? p, end: p, road, turn }
+      : null;
   refresh();
 }
 
@@ -454,21 +526,31 @@ function draw() {
     .querySelector("#grid")!
     .setAttribute("aria-pressed", String(state.grid));
   marker.visible = !!t;
-  if (t) marker.position.set(t.x, t.y + 0.025, t.z);
+  if (t) marker.position.set(t.x, surface(t.x, t.z, city.cuts) + 0.08, t.z);
   coverage(draft?.at ?? t, draft?.type ?? (t ? city.board[key(t)]?.kind : ""));
   const msg =
     tip ||
     (t && inspect(t)) ||
     (t
-      ? [t.water ? tr.water : t.y ? tr.hill : tr.land, t.x + 21, t.z + 21].join(
-          " · ",
-        )
+      ? [
+          t.water
+            ? tr.water
+            : surface(t.x, t.z, city.cuts) > 0.01
+              ? tr.hill
+              : tr.land,
+          t.x + 21,
+          t.z + 21,
+        ].join(" · ")
       : tr.hint);
   namesUI.display(msg, t && tool === "move" ? city.board[key(t)] : undefined);
   renderer.render(scene, camera);
   const placed: { x: number; y: number; w: number }[] = [];
   for (const { node, point, height } of labels) {
-    const v = new T.Vector3(point.x, height, point.z).project(camera);
+    const v = new T.Vector3(
+      point.x,
+      height + surface(point.x, point.z, city.cuts),
+      point.z,
+    ).project(camera);
     const px = ((1 + v.x) * innerWidth) / 2,
       py = ((1 - v.y) * innerHeight) / 2;
     const half = node.classList.contains("placeTag")
@@ -517,7 +599,7 @@ window.onkeydown = (e) => {
   if (dialog.open || panel.open || namesUI.modal.open) return;
   keys.add(e.code);
   if (e.code === "Escape") choose("move");
-  if (e.code === "KeyR" && building(tool)) spin();
+  if (e.code === "KeyR" && (building(tool) || tool === "road")) spin();
 };
 window.onkeyup = (e) => keys.delete(e.code);
 let last = performance.now();
@@ -534,7 +616,19 @@ function frame(now: number) {
     !namesUI.modal.open
   )
     send({ type: "pan", dx: dx * step, dz: dz * step });
+  const animate =
+    !reduced.matches &&
+    !parcel.shown &&
+    !panel.open &&
+    !dialog.open &&
+    !namesUI.modal.open &&
+    now - lastLife > 32;
+  if (animate) {
+    life.update(now);
+    lastLife = now;
+  }
   if (dirty) draw();
+  else if (animate) renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -624,17 +718,13 @@ function pick(e: PointerEvent) {
     ),
     camera,
   );
-  for (let i = 7; i >= -1; i--) {
-    const v = ray.ray.intersectPlane(
-      new T.Plane(new T.Vector3(0, 1, 0), i < 0 ? 0.17 : -i / 4),
-      new T.Vector3(),
-    );
-    if (!v) continue;
-    const x = Math.round(v.x),
-      z = Math.round(v.z);
-    if (tile(x, z)?.y === (i < 0 ? -0.17 : i / 4)) {
-      return { x, z };
-    }
+  let y = 0;
+  const v = new T.Vector3();
+  for (let i = 0; i < 9; i++) {
+    ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -y), v);
+    y = surface(v.x, v.z, city.cuts);
   }
-  return null;
+  const x = Math.round(v.x),
+    z = Math.round(v.z);
+  return tile(x, z) ? { x, z } : null;
 }

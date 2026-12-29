@@ -1,30 +1,45 @@
 export const limit = 20;
-export function tile(x: number, z: number) {
+export const riverX = (z: number) => 3 * Math.sin(z * 0.32 + 0.5) - 4;
+export type Cuts = Array<{ x: number; z: number }>;
+const hills = [
+  [-10, -5],
+  [5, -8],
+  [9, 4],
+  [-4, 10],
+  [-14, 12],
+  [15, -12],
+  [12, 15],
+  [-13, -15],
+];
+export function elevation(x: number, z: number, cuts: Cuts = []) {
+  const shore = Math.abs(x - riverX(z));
+  if (shore < 1.62) return Math.max(-0.48, (shore - 1.62) * 0.62);
+  let y = 0;
+  for (const [a, b] of hills) {
+    const d = ((x - a) ** 2 + (z - b) ** 2) / 32;
+    if (d < 1) y += 1.5 * (1 - d) ** 2;
+  }
+  y *= Math.min(1, (shore - 1.62) / 1.6);
+  for (const p of cuts) {
+    const t = Math.max(
+      0,
+      Math.min(1, (Math.hypot(x - p.x, z - p.z) - 1.5) / 3),
+    );
+    y *= t * t * (3 - 2 * t);
+  }
+  return y;
+}
+export const surface = (x: number, z: number, cuts: Cuts = []) =>
+  Math.max(-0.12, elevation(x, z, cuts));
+export function tile(x: number, z: number, cuts: Cuts = []) {
   if (
     !Number.isInteger(x) ||
     !Number.isInteger(z) ||
     Math.max(Math.abs(x), Math.abs(z)) > limit
   )
     return null;
-  const river = Math.round(3 * Math.sin(z * 0.32 + 0.5) - 4);
-  const water = Math.abs(x - river) <= 1;
-  const h = Math.max(
-    0,
-    ...[
-      [-10, -5],
-      [5, -8],
-      [9, 4],
-      [-4, 10],
-      [-14, 12],
-      [15, -12],
-    ].map(([a, b]) => 1.6 - 0.34 * Math.hypot(x - a, z - b)),
-  );
-  return {
-    x,
-    z,
-    water,
-    y: water ? -0.17 : Math.abs(x - river) <= 2 ? 0 : Math.floor(h * 4) / 4,
-  };
+  const water = Math.abs(x - Math.round(riverX(z))) <= 1;
+  return { x, z, water, y: water ? -0.12 : Math.max(0, elevation(x, z, cuts)) };
 }
 export const start = {
   x: 0,

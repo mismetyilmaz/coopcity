@@ -48,6 +48,7 @@ try {
       touch ? p.touchscreen.tap(...pos(x, z)) : p.mouse.click(...pos(x, z));
     const put = async (k, x, z) => {
       await click(k);
+      if (k === "road") await click("way-street");
       await place(x, z);
       if (touch) await click("ok");
     };
