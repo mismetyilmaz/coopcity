@@ -1,0 +1,188 @@
+import { config, building } from "./config.ts";
+import { execute, initial, key, type City, type Point } from "./city.ts";
+import { budget, advance } from "./economy.ts";
+import { normalizeName } from "./names.ts";
+export type Player = { name: string; cash: number; seq: number };
+export type Room = {
+  title: string;
+  host: string;
+  players: Record<string, Player>;
+  city: City;
+  clock: number;
+  rev: number;
+  log: { uid: string; text: string; amount?: number; to?: string }[];
+};
+export type Command = Parameters<typeof execute>[1];
+export type Action =
+  | { type: "join"; name: string }
+  | { type: "tick" }
+  | { type: "chat"; text: string }
+  | { type: "pay"; to: string; amount: number }
+  | { type: "play"; cmd: Command };
+function check(ok: unknown, message = "invalid"): asserts ok {
+  if (!ok) throw Error(message);
+}
+function name(s: string) {
+  const n = normalizeName(s);
+  check(n && n.length <= 24, "name");
+  return n;
+}
+export function createRoom(
+  title: string,
+  uid: string,
+  player: string,
+  now: number,
+): Room {
+  return {
+    title: name(title),
+    host: uid,
+    players: { [uid]: { name: name(player), cash: config.cash, seq: 0 } },
+    city: structuredClone(initial),
+    rev: 0,
+    clock: now,
+    log: [],
+  };
+}
+export function view(r: Room, uid: string): City {
+  return {
+    ...r.city,
+    cash: r.players[uid].cash,
+    last: r.city.last?.owner === uid ? r.city.last : undefined,
+  };
+}
+export function funded(c: City) {
+  const active = budget(c.board, c.rate).active;
+  return Object.values(c.board).some(
+    (p) => p.kind === "fund" && active.has(key(p)),
+  );
+}
+function point(p: Point) {
+  check(
+    p &&
+      Number.isInteger(p.x) &&
+      Number.isInteger(p.z) &&
+      Math.max(Math.abs(p.x), Math.abs(p.z)) <= 20,
+  );
+  return { x: p.x, z: p.z };
+}
+function play(r: Room, uid: string, cmd: Command) {
+  const c = view(r, uid);
+  check(cmd && typeof cmd.type === "string" && cmd.type !== "day");
+  let action: Command;
+  switch (cmd.type) {
+    case "undo":
+      check(c.last, "owner");
+      action = { type: "undo" };
+      break;
+    case "rate":
+      check(uid === r.host, "host");
+      check(Object.hasOwn(config.rates, cmd.rate));
+      action = { type: "rate", rate: cmd.rate };
+      break;
+    case "expand":
+      action = { type: "expand", size: cmd.size };
+      break;
+    case "rename":
+    case "remove": {
+      const at = point(cmd.at),
+        p = c.board[key(at)];
+      check(p?.owner === uid, "owner");
+      action =
+        cmd.type === "rename"
+          ? { type: "rename", at, name: cmd.name, axis: cmd.axis }
+          : { type: "remove", at, turn: 0 };
+      break;
+    }
+    default: {
+      check(
+        building(cmd.type) || ["road", "bridge", "grade"].includes(cmd.type),
+      );
+      check(Number.isInteger(cmd.turn) && cmd.turn >= 0 && cmd.turn < 4);
+      check(cmd.road === undefined || typeof cmd.road === "string");
+      action = {
+        type: cmd.type,
+        at: point(cmd.at),
+        end: cmd.end ? point(cmd.end) : undefined,
+        turn: cmd.turn,
+        road: cmd.road,
+        zFirst: !!cmd.zFirst,
+        round: cmd.round !== false,
+      };
+    }
+  }
+  const next = execute(c, action, uid);
+  check(next !== c, "rejected");
+  if (action.type !== "undo") {
+    for (const [id, p] of Object.entries(next.board)) {
+      if (!c.board[id]) next.board[id] = { ...p, owner: uid };
+    }
+    for (const [id, p] of Object.entries(c.board)) {
+      if (!next.board[id]) check(p.owner === uid, "owner");
+      if (p.owner !== uid && next.board[id] !== p) next.board[id] = p;
+    }
+  }
+  r.players[uid].cash = next.cash;
+  r.city = { ...next, cash: 0 };
+  r.rev++;
+}
+// Called only inside a server transaction. The client never supplies uid or time.
+export function apply(
+  r: Room,
+  uid: string,
+  a: Action,
+  now: number,
+  seq?: number,
+) {
+  check(a && typeof a.type === "string");
+  if (a.type === "join") {
+    if (!Object.hasOwn(r.players, uid)) {
+      check(Object.keys(r.players).length < config.playerLimit, "full");
+      const n = name(a.name);
+      check(
+        !Object.values(r.players).some(
+          (p) => p.name.toLocaleLowerCase("tr") === n.toLocaleLowerCase("tr"),
+        ),
+        "taken",
+      );
+      r.players[uid] = { name: n, cash: config.cash, seq: 0 };
+    }
+  } else check(Object.hasOwn(r.players, uid), "member");
+  const me = r.players[uid];
+  let changed = a.type === "join";
+  const step = config.daySeconds * 1000;
+  if (now - r.clock >= step) {
+    for (const [id, p] of Object.entries(r.players))
+      p.cash = Math.max(0, p.cash + budget(r.city.board, r.city.rate, id).net);
+    r.city = { ...advance(r.city), cash: 0 };
+    r.rev++;
+    r.clock = now - r.clock >= 2 * step ? now : r.clock + step;
+    changed = true;
+  }
+  if (a.type === "tick" || a.type === "join") return changed;
+  check(seq === me.seq + 1, "stale");
+  if (a.type === "chat") {
+    check(
+      typeof a.text === "string" && a.text.trim() && a.text.length <= 240,
+      "invalid",
+    );
+    r.log.push({ uid, text: a.text.trim() });
+  } else if (a.type === "pay") {
+    check(funded(r.city), "fund");
+    check(
+      typeof a.to === "string" &&
+        a.to !== uid &&
+        Object.hasOwn(r.players, a.to) &&
+        Number.isSafeInteger(a.amount) &&
+        a.amount > 0 &&
+        a.amount <= me.cash,
+      "amount",
+    );
+    me.cash -= a.amount;
+    r.players[a.to].cash += a.amount;
+    r.log.push({ uid, text: "", to: a.to, amount: a.amount });
+  } else if (a.type === "play") play(r, uid, a.cmd);
+  else throw Error("invalid");
+  me.seq++;
+  r.log = r.log.slice(-50);
+  return true;
+}

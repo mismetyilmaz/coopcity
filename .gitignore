@@ -1,3 +1,7 @@
 node_modules
 dist
 *.png
+
+functions/index.cjs
+.firebase
+*-debug.log

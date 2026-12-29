@@ -1,0 +1,62 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { apply, createRoom, view } from "./room.ts";
+const room = () => {
+  const r = createRoom("Ada", "a", "Alp", 0);
+  apply(r, "b", { type: "join", name: "Buse" }, 0);
+  return r;
+};
+const send = (r, id, a) => apply(r, id, a, 1, r.players[id].seq + 1);
+const play = (r, id, type, x = 14, z = 1) =>
+  send(r, id, { type: "play", cmd: { type, at: { x, z }, turn: 0 } });
+test("10 ayrı kimlik, aynı kullanıcı tekrar girebilir", () => {
+  const r = room();
+  for (let i = 2; i < 10; i++)
+    apply(r, "p" + i, { type: "join", name: "P" + i }, 0);
+  assert.throws(() => apply(r, "x", { type: "join", name: "X" }, 0), /full/);
+  apply(r, "a", { type: "join", name: "different" }, 0);
+  assert.equal(r.players.a.name, "Alp");
+});
+test("Vergi ve bakım kişisel, hizmet etkisi ortak, gün yalnızca bir kez işler", () => {
+  const r = room();
+  play(r, "a", "house");
+  play(r, "b", "park", 13, 0);
+  apply(r, "a", { type: "tick" }, 30000);
+  apply(r, "b", { type: "tick" }, 30000);
+  assert.equal(r.city.day, 2);
+  assert.equal(view(r, "a").cash, 2917);
+  assert.equal(view(r, "b").cash, 2745);
+  assert.throws(() => play(r, "a", "day"), /invalid/);
+  assert.throws(() => play(r, "b", "house"), /rejected/);
+});
+test("Sahiplik, yıkım iadesi, yetkisiz geri alma", () => {
+  const r = room();
+  play(r, "a", "house");
+  assert.throws(() => play(r, "b", "remove"), /owner/);
+  assert.throws(() => play(r, "b", "undo"), /owner/);
+  play(r, "a", "remove");
+  assert.equal(r.players.a.cash, 2950);
+  play(r, "a", "undo");
+  assert.equal(r.city.board["14,1"].owner, "a");
+});
+test("Ortak Fon, tutar ve işlem tekrarı kontrol edilir", () => {
+  const r = room(),
+    pay = { type: "pay", to: "a", amount: 80 };
+  assert.throws(() => send(r, "b", pay), /fund/);
+  play(r, "a", "fund");
+  for (const amount of [-5, 0, 1.5, 3001])
+    assert.throws(() => send(r, "b", { ...pay, amount }), /amount/);
+  send(r, "b", pay);
+  assert.throws(() => apply(r, "b", pay, 2, 1), /stale/);
+  assert.equal(r.players.a.cash, 2780);
+  assert.equal(r.players.b.cash, 2920);
+  play(r, "a", "remove");
+  assert.throws(() => send(r, "b", pay), /fund/);
+});
+test("Üye dışı komut ve sahte koordinat reddedilir, sohbet 50 mesaj", () => {
+  const r = room();
+  assert.throws(() => apply(r, "c", { type: "tick" }, 1), /member/);
+  assert.throws(() => play(r, "a", "road", Infinity), /invalid/);
+  for (let i = 0; i < 55; i++) send(r, "a", { type: "chat", text: String(i) });
+  assert.equal(r.log.length, 50);
+});

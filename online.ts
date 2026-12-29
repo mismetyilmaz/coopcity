@@ -1,0 +1,354 @@
+import { onlineText as t, ui } from "./tr";
+import { config } from "./config";
+import { view, funded, type Room, type Command, type Action } from "./room";
+import type { City, Point } from "./city";
+import type { connect } from "./firebase-client";
+
+export function online(
+  update: (city: City, geometry: boolean) => void,
+  choose: (s: "fund" | "move") => void,
+  redraw: () => void,
+) {
+  const panel = document.createElement("dialog"),
+    button = document.createElement("button"),
+    toast = document.createElement("div");
+  button.id = "online";
+  button.textContent = "● " + t.button;
+  panel.id = "coop";
+  toast.id = "notice";
+  toast.hidden = true;
+  document.querySelector("header div")!.append(button);
+  document.body.append(panel, toast);
+  let client: Awaited<ReturnType<typeof connect>> | undefined,
+    room: Room | undefined,
+    uid = "",
+    busy = false,
+    pointing = false,
+    timeout = 0,
+    last = 0;
+  const marks = new Map<
+    string,
+    { point: Point; text: string; color: string; time: number }
+  >();
+  const colors = [
+    "#1d735c",
+    "#ae5237",
+    "#3f61a5",
+    "#934882",
+    "#725732",
+    "#077288",
+    "#bc355b",
+    "#616f29",
+    "#6455ab",
+    "#405c69",
+  ];
+  const color = (id: string) => colors[Object.keys(room!.players).indexOf(id)];
+  const get = (id: string) =>
+    panel.querySelector("#" + id) as HTMLButtonElement;
+  const input = (id: string) =>
+    panel.querySelector("#" + id) as HTMLInputElement;
+  function note(text: string) {
+    const node = panel.open ? get("feedback") : toast;
+    node.hidden = false;
+    node.textContent = text;
+    clearTimeout(timeout);
+    timeout = window.setTimeout(() => (node.hidden = true), 5000);
+  }
+  function error(e: unknown) {
+    const msg = e instanceof Error ? e.message : "network";
+    note(
+      Object.hasOwn(t.errors, msg)
+        ? t.errors[msg as keyof typeof t.errors]
+        : t.errors.network,
+    );
+  }
+  async function act(action: Action) {
+    if (!room || !client) return false;
+    if (busy) {
+      if (action.type !== "tick") note(t.wait);
+      return false;
+    }
+    busy = true;
+    try {
+      await client.send(action);
+      return true;
+    } catch (e) {
+      error(e);
+      return false;
+    } finally {
+      busy = false;
+    }
+  }
+  const header =
+    '<div class="heading"><b id="heading"></b><button id="dismissOnline" aria-label="' +
+    t.close +
+    '">×</button></div><div id="feedback" hidden></div>';
+  const url = new URL(location.href);
+  let code = url.searchParams.get("city") || "";
+  function lobby() {
+    panel.innerHTML =
+      header +
+      "<p>" +
+      t.hint +
+      '</p><input id="nick" maxlength="24" placeholder="' +
+      t.name +
+      '"><div class="pair"><input id="townTitle" maxlength="24" placeholder="' +
+      t.title +
+      '"><button id="create">' +
+      t.create +
+      '</button></div><div class="pair"><input id="joinCode" placeholder="' +
+      t.code +
+      '"><button id="join">' +
+      t.join +
+      '</button></div><button id="resume">' +
+      t.again +
+      "</button>";
+    get("heading").textContent = t.init;
+    get("dismissOnline").onclick = () => panel.close();
+    input("nick").value = localStorage.getItem("cityNick") || "";
+    input("joinCode").value = code;
+    const recent = localStorage.getItem("recentCity");
+    get("resume").hidden = !recent;
+    get("resume").onclick = () => {
+      input("joinCode").value = recent!;
+      enter(false);
+    };
+    get("create").onclick = () => enter(true);
+    get("join").onclick = () => enter(false);
+  }
+  async function enter(create: boolean) {
+    if (busy) return;
+    const name = input("nick").value.trim(),
+      title = input("townTitle").value.trim(),
+      key = input("joinCode")
+        .value.trim()
+        .split("city=")
+        .pop()!
+        .split(/[&#]/)[0];
+    if (!name || (create && !title)) return note(t.errors.name);
+    if (!create && !/^[a-f0-9]{18}$/.test(key)) return note(t.errors.code);
+    busy = true;
+    note(t.pending);
+    try {
+      client ??= await (await import("./firebase-client")).connect();
+      code = await client.enter(create ? "" : key, title, name);
+      uid = client.uid;
+      localStorage.setItem("cityNick", name);
+      localStorage.setItem("recentCity", code);
+      url.searchParams.set("city", code);
+      history.replaceState(null, "", url);
+      client.listen(
+        (r) => {
+          const first = !room,
+            change = first || r.rev !== room?.rev,
+            day = r.city.day !== room?.city.day;
+          const msg = r.log.at(-1);
+          if (
+            !first &&
+            !panel.open &&
+            msg &&
+            msg.uid !== uid &&
+            r.players[msg.uid].seq !== room?.players[msg.uid]?.seq
+          )
+            note(line(r, msg));
+          room = r;
+          if (first) {
+            choose("move");
+            dashboard();
+            if (!panel.open) panel.showModal();
+          }
+          if (change || day || r.players[uid].cash !== money)
+            update(view(r, uid), change || day);
+          money = r.players[uid].cash;
+          paint();
+        },
+        (id, point, tool, time) => {
+          if (
+            !room ||
+            !Object.hasOwn(room.players, id) ||
+            Date.now() - time > 6000
+          )
+            return;
+          const tag =
+            tool === "ping"
+              ? "📍"
+              : Object.hasOwn(ui, tool) &&
+                  typeof ui[tool as keyof typeof ui] === "string"
+                ? String(ui[tool as keyof typeof ui])
+                : "";
+          marks.set(id, {
+            point,
+            text: room.players[id].name + " " + tag,
+            color: color(id),
+            time,
+          });
+          redraw();
+        },
+        error,
+      );
+      setInterval(() => {
+        if (
+          room &&
+          !document.hidden &&
+          Date.now() - room.clock >= config.daySeconds * 1000
+        )
+          act({ type: "tick" });
+      }, 5000);
+    } catch (e) {
+      error(e);
+    } finally {
+      busy = false;
+    }
+  }
+  let money = -1;
+  function line(r: Room, m: Room["log"][number]) {
+    return (
+      r.players[m.uid].name +
+      " · " +
+      (m.to ? "→ " + r.players[m.to].name + " · " + m.amount + " 🪙" : m.text)
+    );
+  }
+  function dashboard() {
+    panel.innerHTML =
+      header +
+      `<div class="pair"><input id="invite" readonly><button id="copy">${t.copy}</button></div>
+ <h3>${t.players}</h3><div id="players"></div>
+ <h3>🏛 ${t.fund}</h3><div id="needFund"><p>${t.price}</p><button id="buildFund">${t.build} · ${config.fund} 🪙</button></div>
+ <form id="transfer" class="pair"><select id="recipient" aria-label="${t.partner}"></select><input id="amount" type="number" min="1" step="1" required placeholder="${t.money}"><button>${t.pay}</button></form>
+ <h3>${t.chat}</h3><div id="messages" aria-live="polite"></div>
+ <form class="pair" id="chat"><input id="message" maxlength="240" required placeholder="${t.write}"><button>${t.send}</button></form>
+ <div class="pair"><button id="ping">${t.ping}</button>${["👋", "💚", "👏"].map((e, i) => '<button id="emo' + i + '">' + e + "</button>").join("")}</div>
+ <p>${t.saved}</p><button id="leave">${t.leave}</button>`;
+    get("heading").textContent = room!.title;
+    button.textContent = "● " + room!.title;
+    get("dismissOnline").onclick = () => panel.close();
+    input("invite").value = url.href;
+    get("copy").onclick = async () => {
+      input("invite").select();
+      try {
+        await navigator.clipboard.writeText(url.href);
+        note(t.copied);
+      } catch {
+        input("invite").focus();
+        input("invite").select();
+      }
+    };
+    get("buildFund").onclick = () => {
+      panel.close();
+      choose("fund");
+    };
+    get("ping").onclick = () => {
+      panel.close();
+      choose("move");
+      pointing = true;
+      note(t.place);
+    };
+    get("leave").onclick = () => {
+      url.searchParams.delete("city");
+      location.assign(url.href);
+    };
+    get("chat").onsubmit = async (e) => {
+      e.preventDefault();
+      const m = input("message");
+      if (await act({ type: "chat", text: m.value })) m.value = "";
+    };
+    for (let i = 0; i < 3; i++) {
+      const b = get("emo" + i);
+      b.onclick = () => void act({ type: "chat", text: b.textContent! });
+    }
+    get("transfer").onsubmit = async (e) => {
+      e.preventDefault();
+      if (
+        await act({
+          type: "pay",
+          to: input("recipient").value,
+          amount: input("amount").valueAsNumber,
+        })
+      ) {
+        input("amount").value = "";
+        note(t.ok);
+      }
+    };
+  }
+  function paint() {
+    if (!room) return;
+    const r = room,
+      select = get("recipient") as unknown as HTMLSelectElement,
+      old = select.value;
+    select.replaceChildren(new Option(t.partner, ""));
+    get("players").replaceChildren();
+    for (const [id, p] of Object.entries(r.players)) {
+      const row = document.createElement("div"),
+        amount = document.createElement("b");
+      row.style.color = color(id);
+      row.textContent = "● " + p.name + (id === uid ? " " + t.you : "");
+      amount.textContent = p.cash.toLocaleString("tr-TR") + " 🪙";
+      row.append(amount);
+      get("players").append(row);
+      if (id !== uid) select.add(new Option(p.name, id));
+    }
+    select.value = old;
+    get("needFund").hidden = funded(r.city);
+    get("transfer").hidden = !get("needFund").hidden;
+    get("messages").replaceChildren(
+      ...r.log.map((m) => {
+        const div = document.createElement("div");
+        div.textContent = line(r, m);
+        div.style.color = color(m.uid);
+        return div;
+      }),
+    );
+    get("messages").scrollTop = get("messages").scrollHeight;
+  }
+  button.onclick = () => {
+    panel.showModal();
+    paint();
+  };
+  lobby();
+  if (code) {
+    panel.showModal();
+    if (localStorage.getItem("cityNick")) enter(false);
+  }
+  setInterval(() => {
+    for (const [id, m] of marks)
+      if (Date.now() - m.time > 6000) {
+        marks.delete(id);
+        redraw();
+      }
+  }, 1000);
+  window.addEventListener("offline", () => {
+    if (room) note(t.offline);
+  });
+  return {
+    ready: () => Date.now() - last >= 1200,
+    openFund() {
+      if (room) {
+        panel.showModal();
+        paint();
+        get("transfer").scrollIntoView({ block: "center" });
+      }
+    },
+    panel,
+    marks,
+    get uid() {
+      return uid;
+    },
+    get active() {
+      return !!room;
+    },
+    get host() {
+      return !room || uid === room.host;
+    },
+    owner: (id?: string) => (id ? room?.players[id]?.name : ""),
+    play: (cmd: Command) => act({ type: "play", cmd }),
+    signal(p: Point | null, tool: string, click = false) {
+      if (!p || !room || !client) return;
+      if (pointing && !click) return;
+      if (!pointing && Date.now() - last < 1200) return;
+      last = Date.now();
+      client.signal(p, pointing ? "ping" : tool).catch(error);
+      if (pointing) last += 4000;
+      pointing = false;
+    },
+  };
+}

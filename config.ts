@@ -1,5 +1,7 @@
 export const config = {
   cash: 3000,
+  fund: 300,
+  playerLimit: 10,
   road: 10,
   bridge: 40,
   refund: 0.5,
@@ -128,6 +130,7 @@ export const config = {
     clinic: { fee: 35, bonus: 20, radius: 5, unlock: 24 },
     fire: { fee: 25, bonus: 15, radius: 4, unlock: 20 },
     library: { fee: 20, bonus: 15, radius: 4, unlock: 16 },
+    fund: { fee: 0, bonus: 0, radius: 0, unlock: 0 },
   },
   rates: {
     low: { factor: 0.8, mood: 10 },

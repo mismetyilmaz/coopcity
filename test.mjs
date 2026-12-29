@@ -162,7 +162,7 @@ test("Her yapı için eşik, maliyet, bakım ve konut vergisi", () => {
       );
     const built = run(ready, cmd(kind, 0, -1));
     assert.equal(built.cash, street.cash - config[kind]);
-    assert.equal(report(built).net, d.tax ?? -d.fee);
+    assert.equal(report(built).net, d.tax ?? 0 - d.fee);
     assert.equal(
       run(built, cmd("remove", 0, -1)).cash,
       street.cash - config[kind] / 2,

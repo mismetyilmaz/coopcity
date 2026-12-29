@@ -1,6 +1,62 @@
 # Çiykent • Söğüt Vadisi
 
-Aşama 3.6 / 5. 41 × 41 karelik vadiyi keşfet ve bir kare seçerek türünü ve koordinatlarını incele. Şehri kurmaya 3.000 parayla başla. Sayfayı yenileyince şehir sıfırlanır. Kayıt ve ortak oyun dördüncü aşamada eklenecek.
+Aşama 4 / 5. Tek kişilik oyun tarayıcıda çalışır ve yenilenince sıfırlanır. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
+
+## Çevrimiçi şehir
+
+Sol üstte **Çevrimiçi** düğmesine bas. Oyuncu ve şehir adını yazıp **Şehir kur** seçeneğini kullan. **Daveti kopyala** ile aldığın bağlantıyı arkadaşlarınla paylaş. Bağlantıya sahip herkes bir isim seçip katılabilir. Bağlantıyı herkese açık paylaşma. İstersen Katıl alanına bağlantının tamamını veya city parametresindeki kodu yazabilirsin.
+
+- 10 ayrı oyuncu kimliğine kadar yer ayrılır. Aynı tarayıcı profili ve site adresi aynı anonim Firebase kimliğini kullanır. Çevrimdışı oyuncunun bütçesi, yapıları ve yeri saklanır. Site verilerini silmek, gizli pencereyi kapatmak veya cihaz değiştirmek eski kimliğe erişimi kaybettirebilir. Hesap kurtarma yoktur.
+- Her oyuncu 3.000 parayla başlar. Yola bağlı konut ve işyerlerinden gelen vergi ve aktif kamu binalarının bakımı sahibine aittir. Hizmet etkileri, harita, nüfus ve kilitler ortaktır. Vergi oranını kurucu değiştirir. Arazi genişletme bedelini satın alan öder.
+- Bina, yol veya köprüyü sahibi yıkabilir. Geri alma şehirdeki en son düzenlemeyi yapan kişiye açıktır. Gez modunda kare seçerek sahibini görebilirsin.
+- Şehir adına dokunarak bütçeleri ve son 50 sohbet veya transfer kaydını gör. **Ortak Fon kur** ile 300 paraya binayı yerleştir. Dış bağlantılı bir yolun yanında olmalı. Binaya veya şehir adına dokunarak alıcı ve tutar seç. Para doğrudan iki oyuncu arasında taşınır. Binanın sahibi ayrıca onay vermez.
+- İşaretle düğmesi haritada bir noktayı geçici olarak vurgular. Diğer oyuncuların imleç etiketi seçili aracı gösterir. Oyun açıkken sunucu her 30 saniyede bir gün hesaplar. Uzun süre kimse oynamazsa geri dönüşte en fazla bir gün işlenir.
+
+## Firebase kurulumu
+
+Yeni ve bu oyuna özel bir Firebase projesi kullan. Aşağıdaki dağıtım varsayılan Firestore veritabanının kurallarını değiştirir. Mevcut başka bir uygulamayla paylaşılan projeye doğrudan yükleme.
+
+1. [Firebase konsolunda](https://console.firebase.google.com/) proje aç. Cloud Functions için Blaze planı gerekir. Bütçe uyarısı tanımla. Uyarılar harcamayı otomatik durdurmaz. Gerçek zamanlı okumalar, imleç yazımları ve fonksiyon çağrıları kullanım ücreti oluşturabilir.
+2. Authentication → Sign-in method → Anonymous seçeneğini etkinleştir. Authentication → Settings → Authorized domains listesine `mismetyilmaz.github.io` ekle.
+3. Firestore Database altında varsayılan `(default)` veritabanını Native modda ve üretim kurallarıyla oluştur. Functions bölgesi `europe-west1` olduğu için yakın bir Avrupa konumu seç.
+4. Bilgisayarda Node.js 22.13+ veya 24 ile projenin tamamını indir. Terminalde package.json ve firebase.json dosyalarının olduğu kökte çalış. Aşağıdaki PROJE_KIMLIGI yerine Firebase Project ID değerini yaz. Google hesabınla oturum açtıktan sonra proje kimliğini kontrol et.
+
+```sh
+npm ci
+npm --prefix functions ci
+npx firebase-tools login
+npx firebase-tools deploy --project PROJE_KIMLIGI --only firestore:rules,functions:city
+```
+
+Dağıtım öncesinde `npm run server` ortak komut kodunu ve fonksiyonu functions/index.cjs dosyasına derler. İlk dağıtımda Google Cloud servislerinin etkinleşmesi birkaç dakika sürebilir. Projede fonksiyon adı city olmalı.
+
+5. Firebase → Proje ayarları → Uygulamalarım altında bir web uygulaması ekle. Hosting gerekli değil. Web SDK yapılandırmasından dört değeri [docs/firebase-config.json](docs/firebase-config.json) dosyasına yaz ve main dalına kaydet. Dosya geçerli JSON olmalı.
+
+```json
+{
+  "apiKey": "WEB_API_KEY",
+  "authDomain": "PROJE_KIMLIGI.firebaseapp.com",
+  "projectId": "PROJE_KIMLIGI",
+  "appId": "WEB_APP_ID"
+}
+```
+
+GitHub Pages bu dosyayı çalışma anında okur. Bir sonraki derlemede ayarların korunması için aynı değerleri [public/firebase-config.json](public/firebase-config.json) dosyasına da yaz. Yalnızca web yapılandırması paylaşılır. Servis hesabı, özel anahtar, erişim belirteci veya Admin SDK dosyası ekleme.
+
+6. Pages güncellenince oyunu açıp şehir kur. Daveti farklı bir tarayıcı profilinde açarak ikinci oyuncuyu doğrula. Yapılandırma boş kalırsa tek kişilik oyun kullanılabilir.
+
+## Sunucu ve yerel test
+
+Bu sürümde sunucu otoritesi Firebase Cloud Functions ve Firestore işlemlerinde. Firebase Authentication kimliği sunucudan alınır. İstemci şehir verisine doğrudan yazamaz. Üyeler kendi geçici imleç belgelerini güncelleyebilir. Oda durumu tek Firestore belgesindedir ve belge sınırı 1 MiB'dir. Küçük arkadaş grupları için tasarlandı. Herkese açık büyük bir dağıtım öncesinde App Check, istek sınırlandırma ve kullanım izlemesi kur.
+
+`npm ci`, `npm --prefix functions ci`, `npm run server` ve `npm run build` komutlarından sonra Java 21 kurulu bir ortamda ayrı terminallerde çalıştır.
+
+```sh
+npx firebase-tools emulators:start --project demo-ciykent --only auth,functions,firestore
+npx vite preview --host 127.0.0.1
+```
+
+Sonra `npm test`, `node emulator-test.mjs` ve `node coop-test.mjs` çalıştır. Son test /usr/bin/chromium kullanır. Test web yapılandırmasını tarayıcıda geçici olarak değiştirir ve demo-ciykent projesinde yerel emülatörlere bağlanır. Üretim projesine bağlanmaz.
 
 ## Arazi sınırı ve genişleme
 
@@ -155,8 +211,7 @@ Ardından `npx vite preview --host 127.0.0.1` çalışırken ikinci terminalden 
 3. Yayın tamamlanınca Pages adresini aç. Sonraki sürümlerde docs içeriğini birlikte güncelle. Kaynak kodun kökündeki index.html geliştirme içindir.
 4. Kaynaktan yeniden üretmek için `npm ci` ve `npm run build` çalıştırıp dist içeriğini docs içine kopyala. Alternatif olarak Source ayarını GitHub Actions yapıp paketteki .github/workflows/pages.yml üzerinden Çiykent Pages iş akışını elle çalıştırabilirsin.
 
-Derleme göreli dosya yolları kullanır. Böylece depo adı URL içinde bulunabilir. GitHub Pages yalnızca statik istemciyi sunar. Bu sürüm Firebase kullanmaz. Dördüncü aşamada Colyseus oda sunucusu için ayrı Node.js barındırma ve Firebase ile kalıcı kayıt seçeneği değerlendirilecek. Sunucu anahtarlarını istemciye koyma.
-
+Derleme göreli dosya yolları kullanır. Böylece depo adı URL içinde bulunabilir. GitHub Pages yalnızca statik istemciyi sunar.
 ## Kod düzeni
 
 world.ts saf arazi sorgusunu ve yerel komutları, terrain.ts örneklenmiş 3B modelleri, main.ts girdi ve sahneyi, tr.ts arayüz metinlerini içerir. Kamera ve seçim kişiseldir. network.ts dış bağlantıdan erişilebilen yolları ve yapıları hesaplar. city.ts şehir komutlarını doğrulayıp uygular. economy.ts günlük hesapları, config.ts denge değerlerini, buildings.ts yapıların örneklenmiş modellerini içerir.

@@ -1,3 +1,5 @@
+import { online } from "./online";
+import { onlineText } from "./tr";
 import { highway } from "./highway";
 import { streetLife } from "./life";
 import { surface, elevation } from "./world";
@@ -127,9 +129,9 @@ const shopGroups = ["retail", "food", "other"] as const;
 function catalogue() {
   const sections =
     group === "homes" ? [] : group === "public" ? publicGroups : shopGroups;
-  const items = list.filter((k) =>
-    group === "homes" ? home(k) : groups[sub].includes(k),
-  );
+  const items = list
+    .filter((k) => k !== "fund" || coop.active)
+    .filter((k) => (group === "homes" ? home(k) : groups[sub].includes(k)));
   const emojis = ["🏡", "🏠", "🏘️", "🏢", "🏛️"];
   panel.dataset.view = "catalog";
   const top = ["homes", "public", "shops"] as const;
@@ -141,19 +143,21 @@ function catalogue() {
      const data = lots[k],
        locked = data.unlock > city.peak;
      const detail =
-       "fee" in data
-         ? "−" +
-           data.fee +
-           " 🪙 · +%" +
-           data.bonus +
-           " · " +
-           data.radius +
-           " " +
-           eco.radius
-         : "+" +
-           data.tax +
-           " 🪙" +
-           ("people" in data ? " · " + data.people + " 👥" : "");
+       k === "fund"
+         ? onlineText.pay
+         : "fee" in data
+           ? "−" +
+             data.fee +
+             " 🪙 · +%" +
+             data.bonus +
+             " · " +
+             data.radius +
+             " " +
+             eco.radius
+           : "+" +
+             data.tax +
+             " 🪙" +
+             ("people" in data ? " · " + data.people + " 👥" : "");
      return `<button id="lot-${k}" ${locked ? "disabled" : ""}><div>${home(k) ? emojis[i % 5] : shop(k) ? "🏪" : "🏛️"} ${ui[k]}</div><em>${config[k]} 🪙 ${locked ? " · 🔒 " + data.unlock + " 👥" : ""}</em><em>${detail}</em></button>`;
    })
    .join("")}</div>`;
@@ -232,11 +236,28 @@ const parcel = land(
   (size) => commit({ type: "expand", size }),
   () => choose("move"),
 );
+const coop = online(
+  (next, changed) => {
+    city = next;
+    hud();
+    if (changed) rebuild();
+    refresh();
+  },
+  choose,
+  () => {
+    hud();
+    dirty = true;
+  },
+);
 function hud() {
   parcel.update(city);
-  report = budget(city.board, city.rate);
+  report = budget(city.board, city.rate, coop.uid || undefined);
   pins.replaceChildren();
   labels = [];
+  for (const mark of coop.marks.values()) {
+    label(mark.point, mark.text, 0.6, true);
+    labels.at(-1)!.node.style.background = mark.color;
+  }
   if (
     !city.board[key({ x: entry.x - 1, z: entry.z })] &&
     !city.board[key(entry)]?.names?.x
@@ -300,8 +321,10 @@ function renderPanel() {
       .join("")}</div>
  ${eco.rate}<div class="rates">${rates.map((k) => '<button id="rate-' + k + '" aria-pressed="' + (k === city.rate) + '">' + eco[k] + "<em>×" + config.rates[k].factor + " · " + signed(config.rates[k].mood) + " 🙂</em></button>").join("")}</div><p>${eco.growth}</p>`;
   panel.querySelector("button")!.onclick = () => panel.close();
-  for (const rate of rates)
+  for (const rate of rates) {
+    el("rate-" + rate).disabled = !coop.host;
     el("rate-" + rate).onclick = () => commit({ type: "rate", rate });
+  }
 }
 function openPanel(which: typeof mode) {
   mode = which;
@@ -372,6 +395,7 @@ function inspect(p: Point) {
       Number(h.tax.toFixed(2)) +
       " 🪙"
     );
+  if (k === "fund") return ui.fund;
   if (service(k))
     return (
       ui[k] +
@@ -413,6 +437,16 @@ function refresh() {
             (tool === "remove" ? "" : " · " + config[tool] + " 🪙");
     return;
   }
+  if (
+    coop.active &&
+    draft.type === "remove" &&
+    city.board[key(draft.at)]?.owner !== coop.uid
+  ) {
+    tip = onlineText.errors.owner;
+    el("ok").disabled = true;
+    preview(city.board, [draft.at], true, city.cuts);
+    return;
+  }
   const r = plan(city, draft);
   el("ok").disabled = !!r.error;
   tip = r.error
@@ -441,6 +475,17 @@ function choose(k: Tool | "move") {
   refresh();
 }
 function commit(cmd: Parameters<typeof execute>[1]) {
+  if (coop.active) {
+    if (cmd.type !== "day") {
+      void coop.play(cmd).then((ok) => {
+        if (ok) {
+          draft = null;
+          refresh();
+        }
+      });
+    }
+    return;
+  }
   const next = execute(city, cmd, "local");
   if (next === city) {
     output.animate(
@@ -460,13 +505,7 @@ function commit(cmd: Parameters<typeof execute>[1]) {
     );
   city = next;
   hud();
-  if (changed) {
-    clearLots(new Set(Object.keys(city.board)), city.cuts);
-    cityLayer(city.board, undefined, false, city.cuts);
-    life.reset(city.board, city.cuts);
-    life.update(performance.now());
-    renderer.shadowMap.needsUpdate = true;
-  }
+  if (changed) rebuild();
   if (cmd.type !== "day") draft = null;
   refresh();
   money.animate([{ transform: "scale(1.25)" }, { transform: "scale(1)" }], 300);
@@ -561,7 +600,11 @@ function draw() {
           t.z + 21,
         ].join(" · ")
       : tr.hint);
-  namesUI.display(msg, t && tool === "move" ? city.board[key(t)] : undefined);
+  const owner = t && coop.owner(city.board[key(t)]?.owner);
+  namesUI.display(
+    owner && tool === "move" ? msg + " · " + owner : msg,
+    t && tool === "move" ? city.board[key(t)] : undefined,
+  );
   renderer.render(scene, camera);
   const placed: { x: number; y: number; w: number }[] = [];
   for (const { node, point, height } of labels) {
@@ -615,7 +658,8 @@ window.onkeydown = (e) => {
     if (e.code === "Escape") parcel.close();
     return;
   }
-  if (dialog.open || panel.open || namesUI.modal.open) return;
+  if (coop.panel.open || dialog.open || panel.open || namesUI.modal.open)
+    return;
   keys.add(e.code);
   if (e.code === "Escape") choose("move");
   if (e.code === "KeyR" && (building(tool) || tool === "road")) spin();
@@ -630,6 +674,7 @@ function frame(now: number) {
   if (
     (dx || dz) &&
     !parcel.shown &&
+    !coop.panel.open &&
     !dialog.open &&
     !panel.open &&
     !namesUI.modal.open
@@ -639,6 +684,7 @@ function frame(now: number) {
     !reduced.matches &&
     !parcel.shown &&
     !panel.open &&
+    !coop.panel.open &&
     !dialog.open &&
     !namesUI.modal.open &&
     now - lastLife > 32;
@@ -679,6 +725,7 @@ canvas.onpointerdown = (e) => {
   tap = !e.button && pointers.size === 1 ? point(e) : null;
 };
 canvas.onpointermove = (e) => {
+  if (coop.active && coop.ready()) coop.signal(pick(e), tool);
   const prev = pointers.get(e.pointerId);
   if (!prev) {
     if (tool !== "move" && e.pointerType === "mouse" && !e.buttons) propose(e);
@@ -726,8 +773,11 @@ canvas.onpointerup = (e) => {
   if (!tap) return;
   tap = null;
   const selected = pick(e);
-  if (selected) send({ type: "select", ...selected });
-  else send({ type: "clear" });
+  coop.signal(selected, tool, true);
+  if (selected) {
+    send({ type: "select", ...selected });
+    if (city.board[key(selected)]?.kind === "fund") coop.openFund();
+  } else send({ type: "clear" });
 };
 function pick(e: PointerEvent) {
   const ray = new T.Raycaster();
@@ -747,4 +797,12 @@ function pick(e: PointerEvent) {
   const x = Math.round(v.x),
     z = Math.round(v.z);
   return tile(x, z) ? { x, z } : null;
+}
+
+function rebuild() {
+  clearLots(new Set(Object.keys(city.board)), city.cuts);
+  cityLayer(city.board, undefined, false, city.cuts);
+  life.reset(city.board, city.cuts);
+  life.update(performance.now());
+  renderer.shadowMap.needsUpdate = true;
 }

@@ -18,6 +18,7 @@ export type Build = {
   turn: number;
 };
 export type Piece = Point & {
+  owner?:string;
   kind: Kind;
   road?: Road;
   round?: boolean;

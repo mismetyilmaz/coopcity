@@ -1,13 +1,15 @@
 import { connected, key } from "./network.ts";
 import { config as c, shop, home, service, type Rate } from "./config.ts";
 import type { Board, Piece, City } from "./city.ts";
-export function budget(board: Board, rate: Rate) {
+export function budget(board: Board, rate: Rate, owner?: string) {
   const active = connected(board);
   const all = Object.values(board).filter((p) => active.has(key(p)));
   const nearby = all.flatMap((p) =>
     service(p.kind) ? [{ ...p, ...c.services[p.kind] }] : [],
   );
-  const fees = nearby.reduce((s, p) => s + p.fee, 0);
+  const fees = nearby
+    .filter((p) => !owner || p.owner === owner)
+    .reduce((s, p) => s + p.fee, 0);
   let people = 0,
     total = 0,
     mood = 0;
@@ -16,7 +18,8 @@ export function budget(board: Board, rate: Rate) {
     { bonus: number; happy: number; tax: number; residents: number }
   >();
   for (const p of all) {
-    if (shop(p.kind)) total += c.shops[p.kind].tax * c.rates[rate].factor;
+    if ((!owner || owner === p.owner) && shop(p.kind))
+      total += c.shops[p.kind].tax * c.rates[rate].factor;
     if (!home(p.kind)) continue;
     const types = new Map<string, number>();
     for (const s of nearby)
@@ -31,7 +34,7 @@ export function budget(board: Board, rate: Rate) {
       factor = c.levels[p.level - 1];
     const tax = def.tax * factor * (1 + bonus / 100) * c.rates[rate].factor;
     const residents = Math.round(def.people * factor);
-    total += tax;
+    if (!owner || owner === p.owner) total += tax;
     people += residents;
     mood += happy;
     houses.set(p, { bonus, happy, tax, residents });

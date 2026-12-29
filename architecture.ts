@@ -4,7 +4,7 @@ export const groups = {
   education: ["nursery", "school", "middle", "high", "university", "library"],
   health: ["clinic", "hospital", "dental", "ambulance"],
   safety: ["police", "fire", "guard", "rescue"],
-  culture: ["park", "garden", "sports", "pool", "theatre", "museum"],
+  culture: ["park", "garden", "sports", "pool", "theatre", "museum", "fund"],
   retail: [
     "market",
     "pharmacy",
@@ -53,7 +53,9 @@ export function commercial(k: Lot, box: Box) {
     health = groups.health.includes(k);
   const school = groups.education.includes(k),
     safety = groups.safety.includes(k);
-  const classic = ["bank", "museum", "university", "theatre"].includes(k);
+  const classic = ["fund", "bank", "museum", "university", "theatre"].includes(
+    k,
+  );
   const levels =
     (
       {

@@ -1,0 +1,81 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+const browser = await chromium.launch({
+  executablePath: "/usr/bin/chromium",
+  args: ["--enable-unsafe-swiftshader"],
+});
+const errors = [];
+async function page(width, height, url) {
+  const p = await browser.newPage({
+    viewport: { width, height },
+    hasTouch: width < 1000,
+    isMobile: width < 1000,
+    reducedMotion: "reduce",
+  });
+  p.setDefaultTimeout(80000);
+  p.on("pageerror", (e) => {
+    console.log(e);
+    errors.push(e);
+  });
+  p.on("console", (m) => {
+    if (m.type() === "error") console.log(m.text().slice(0, 200));
+  });
+  await p.route("**/firebase-config.json", (r) =>
+    r.fulfill({
+      json: {
+        apiKey: "demo",
+        projectId: "demo-ciykent",
+        appId: "demo",
+        authDomain: "demo-ciykent.firebaseapp.com",
+      },
+    }),
+  );
+  await p.goto(url);
+  await p.waitForSelector("#online");
+  return p;
+}
+try {
+  const a = await page(1200, 760, "http://127.0.0.1:4173/");
+  await a.click("#online");
+  await a.fill("#nick", "Ada");
+  await a.fill("#townTitle", "Kirazlı");
+  await a.click("#create");
+  await a.waitForSelector("#invite");
+  console.log("created");
+  const link = await a.inputValue("#invite");
+  const b = await page(390, 844, link);
+  await b.fill("#nick", "Deniz");
+  await b.tap("#join");
+  await b.waitForSelector("#invite");
+  await a.locator("#players").getByText("Deniz", { exact: false }).waitFor();
+  console.log("joined");
+  await b.fill("#message", "Selam 🌿");
+  await b.tap("#chat button");
+  await a.locator("#messages").getByText(/Selam/).waitFor();
+  await b.screenshot({ path: "coop390.png" });
+  await a.screenshot({ path: "coop1200.png" });
+  await a.click("#buildFund");
+  const u = (760 / 12) * 0.65;
+  await a.mouse.click(600 + 1.5 * u, 380 + 2.7 * 0.747 * u);
+  await b.waitForSelector("#transfer");
+  console.log("fund built");
+  await b.selectOption("#recipient", { label: "Ada" });
+  await b.fill("#amount", "123");
+  await b.tap("#transfer button");
+  await a.locator("small").getByText(/2.823/).waitFor();
+  await b.locator("small").getByText(/2.877/).waitFor();
+  console.log("paid");
+  await b.setViewportSize({ width: 844, height: 390 });
+  await b.locator("#transfer").scrollIntoViewIfNeeded();
+  await b.screenshot({ path: "coop844.png" });
+  await b.reload();
+  await b.waitForSelector("#invite");
+  assert.equal(await b.locator("#players>div").count(), 2);
+  assert.deepEqual(errors, []);
+  console.log("resume OK");
+} finally {
+  for (const c of browser.contexts())
+    for (const p of c.pages())
+      console.log((await p.locator("body").innerText()).slice(-460));
+  await browser.close();
+}
