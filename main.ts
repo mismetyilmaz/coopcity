@@ -1,3 +1,4 @@
+import { highway } from "./highway";
 import { streetLife } from "./life";
 import { surface, elevation } from "./world";
 import { roads, home, shop, type Road } from "./config";
@@ -66,6 +67,7 @@ sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.normalBias = 0.025;
 scene.add(new T.HemisphereLight(0xfffaff, 0xf4ded9, 1.65), sun);
 const life = streetLife(scene);
+highway(scene);
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 let lastLife = 0;
 const { grid, clearLots } = landscape(scene);
@@ -74,7 +76,7 @@ const marker = new T.Mesh(
   new T.MeshBasicMaterial({ color: 0xfff5a1, transparent: true, opacity: 0.8 }),
 );
 scene.add(marker);
-let state = start,
+let state = { ...start, x: 16.7, z: -0.5, angle: -Math.PI / 2, scale: 0.65 },
   unit = 1,
   dirty = true;
 function send(c: Parameters<typeof reduce>[1]) {
@@ -173,10 +175,12 @@ function catalogue() {
       choose(k);
     };
 }
+let round = true,
+  zFirst: boolean | undefined;
 function roadMenu() {
   panel.dataset.view = "roads";
   const keys = Object.keys(roads) as Road[];
-  panel.innerHTML = `<div class="heading">${tabs.roads}<button id="hideMenu" aria-label="${tr.close}">×</button></div><div class="goal">${tabs.drag}</div><div class="roadChoices">${keys
+  panel.innerHTML = `<div class="heading">${tabs.roads}<button id="hideMenu" aria-label="${tr.close}">×</button></div><div class="goal">${tabs.drag}</div><div class="tabs"><button id="curve" aria-pressed="${round}">${tabs.curve}</button><button id="square" aria-pressed="${!round}">${tabs.square}</button></div><div class="roadChoices">${keys
     .map((k) => {
       const r = roads[k];
       return `<button id="way-${k}"><b>${Array.from({ length: r.lanes }, (_, i) => (!r.one && i < r.lanes / 2 ? "←" : "→")).join("")}</b>${tabs[k]}<em>${r.cost} 🪙</em></button>`;
@@ -185,6 +189,11 @@ function roadMenu() {
       "",
     )}<button id="grade">⛰ ${tabs.grade}<em>${config.grade} 🪙</em></button></div><p>${tabs.terrain}</p>`;
   el("hideMenu").onclick = () => panel.close();
+  for (const id of ["curve", "square"])
+    el(id).onclick = () => {
+      round = id === "curve";
+      roadMenu();
+    };
   for (const k of keys)
     el("way-" + k).onclick = () => {
       road = k;
@@ -228,7 +237,10 @@ function hud() {
   report = budget(city.board, city.rate);
   pins.replaceChildren();
   labels = [];
-  if (!city.board["2,0"] && !city.board[key(entry)]?.names?.x)
+  if (
+    !city.board[key({ x: entry.x - 1, z: 0 })] &&
+    !city.board[key(entry)]?.names?.x
+  )
     label(entry, ui.gate, 1, true);
   for (const p of Object.values(city.board))
     if (building(p.kind) && !report.active.has(key(p)))
@@ -485,9 +497,16 @@ setInterval(() => commit({ type: "day" }), config.daySeconds * 1000);
 function propose(e: PointerEvent) {
   const p = pick(e);
   touch = e.pointerType !== "mouse";
+  if (
+    p &&
+    anchor &&
+    zFirst === undefined &&
+    (p.x !== anchor.x || p.z !== anchor.z)
+  )
+    zFirst = Math.abs(p.z - anchor.z) > Math.abs(p.x - anchor.x);
   draft =
     p && tool !== "move"
-      ? { type: tool, at: anchor ?? p, end: p, road, turn }
+      ? { type: tool, at: anchor ?? p, end: p, road, turn, round, zFirst }
       : null;
   refresh();
 }
@@ -653,6 +672,7 @@ canvas.onpointerdown = (e) => {
     anchor = draft = null;
     refresh();
   } else if (!e.button && tool === "road") {
+    zFirst = undefined;
     anchor = pick(e);
     propose(e);
   }

@@ -12,12 +12,15 @@ export type Build = {
   type: Tool;
   at: Point;
   end?: Point;
+  zFirst?: boolean;
   road?: Road;
+  round?: boolean;
   turn: number;
 };
 export type Piece = Point & {
   kind: Kind;
   road?: Road;
+  round?: boolean;
   dir?: number;
   turn: number;
   level: number;
@@ -53,11 +56,11 @@ export const initial: City = {
   cash: config.cash,
 };
 const valid = (p: Point) => tile(p.x, p.z);
-function line(a: Point, b: Point) {
+function line(a: Point, b: Point, zFirst = false) {
   let { x, z } = a;
   const cells = [{ x, z }];
   while (x !== b.x || z !== b.z) {
-    if (x !== b.x) x += Math.sign(b.x - x);
+    if (x !== b.x && (!zFirst || z === b.z)) x += Math.sign(b.x - x);
     else z += Math.sign(b.z - z);
     cells.push({ x, z });
   }
@@ -103,7 +106,7 @@ export function plan(city: City, c: Build) {
   if (type === "road" && c.road !== undefined && !Object.hasOwn(roads, c.road))
     return result("bounds");
   if (building(type) && city.peak < lots[type].unlock) return result("locked");
-  if (type === "road") cells = line(at, end);
+  if (type === "road") cells = line(at, end, c.zFirst);
   if (
     type === "bridge" ||
     (type === "remove" && board[key(at)]?.kind === "bridge")
@@ -147,7 +150,7 @@ export function plan(city: City, c: Build) {
     if (type === "road") {
       const r = c.road ?? "street";
       const i = cells.indexOf(p),
-        a = cells[i - 1] ?? p,
+        a = cells[i + 1] ? p : (cells[i - 1] ?? p),
         b = cells[i + 1] ?? p;
       const dir =
         cells.length === 1
@@ -159,12 +162,29 @@ export function plan(city: City, c: Build) {
               : b.z > a.z
                 ? 1
                 : 3;
+      board[k].round = c.round !== false;
       board[k].dir = dir;
       board[k].road = r;
       cost += roads[r].cost;
     } else cost += config[type];
   }
   if (!cost) return result("same");
+  if (type === "road" && cells.length > 1) {
+    const a = cells[0],
+      b = cells[1],
+      old = city.board[key(a)];
+    if (
+      old?.kind === "road" &&
+      !fixed(a) &&
+      !city.board[key(b)] &&
+      adjacent(a).filter((q) => city.board[key(q)]?.kind === "road").length <= 1
+    )
+      board[key(a)] = {
+        ...old,
+        round: c.round !== false,
+        dir: b.x > a.x ? 0 : b.x < a.x ? 2 : b.z > a.z ? 1 : 3,
+      };
+  }
   if (type === "road")
     extend(
       board,

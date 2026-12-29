@@ -17,6 +17,12 @@ export function links(board: Board, p: Piece) {
       (q) =>
         q &&
         (q.kind === "bridge" || q.kind === "road") &&
+        !(
+          roads[p.road ?? "street"].one &&
+          roads[q.road ?? "street"].one &&
+          (p.dir ?? 0) % 2 === (q.dir ?? 0) % 2 &&
+          ((p.dir ?? 0) % 2 === 0 ? p.x === q.x : p.z === q.z)
+        ) &&
         (p.z === q.z ||
           (p.kind !== "bridge" &&
             q.kind !== "bridge" &&
@@ -43,6 +49,7 @@ export type Box = (
   d: number,
   color: string,
   slant?: number,
+  yaw?: number,
 ) => void;
 export function pavement(p: Piece, board: Board, box: Box) {
   const spec = roads[p.road ?? "street"],
@@ -73,13 +80,77 @@ export function pavement(p: Piece, board: Board, box: Box) {
       c,
     );
   }
-  strip(0, 0, 1, w, 0.003, 0.082, asphalt);
+  if (crossing && near.length === 2 && p.round !== false) {
+    const sx = near.find((q) => q.x !== p.x)!.x - p.x,
+      sz = near.find((q) => q.z !== p.z)!.z - p.z;
+    const step = Math.PI / 24;
+    for (let i = 0; i < 12; i++) {
+      const t = (i + 0.5) * step,
+        c = Math.cos(t),
+        s = Math.sin(t);
+      function arc(r: number, d: number, y: number, h: number, color: string) {
+        box(
+          sx * (0.5 - r * c),
+          y,
+          sz * (0.5 - r * s),
+          (r + d / 2) * 2 * Math.tan(step / 2) + 0.001,
+          h,
+          d,
+          color,
+          0,
+          Math.atan2(sz * c, sx * s),
+        );
+      }
+      arc(0.5, w, 0.003, 0.082, asphalt);
+      for (const sign of [-1, 1]) {
+        arc(0.5 + sign * (w / 2 + 0.02), 0.04, 0.02, 0.099, curb);
+        arc(0.5 + sign * (w / 2 - 0.026), 0.014, 0.048, 0.008, "#f3eee1");
+      }
+      for (let j = 1; j < spec.lanes; j++) {
+        const center = !spec.one && j * 2 === spec.lanes;
+        if (center || i % 6 < 3)
+          arc(
+            0.5 + w * (j / spec.lanes - 0.5),
+            center ? 0.022 : 0.014,
+            0.048,
+            0.008,
+            center ? "#ffd588" : "#fffbed",
+          );
+      }
+    }
+    return;
+  }
   if (crossing) {
-    box(0, 0.004, 0, w, 0.082, 1, asphalt);
-    for (const s of [-1, 1])
-      for (let j = -2; j <= 2; j++)
-        box(s * 0.418, 0.049, j * 0.086, 0.098, 0.008, 0.043, "#ece9d9");
+    box(0, 0.003, 0, w, 0.082, w, asphalt);
+    for (const q of near) {
+      const dx = q.x - p.x,
+        dz = q.z - p.z,
+        offset = (1 + w) / 4,
+        len = (1 - w) / 2;
+      box(
+        dx * offset,
+        0.003,
+        dz * offset,
+        dx ? len : w,
+        0.082,
+        dx ? w : len,
+        asphalt,
+      );
+      if (near.length >= 3 && len > 0.12)
+        for (let j = -2; j <= 2; j++)
+          box(
+            dx * offset + (dz * j * w) / 6,
+            0.049,
+            dz * offset + (dx * j * w) / 6,
+            dx ? 0.09 : 0.035,
+            0.008,
+            dx ? 0.035 : 0.09,
+            "#ece9d9",
+          );
+    }
+    return;
   } else {
+    strip(0, 0, 1, w, 0.003, 0.082, asphalt);
     for (const s of [-1, 1]) {
       strip(0, s * (w / 2 - 0.026), 1, 0.013, 0.048, 0.008, "#f3eee1");
       strip(

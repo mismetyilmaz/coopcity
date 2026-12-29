@@ -1,7 +1,7 @@
 import type { Board, Point } from "./city.ts";
 import { limit } from "./world.ts";
 import { building } from "./config.ts";
-export const entry = { x: 3, z: 0 };
+export const entry = { x: 14, z: 0 };
 export function entrance(): Board {
   const road: Board = {};
   for (let x = entry.x; x <= limit; x++)

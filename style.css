@@ -751,3 +751,15 @@ output.editable b:not([hidden]) + div {
     font-size: 10px;
   }
 }
+@media (max-height: 500px) and (min-width: 740px) {
+  #stats {
+    left: 26%;
+    top: 87px;
+  }
+  output,
+  body:has(#move[aria-pressed="true"]) output {
+    left: 76%;
+    top: 91px;
+    max-width: 36vw;
+  }
+}

@@ -1,3 +1,4 @@
+import { freewayCars } from "./highway.ts";
 import * as T from "three";
 import type { Board, Piece } from "./city.ts";
 import { connected, key } from "./network.ts";
@@ -16,7 +17,7 @@ export function streetLife(scene: T.Scene) {
   const models = new T.InstancedMesh(
     new T.BoxGeometry(),
     new T.MeshStandardMaterial(),
-    1200,
+    1800,
   );
   models.frustumCulled = false;
   models.count = 0;
@@ -73,6 +74,17 @@ export function streetLife(scene: T.Scene) {
       .premultiply(moving);
     models.setMatrixAt(n, work);
     models.setColorAt(n++, color.set(c));
+  }
+  function car(paint: string) {
+    cube(0, 0.064, 0, 0.378, 0.082, 0.171, paint);
+    cube(-0.021, 0.129, 0, 0.217, 0.069, 0.153, "#2f444e");
+    cube(-0.022, 0.168, 0, 0.19, 0.016, 0.154, paint);
+    for (const s of [-1, 1]) {
+      for (const f of [-1, 1])
+        cube(0.115 * f, 0.039, s * 0.083, 0.069, 0.068, 0.022, "#242932");
+      cube(0.19, 0.071, 0.052 * s, 0.01, 0.027, 0.04, "#fff4b4");
+      cube(-0.19, 0.071, 0.052 * s, 0.01, 0.024, 0.046, "#a51619");
+    }
   }
   let last = 0;
   function update(now: number) {
@@ -147,17 +159,16 @@ export function streetLife(scene: T.Scene) {
           cube(0, 0.132, 0.05 * s, 0.023, 0.076, 0.02, paint, -s * stride);
         }
       } else {
-        cube(0, 0.064, 0, 0.378, 0.082, 0.171, paint);
-        cube(-0.021, 0.129, 0, 0.217, 0.069, 0.153, "#2f444e");
-        cube(-0.022, 0.168, 0, 0.19, 0.016, 0.154, paint);
-        for (const s of [-1, 1]) {
-          for (const f of [-1, 1])
-            cube(0.115 * f, 0.039, s * 0.083, 0.069, 0.068, 0.022, "#242932");
-          cube(0.19, 0.071, 0.052 * s, 0.01, 0.027, 0.04, "#fff4b4");
-          cube(-0.19, 0.071, 0.052 * s, 0.01, 0.024, 0.046, "#a51619");
-        }
+        car(paint);
       }
     }
+    freewayCars(now, (p, d, style) => {
+      moving
+        .makeRotationY(-Math.atan2(d.z, d.x))
+        .multiply(new T.Matrix4().makeRotationZ(Math.asin(d.y)))
+        .setPosition(p);
+      car(["#e75539", "#ffeabf", "#5992a6", "#ece5d1", "#e2a443"][style % 5]);
+    });
     models.count = n;
     models.instanceMatrix.needsUpdate = true;
     if (models.instanceColor) models.instanceColor.needsUpdate = true;

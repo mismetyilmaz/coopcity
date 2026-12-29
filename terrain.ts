@@ -132,7 +132,7 @@ export function landscape(scene: T.Scene) {
     for (let i = -limit; i <= limit; i++)
       for (let j = -limit; j <= limit; j++) {
         const hidden =
-          occupied.has(i + "," + j) || (i >= 2 && i <= 4 && j === 1);
+          occupied.has(i + "," + j) || (i >= 13 && i <= 15 && j === 1);
         const x = i + rand() * 0.43 - 0.215,
           z = j + rand() * 0.43 - 0.215,
           y = elevation(x, z, cuts);

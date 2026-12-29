@@ -3,7 +3,7 @@ import { commercial, houseStyles } from "./architecture.ts";
 import { pavement } from "./streets.ts";
 import { elevation, type Cuts } from "./world.ts";
 import { shop } from "./config.ts";
-import { limit } from "./world.ts";
+
 import { entry } from "./network.ts";
 import { service, home, building } from "./config.ts";
 import * as T from "three";
@@ -54,23 +54,21 @@ export function layer(scene: T.Scene, ghost = false) {
         d: number,
         color: string,
         slant = 0,
+        yaw = 0,
       ) {
         const m = new T.Matrix4()
-          .makeRotationZ(slant)
+          .makeRotationY(yaw)
+          .multiply(new T.Matrix4().makeRotationZ(slant))
           .scale(new T.Vector3(w, h, d))
           .setPosition(x, y, z);
         pieces.push([m.premultiply(root), ghost ? shade : color]);
       }
-      if (ghost) box(0, 0.04, 0, 0.97, 0.05, 0.97, shade);
+      if (ghost && (bad || piece?.kind !== "road"))
+        box(0, 0.04, 0, 0.97, 0.05, 0.97, shade);
       if (!piece || (bad && piece.kind !== "house")) continue;
       if (building(piece.kind)) box(0, -0.157, 0, 0.92, 0.34, 0.92, "#967a5c");
       if (piece.kind === "road") {
         pavement(piece, board, box);
-        if (p.x === limit && [0, -1].includes(p.z)) {
-          box(1.5, 0.003, 0, 2, 0.08, 0.64, "#545a61");
-          for (const sign of [-1, 1])
-            box(1.5, 0.052, sign * 0.3, 2, 0.012, 0.023, "#fffadd");
-        }
         if (p.x === entry.x && p.z === 0) {
           for (const a of [-0.43, 0.43])
             box(0, 0.345, a, 0.032, 0.69, 0.04, "#394845");

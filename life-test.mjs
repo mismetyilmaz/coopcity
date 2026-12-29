@@ -32,15 +32,15 @@ locations();
 const models = new Scene();
 const render = layer(models, true);
 for (const kind in lots) {
-  const p = { x: 3, z: 1 };
+  const p = { x: 14, z: 1 };
   const s = execute(
     { ...initial, peak: 100 },
     { at: p, type: kind, turn: 1 },
     "me",
   );
-  assert.equal(s.board["3,1"].kind, kind);
+  assert.equal(s.board["14,1"].kind, kind);
   for (let level = 1; level <= (home(kind) ? 3 : 1); level++) {
-    s.board["3,1"].level = level;
+    s.board["14,1"].level = level;
     render(s.board, [p]);
     const part = models.children[0];
     assert(part.count > 3);

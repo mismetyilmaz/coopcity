@@ -248,7 +248,7 @@ export const tabs = {
   avenue: "Tek yön · 2 şerit",
   boulevard: "Çift yön · 2 + 2",
   express: "Çift yön · 3 + 3",
-  drag: "Tek yönlü yollarda sürükleme yönü geçerlidir.",
+  curve:"╭ Viraj",square:"┌ Dik dönüş · 90°",drag:"Önce bir yönde sürükle, sonra parmağını veya fareyi kaldırmadan yana dön. Tek yön çizimi izler.",
   grade: "Tepeyi düzleştir",
   income: "Günlük vergi",
   already: "Burada tepe yok",
