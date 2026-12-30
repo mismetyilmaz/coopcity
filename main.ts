@@ -1,3 +1,4 @@
+import { roadside } from "./alignment.ts";
 import { tunnelOverlay } from "./tunnels.ts";
 import { decks, surfaceCells, type Lift } from "./viaduct.ts";
 import { wardUI } from "./ward-ui";
@@ -176,6 +177,7 @@ const list = (Object.keys(lots) as Lot[])
   .sort((a, b) => lots[a].unlock - lots[b].unlock || price(a) - price(b));
 let group: "homes" | "public" | "shops" = "homes";
 let sub: keyof typeof groups = "education";
+let alignment: import("./alignment").Alignment | undefined;
 let widening = false;
 let road: Road = "street";
 const publicGroups = ["education", "health", "safety", "culture"] as const;
@@ -324,6 +326,25 @@ function roadMenu(upgrade = false, fly = false, tunnel = false) {
     .join(
       "",
     )}<button id="grade">⛰ ${tabs.grade}<em>${config.grade} 🪙</em></button></div><p>${tabs.terrain}</p>`;
+  if (!upgrade && !fly && !tunnel) {
+    const kinds = ["free", "arc", "circle"] as const;
+    panel
+      .querySelector(".roadChoices")!
+      .insertAdjacentHTML(
+        "afterbegin",
+        `<div class="alignments">${kinds.map((k, i) => `<button id="path-${k}"><svg viewBox="0 0 46 26" width="46" height="26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="${["M6 21L40 5", "M5 21Q8 -5 41 13", "M23 4a9 9 0 1 0 .01 0M4 13H14M32 13H42M23 1V4M23 22V25"][i]}"/></svg>${tabs[k]}<small>${k === "circle" ? config.rotary : roads.street.cost} 🪙</small></button>`).join("")}</div>`,
+      );
+    for (const k of kinds)
+      el("path-" + k).onclick = () => {
+        alignment = k;
+        lift = undefined;
+        widening = false;
+        road = "street";
+        turn = 0;
+        panel.close();
+        choose("road");
+      };
+  }
   el("hideMenu").onclick = () => panel.close();
   el("newRoad").onclick = () => roadMenu();
   el("widen").onclick = () => roadMenu(true);
@@ -347,6 +368,7 @@ function roadMenu(upgrade = false, fly = false, tunnel = false) {
       .join("");
     for (const k of choices)
       el("lift-" + k).onclick = () => {
+        alignment = undefined;
         lift = k;
         widening = false;
         road = "street";
@@ -363,6 +385,7 @@ function roadMenu(upgrade = false, fly = false, tunnel = false) {
   for (const k of keys)
     el("way-" + k).onclick = () => {
       lift = undefined;
+      alignment = undefined;
       widening = upgrade;
       road = k;
       turn = 0;
@@ -982,7 +1005,11 @@ function inspect(p: Point) {
   return ui[k] + " · " + ui.linked;
 }
 clearLots(
-  new Set([...Object.keys(occupied(city.board)), ...surfaceCells(city.board)]),
+  new Set([
+    ...Object.keys(occupied(city.board)),
+    ...roadside(city.board),
+    ...surfaceCells(city.board),
+  ]),
   ground(city),
 );
 cityLayer.reset(city.board, ground(city), report.houses);
@@ -1073,11 +1100,15 @@ function refresh() {
     tip = moving
       ? edits.move + " · " + ui[tool] + " · 0 🪙"
       : tool === "road"
-        ? lift
-          ? (isBore(lift) ? tabs.tunnel : tabs.fly) + " · " + tabs[lift]
-          : widening
-            ? tabs.widen + " · " + tabs[road]
-            : tabs[road] + " · " + roads[road].cost + " 🪙"
+        ? alignment
+          ? tabs[alignment] +
+            " · " +
+            (alignment === "circle" ? config.rotary + " 🪙" : tabs.alignHint)
+          : lift
+            ? (isBore(lift) ? tabs.tunnel : tabs.fly) + " · " + tabs[lift]
+            : widening
+              ? tabs.widen + " · " + tabs[road]
+              : tabs[road] + " · " + roads[road].cost + " 🪙"
         : tool === "move"
           ? ""
           : (building(tool)
@@ -1129,17 +1160,19 @@ function refresh() {
       (r.error === "locked" && building(draft.type)
         ? " · " + threshold(city, draft.type) + " 👥"
         : "")
-    : (draft.lift
-        ? (isBore(draft.lift) ? tabs.tunnel : tabs.fly) +
-          " · " +
-          tabs[draft.lift]
-        : draft.widen
-          ? tabs.widen + " · " + tabs[road]
-          : draft.decor
-            ? garden[draft.decor]
-            : draft.sculpt
-              ? garden[draft.sculpt]
-              : ui[tool]) +
+    : (draft.alignment
+        ? tabs[draft.alignment]
+        : draft.lift
+          ? (isBore(draft.lift) ? tabs.tunnel : tabs.fly) +
+            " · " +
+            tabs[draft.lift]
+          : draft.widen
+            ? tabs.widen + " · " + tabs[road]
+            : draft.decor
+              ? garden[draft.decor]
+              : draft.sculpt
+                ? garden[draft.sculpt]
+                : ui[tool]) +
       (building(tool) ? " · " + sizeText(tool) : "") +
       " · " +
       (r.cost < 0 ? "+" : "−") +
@@ -1339,7 +1372,8 @@ function propose(e: PointerEvent) {
           decor: tool === "decor" ? decoration : undefined,
           sculpt: tool === "grade" ? sculpt : undefined,
           from: moving,
-          at: anchor ?? p,
+          at: tool === "road" && alignment === "circle" ? p : (anchor ?? p),
+          alignment: tool === "road" ? alignment : undefined,
           end: p,
           road,
           lift: tool === "road" ? lift : undefined,
@@ -1446,7 +1480,13 @@ function draw() {
     underground ? "map" : boring ? "tool" : null,
     boring ? tunnelDraft : undefined,
   );
-  parcel.draw(camera, x, z, unit, underground || (tool === "road" && !!lift));
+  parcel.draw(
+    camera,
+    x,
+    z,
+    unit,
+    underground || (tool === "road" && (!!alignment || !!lift)),
+  );
   marker.visible = !!t;
   if (t) marker.position.set(t.x, surface(t.x, t.z, ground(city)) + 0.08, t.z);
   coverage(
@@ -1800,6 +1840,7 @@ function rebuild() {
   clearLots(
     new Set([
       ...Object.keys(occupied(city.board)),
+      ...roadside(city.board),
       ...surfaceCells(city.board),
     ]),
     ground(city),

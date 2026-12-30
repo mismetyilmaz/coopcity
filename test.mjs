@@ -1314,3 +1314,95 @@ test("Tünelin üstüne yüzey yolu çizilir, giriş korunur", () => {
   assert.equal(links(d.board, d.board["8,0"]).length, 2);
   assert(!roadNetwork(d.board).has("8,4"));
 });
+
+import {
+  trace as alignTrace,
+  ring as circleNodes,
+  position as roadPosition,
+} from "./alignment.ts";
+const angled = (x, z, a, b, alignment) => ({
+  type: "road",
+  at: { x, z },
+  end: { x: a, z: b },
+  turn: 0,
+  alignment,
+});
+const crossingTown = () =>
+  execute(
+    execute(fresh(21), angled(14, 0, 5, 0), "local"),
+    angled(7, -4, 7, 2),
+    "local",
+  );
+const circleTool = angled(7, 0, 7, 0, "circle");
+test("Dönel kavşak sağdan akış, maliyet, arşiv ve sökme", () => {
+  const c = crossingTown(),
+    d = execute(c, circleTool, "local");
+  assert.equal(c.cash - d.cash, 170);
+  assert.equal(d.board["7,0"].decor, "fountain");
+  const ring = circleNodes(circleTool.at);
+  for (const [i, p] of ring.entries()) {
+    const piece = d.board[p.x + "," + p.z],
+      next = ring[(i + 1) % 8],
+      prev = ring[(i + 7) % 8];
+    const cars = exits(d.board, piece);
+    assert(cars.includes(d.board[next.x + "," + next.z]));
+    assert(!cars.includes(d.board[prev.x + "," + prev.z]));
+    assert(links(d.board, piece).includes(d.board[prev.x + "," + prev.z]));
+  }
+  assert(roadNetwork(d.board).has("5,0"));
+  assert.deepEqual(execute(d, { type: "undo" }, "local").board, c.board);
+  const raw = portable({ city: d, title: "Sahil", camera: start });
+  assert(restore(raw).city.board["7,0"].circle);
+  const bad = JSON.parse(raw);
+  delete bad.city.board["7,1"];
+  assert.throws(() => restore(JSON.stringify(bad)));
+  const e = execute(
+    d,
+    { type: "remove", at: { x: 6, z: -1 }, turn: 0 },
+    "local",
+  );
+  assert.equal(e.cash - d.cash, 110);
+  assert(!e.board["7,0"] && !e.board["8,0"]);
+  assert.deepEqual(execute(e, { type: "undo" }, "local").board, d.board);
+});
+test("Serbest açı kesintisizdir, paralel hat ayrı kalır, hizmet mesafesi ilerler", () => {
+  const a = execute(fresh(21), angled(14, 0, 12, 0), "local");
+  const c = execute(a, angled(12, 0, 4, 3, "free"), "local");
+  assert(roadNetwork(c.board).has("4,3"));
+  const p = roadPosition(c.board["9,1"]);
+  assert.equal(p.z, 1.125);
+  const d = execute(c, angled(12, 2, 4, 5, "free"), "local");
+  assert(!roadNetwork(d.board).has("4,5"));
+  assert.equal(
+    walk(d.board, [{ x: 12, z: -1 }], 10, roadNetwork(d.board)).get("4,3"),
+    8,
+  );
+  const old = restore(portable({ city: a, title: "Eski", camera: start }));
+  assert(roadNetwork(old.city.board).has("12,0"));
+  const saved = restore(portable({ city: d, title: "Yeni", camera: start }));
+  assert.equal(saved.city.board["9,1"].trace.z, 1.125);
+  assert(roadNetwork(saved.city.board).has("4,3"));
+});
+test("Viraj iki yönde çizilebilir ve yalnız komşu düğümlerle ilerler", () => {
+  const from = { x: 3, z: 2 },
+    to = { x: 11, z: 2 };
+  assert(alignTrace(from, to, true).some((p) => p.z > 2));
+  assert(alignTrace(to, from, true).some((p) => p.z < 2));
+  for (const dx of [-20, -7, 1, 9, 22])
+    for (const dz of [-19, -3, 0, 12, 28]) {
+      const line = alignTrace(from, { x: from.x + dx, z: from.z + dz }, true);
+      for (let i = 1; i < line.length; i++)
+        assert.equal(
+          Math.max(
+            Math.abs(line[i].x - line[i - 1].x),
+            Math.abs(line[i].z - line[i - 1].z),
+          ),
+          1,
+        );
+    }
+});
+test("X kesişiminde ortak düğüm olmadan çapraz yol kurulamaz", () => {
+  const c = execute(fresh(21), angled(6, 2, 7, 3, "free"), "local");
+  assert.equal(plan(c, angled(7, 2, 6, 3, "free")).error, "traceSpace");
+  assert.equal(plan(c, angled(0, 0, -10, 4, "arc")).error, "traceWater");
+});

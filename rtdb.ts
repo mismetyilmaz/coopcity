@@ -35,7 +35,12 @@ function upgraded(room: Room) {
 export function step(before: Room | undefined, e: Event) {
   const { action, title, seq, v: wire, seed } = JSON.parse(e.body);
   const protocol =
-    wire === 18 || wire === 17 || wire === 16 || wire === 15 || wire === 14
+    wire === 19 ||
+    wire === 18 ||
+    wire === 17 ||
+    wire === 16 ||
+    wire === 15 ||
+    wire === 14
       ? 13
       : wire;
   // Landscape commands use the same ledger rules but require the new renderer and simulation.
@@ -177,7 +182,7 @@ export function channel(db: Database, uid: string, code: string) {
           action,
           title,
           seq,
-          v: 18,
+          v: 19,
           seed:
             n === 0
               ? crypto.getRandomValues(new Uint32Array(1))[0] || 1

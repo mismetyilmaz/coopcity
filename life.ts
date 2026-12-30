@@ -1,9 +1,10 @@
+import { position, distance } from "./alignment.ts";
 import { roadSurface } from "./viaduct.ts";
 import { freewayCars } from "./highway.ts";
 import * as T from "three";
 import type { Board, Piece } from "./city.ts";
 import { connected, key } from "./network.ts";
-import { links, exits, roadHeight } from "./streets.ts";
+import { links, exits, roadHeight, motion } from "./streets.ts";
 import type { Outing } from "./routine.ts";
 import { config, roads } from "./config.ts";
 import type { Cuts } from "./world.ts";
@@ -138,7 +139,10 @@ export function streetLife(scene: T.Scene) {
     });
     for (const trip of [...trips, ...scheduled]) {
       const { walk, style } = trip;
-      if (!trip.kind) trip.t += dt * (walk ? 0.31 : 0.99 + (style % 4) * 0.11);
+      if (!trip.kind)
+        trip.t +=
+          (dt * (walk ? 0.31 : 0.99 + (style % 4) * 0.11)) /
+          Math.max(0.5, distance(position(trip.from), position(trip.to)));
       if (!trip.kind && trip.t >= 1) {
         const from = trip.to,
           choices = walk ? links(board, from) : exits(board, from);
@@ -160,8 +164,8 @@ export function streetLife(scene: T.Scene) {
         }
       }
       const { from, to, t } = trip;
-      const dx = to.x - from.x,
-        dz = to.z - from.z;
+      const path = motion(board, from, to, t),
+        { dx, dz } = path;
       const spec = roads[from.road ?? "street"];
       const side = walk
         ? trip.side * (from.kind === "bridge" ? 0.316 : spec.width / 2 + 0.024)
@@ -173,8 +177,8 @@ export function streetLife(scene: T.Scene) {
       const fade = trip.waiting
         ? 1
         : Math.min(1, 0.48 + Math.min(t, 1 - t) * 3);
-      const x = from.x + dx * t - dz * side * fade,
-        z = from.z + dz * t + dx * side * fade;
+      const x = path.x - dz * side * fade,
+        z = path.z + dx * side * fade;
       const deck = from.deck ?? to.deck;
       const surface = (a: number, b: number) =>
         deck ? roadSurface(deck, a, b, cuts) + 0.057 : roadHeight(a, b, cuts);

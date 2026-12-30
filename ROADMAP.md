@@ -32,7 +32,8 @@ Her adım ayrı oynanabilir sürüm. Komut ve kayıt uyumluluğu, otomatik test,
 - 5.6b • Çift yönlü 1 + 1 üst geçitler, rampalar, kolonlar, zemine indirme ve sökme.
 - 5.6c • Tüneller ve yer altı görünümü.
 - 5.6d • Serbest açı, çapraz yol ve dönel kavşak için yol grafiği ile eski kayıt dönüşümü.
-- Refüjlü ve ağaçlı bulvar, yaya ve bisiklet yolu, ışık, otopark, otobüs, tren ve tramvay hatları.
+- 5.6e • Refüjlü ve ağaçlı bulvarlar, yaya ve bisiklet yolları.
+- Trafik ışıkları, otopark, otobüs, tren ve tramvay hatları.
 
 ## 5.7 • Şehir hikâyesi
 - Yerleşimden dünya şehrine dokuz nüfus basamağı, yapı kilitleri, kutlama ve ortak ödüller. Süresiz bireysel ve ortak görevler.

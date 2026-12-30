@@ -1,4 +1,5 @@
 export const config = {
+  rotary: 220,
   viaduct: 40,
   tunnel: 66,
   cash: 2000,

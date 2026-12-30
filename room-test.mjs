@@ -451,3 +451,27 @@ test("Mahalle sınırını çizen düzenler ve geri alma yabancı mahalleyi koru
  assert.throws(()=>send(r,"a",{type:"play",cmd:{type:"undo"}}))
  assert.equal(r.city.wards[0].name,"Yaz")
 })
+
+test("Kavşak dönüşümü sahipliği korur, yalnız sahibi yıkabilir", () => {
+  const r = room();
+  const road = {
+    type: "road",
+    at: { x: 12, z: 2 },
+    end: { x: 6, z: 2 },
+    turn: 0,
+  };
+  send(r, "a", { type: "play", cmd: road });
+  const cmd = {
+    type: "road",
+    alignment: "circle",
+    at: { x: 9, z: 2 },
+    turn: 0,
+  };
+  assert.throws(() => send(r, "b", { type: "play", cmd }));
+  send(r, "a", { type: "play", cmd });
+  assert.equal(r.city.board["9,2"].owner, "a");
+  assert.equal(r.city.board["8,2"].owner, "a");
+  assert.throws(() => play(r, "b", "remove", 9, 2));
+  play(r, "a", "remove", 9, 2);
+  assert(!r.city.board["8,2"]);
+});

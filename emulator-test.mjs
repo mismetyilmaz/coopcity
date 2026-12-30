@@ -327,6 +327,39 @@ try {
   await tunnelVisitor.send(removeTunnel);
   await tunnelVisitor.send({ type: "play", cmd: { type: "undo" } });
   endTunnel();
+  const round = {
+    type: "play",
+    cmd: { type: "road", turn: 0, at: { x: 9, z: -6 }, alignment: "circle" },
+  };
+  const clients = await Promise.all([
+    joinAgain(players[2]),
+    joinAgain(players[9]),
+  ]);
+  const tries = await Promise.allSettled(clients.map((ch) => ch.send(round)));
+  assert.equal(tries.filter((r) => r.status === "fulfilled").length, 1);
+  const chosen = tries[0].status === "fulfilled" ? 0 : 1;
+  await assert.rejects(
+    clients[1 - chosen].send({
+      type: "play",
+      cmd: { type: "remove", turn: 0, at: round.cmd.at },
+    }),
+  );
+  await clients[chosen].send({
+    type: "play",
+    cmd: {
+      type: "road",
+      turn: 0,
+      at: { x: 9, z: -8 },
+      end: { x: 13, z: -10 },
+      alignment: "free",
+    },
+  });
+  const restoreGraph = await joinAgain(players[1]);
+  const stopGraph = restoreGraph.listen((r) => (snapshot = r), console.error);
+  assert.equal(snapshot.city.board["9,-6"].decor, "fountain");
+  assert.equal(snapshot.city.board["12,-9"].trace.z, -9.5);
+  stopGraph();
+  console.log("PASS rotary race, ownership, diagonal replay");
   console.log("PASS tunnel, ownership, replay, refund, undo");
   console.log("PASS viaduct, replay, lower, undo and ownership");
   console.log("PASS widening, ownership, replay, undo");

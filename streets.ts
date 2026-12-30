@@ -1,6 +1,7 @@
+import { position, distance, sampleEdge, smoothPoint } from "./alignment.ts";
 import { rampLinks } from "./viaduct.ts";
 import { roads } from "./config.ts";
-import { key, joined, fixed, adjacent } from "./network.ts";
+import { key, joined, fixed, neighbors } from "./network.ts";
 import { elevation, type Cuts } from "./world.ts";
 import type { Board, Point, Piece } from "./city.ts";
 export const directions = [
@@ -14,7 +15,7 @@ export const roadHeight = (x: number, z: number, cuts: Cuts) =>
   Math.max(0, elevation(x, z, cuts)) + 0.057;
 export function links(board: Board, p: Piece) {
   if (p.deck) return rampLinks(board, p);
-  return adjacent(p)
+  return neighbors(board, p)
     .map((q) => board[key(q)])
     .filter(
       (q) =>
@@ -35,6 +36,12 @@ export function links(board: Board, p: Piece) {
 }
 export function exits(board: Board, p: Piece) {
   return links(board, p).filter((q) => {
+    if (p.circle && q.circle)
+      return (
+        (p.x - p.circle.x) * (q.z - p.circle.z) -
+          (p.z - p.circle.z) * (q.x - p.circle.x) <
+        0
+      );
     const i = directions.findIndex(
       ([x, z]) => q.x === x + p.x && q.z === z + p.z,
     );
@@ -55,10 +62,139 @@ export type Box = (
   slant?: number,
   yaw?: number,
 ) => void;
+// One half-edge on each side of the node shares its tangent with the next tile.
+export function motion(board: Board, from: Piece, to: Piece, t: number) {
+  const first = t < 0.5,
+    p = first ? from : to;
+  if (!p.circle && !p.deck && (from.trace || to.trace)) {
+    const near = links(board, p);
+    if (near.length === 2) {
+      const prev = first ? near.find((q) => q !== to)! : from;
+      const next = first ? to : near.find((q) => q !== from)!;
+      return smoothPoint(
+        sampleEdge(p, prev, 0.5),
+        position(p),
+        sampleEdge(p, next, 0.5),
+        first ? t + 0.5 : t - 0.5,
+      );
+    }
+  }
+  return sampleEdge(from, to, t);
+}
+function ribbon(p: Piece, near: Piece[], box: Box) {
+  const center = position(p);
+  function slice(a: Point, b: Point, arc = false, open = false, mark = true) {
+    const len = distance(a, b);
+    if (len < 0.00001) return;
+    const dx = (b.x - a.x) / len,
+      dz = (b.z - a.z) / len;
+    function bar(
+      offset: number,
+      y: number,
+      h: number,
+      w: number,
+      col: string,
+      extra: number,
+    ) {
+      box(
+        (a.x + b.x) / 2 - p.x - dz * offset,
+        y,
+        (a.z + b.z) / 2 - p.z + dx * offset,
+        len + extra,
+        h,
+        w,
+        col,
+        0,
+        -Math.atan2(dz, dx),
+      );
+    }
+    bar(0, 0.003, 0.082, 0.64, asphaltColor, arc ? 0.036 : 0.014);
+    if (!arc && mark) bar(0, 0.049, 0.009, 0.021, "#ffd588", 0.006);
+    for (const sign of [-1, 1]) {
+      if (open && sign > 0) continue;
+      bar(0.34 * sign, 0.02, 0.099, 0.048, "#c5beb0", arc ? 0.036 : 0.012);
+      bar(0.295 * sign, 0.048, 0.008, 0.012, "#fff7dd", arc ? 0.033 : 0.009);
+    }
+  }
+  const c = p.circle;
+  if (c) {
+    const access = near.filter((n) => !n.circle);
+    for (const q of near.filter((n) => n.circle)) {
+      let a: Point = center;
+      for (let i = 1; i <= 5; i++) {
+        const b = sampleEdge(p, q, i / 10);
+        // The outside edge is on the right when following the traffic direction.
+        if (b.dx * (center.z - c.z) - b.dz * (center.x - c.x) > 0)
+          slice(a, b, true, !!access.length);
+        else slice(b, a, true, !!access.length);
+        a = b;
+      }
+    }
+    for (const q of access)
+      slice(center, sampleEdge(p, q, 0.5), false, false, false);
+    if (p.x !== c.x && p.z !== c.z) {
+      const dx = center.z - c.z,
+        dz = c.x - center.x;
+      for (const s of [-1, 1])
+        box(
+          center.x - p.x + dz * s * 0.048,
+          0.053,
+          center.z - p.z - dx * s * 0.048,
+          0.166,
+          0.012,
+          0.036,
+          "#fff9db",
+          0,
+          -Math.atan2(dz, dx) - s * 0.68,
+        );
+    }
+    return;
+  }
+  if (!near.length) {
+    box(center.x - p.x, 0.003, center.z - p.z, 0.64, 0.082, 0.64, asphaltColor);
+    return;
+  }
+  if (near.length === 2) {
+    const a = sampleEdge(p, near[0], 0.5),
+      b = sampleEdge(p, near[1], 0.5);
+    const n = Math.abs(a.dx * b.dz - a.dz * b.dx) < 0.001 ? 1 : 8;
+    let prev: Point = a;
+    for (let i = 1; i <= n; i++) {
+      const next = smoothPoint(a, center, b, i / n);
+      slice(prev, next);
+      prev = next;
+    }
+    return;
+  }
+  for (const q of near) {
+    const b = sampleEdge(p, q, 0.5);
+    const a =
+      near.length === 1
+        ? { x: center.x - b.dx * 0.34, z: center.z - b.dz * 0.34 }
+        : center;
+    slice(a, b, false, false, near.length === 1);
+  }
+  if (near.length >= 3)
+    for (let i = 0; i < 6; i++)
+      box(
+        center.x - p.x,
+        0.025,
+        center.z - p.z,
+        0.79,
+        0.096,
+        0.42,
+        asphaltColor,
+        0,
+        (i * Math.PI) / 6,
+      );
+}
+
 export function pavement(p: Piece, board: Board, box: Box) {
   const spec = roads[p.road ?? "street"],
     w = spec.width;
   const near = links(board, p);
+  if (p.trace || near.some((q) => q.trace || (q.x !== p.x && q.z !== p.z)))
+    return ribbon(p, near, box);
   const horizontal = near.some((q) => p.x !== q.x),
     vertical = near.some((q) => p.z !== q.z);
   const axis = vertical && !horizontal ? 1 : horizontal ? 0 : (p.dir ?? 0) % 2;

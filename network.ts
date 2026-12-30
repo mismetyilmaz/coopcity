@@ -1,5 +1,5 @@
 import { occupied } from "./plots.ts";
-import type { Board, Point } from "./city.ts";
+import type { Board, Point, Piece } from "./city.ts";
 import { limit } from "./world.ts";
 import { building } from "./config.ts";
 export const entry = { x: 14, z: -1 };
@@ -47,6 +47,18 @@ export function joined(a: Board[string], b: Board[string]) {
     (p) => p.kind !== "bridge" || (p.axis === "z" ? a.x === b.x : a.z === b.z),
   );
 }
+// A diagonal must be explicitly traced. Old saves still use four-way adjacency.
+export function neighbors(board: Board, p: Piece) {
+  const ns = adjacent(p);
+  if (p.kind === "road")
+    for (const dx of [-1, 1])
+      for (const dz of [-1, 1]) {
+        const q = board[p.x + dx + "," + (p.z + dz)];
+        if (q?.kind === "road" && (p.ports || q.ports) && joined(p, q))
+          ns.push({ x: q.x, z: q.z });
+      }
+  return ns;
+}
 export function connected(board: Board) {
   const queue = [{ x: limit, z: entry.z }];
   const used = occupied(board);
@@ -59,7 +71,7 @@ export function connected(board: Board) {
       reached.add(key(span));
       queue.push(span);
     }
-    for (const n of adjacent(p)) {
+    for (const n of neighbors(board, board[key(p)])) {
       const id = key(used[key(n)] ?? n),
         next = board[id]?.kind;
       if (!next || next === "decor" || reached.has(id)) continue;

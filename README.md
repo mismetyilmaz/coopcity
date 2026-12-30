@@ -1,6 +1,6 @@
 # Çiykent • Söğüt Vadisi
 
-Sürüm 5.6c. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
+Sürüm 5.6d. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
 
 ## Ana menü
 
@@ -415,3 +415,13 @@ Hedef genişlikteki kareler ücretsiz geçilir. Mevcut yönler, bağlantılar ve
 - Bu sürüm tek yer altı katı ve düz 1 + 1 yolları destekler. Su, dış otoyol, diğer tüneller ve viyadüklerle aynı kareden geçilemez. Bağımsız hatları yüzey yollarıyla bağlayabilirsin.
 
 Çevrimiçi oyuncular güncel sayfayı yüklemeli. Firebase kuralları değişmedi. Üretim derlemesini 127.0.0.1 üzerinde 4181 portunda sunarken `node tunnel-test.mjs` ile inşa, yer altı görünümü, sökme ve geri alma adımlarını üç ekran boyutunda dene.
+
+## 5.6d • Serbest yollar, virajlar ve dönel kavşaklar
+
+**Yol** menüsünün üst sırasındaki araçlar çift yönlü 1 + 1 karayolları içindir. Masaüstünde sürükleyip bırak, dokunmatik ekranda **Onayla** ile tamamla.
+
+- **Serbest açı** ile başlangıç ve bitiş karesini seç. Uçlar ızgaraya oturur. Aradaki asfalt her açıda düz çizilir. Birbirine bağlamak istediğin yolları ortak bir kareden geçir. İki çapraz yol karelerin arasında kesişirse araç işlemi durdurur.
+- **Viraj** ile iki nokta arasında yumuşak bir yay çiz. Ters tarafa kıvırmak için karşı uçtan başla. İki araçta da tek çizimde yatay ve dikey uzaklık en fazla 128 kare olabilir. Yeni yol karesi 10 altındır. Su üzerinde otomatik köprü için standart yol aracını kullan.
+- **Dönel kavşak** için 3×3 boş alanın veya kendine ait isimsiz 1 + 1 kavşağın ortasına dokun. Dört ana yönden yol bağlayabilirsin. Fıskiyenin çevresinde araçlar saat yönünün tersine ilerler. Yayalar iki yönde de yürür. Yeni kavşak 220 altındır. Dönüşümde kullanılan mevcut her yol karesi bedelden 10 altın düşürür. Yıkma aracı kavşağın tamamını kaldırır ve 110 altını iade eder.
+
+Mevcut şehirler önceki bağlantılarını korur. Kayıt dönüştürmek veya Firebase kurallarını değiştirmek gerekmez. Ortak şehre girmeden önce herkes güncel sayfayı yüklemeli. Üretim derlemesini 127.0.0.1 üzerinde 4181 portunda sunarken `node alignment-test.mjs` ile üç ekran boyutunda araçları ve geri almayı sınayabilirsin.

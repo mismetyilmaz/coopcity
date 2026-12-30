@@ -1,3 +1,4 @@
+import { validAlignment } from "./alignment.ts";
 import { validDecks } from "./viaduct.ts";
 import { validWards, type Ward } from "./wards.ts";
 import { decorCost, landCost } from "./config.ts";
@@ -145,7 +146,7 @@ export function restore(raw: string): Save {
     valid(
       p.ports === undefined ||
         (Array.isArray(p.ports) &&
-          p.ports.length <= 4 &&
+          p.ports.length <= 8 &&
           p.ports.every(
             (s) => typeof s === "string" && /^-?\d+,-?\d+$/.test(s),
           )),
@@ -178,7 +179,7 @@ export function restore(raw: string): Save {
     );
     city.board[id] = p;
   }
-  valid(validDecks(city.board));
+  valid(validDecks(city.board) && validAlignment(city.board));
   for (const id in entrance()) valid(city.board[id]?.kind === "road");
   valid(
     [v.x, v.z, v.angle, v.scale].every(Number.isFinite) &&

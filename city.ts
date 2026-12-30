@@ -1,4 +1,12 @@
 import {
+  ring,
+  rotary,
+  trace,
+  validAlignment,
+  openAccess,
+  type Alignment,
+} from "./alignment.ts";
+import {
   decks,
   validDecks,
   planSpan,
@@ -43,6 +51,7 @@ export type Build = {
   at: Point;
   end?: Point;
   zFirst?: boolean;
+  alignment?: Alignment;
   lift?: Lift;
   widen?: boolean;
   road?: Road;
@@ -50,6 +59,8 @@ export type Build = {
   turn: number;
 };
 export type Piece = Point & {
+  trace?: Point;
+  circle?: Point;
   tunnel?: true;
   span?: Point;
   deck?: Deck;
@@ -256,6 +267,10 @@ function basePlan(city: City, c: Build, owner?: string) {
   const result = (
     error:
       | ""
+      | "circleSpace"
+      | "traceSpace"
+      | "traceLength"
+      | "traceWater"
       | "tunnelPick"
       | "tunnelMouth"
       | "tunnelWater"
@@ -417,6 +432,47 @@ function basePlan(city: City, c: Build, owner?: string) {
       }
     return first!;
   }
+  const shape = type === "road" ? c.alignment : undefined;
+  if (
+    shape &&
+    (c.lift ||
+      c.widen ||
+      (c.road && c.road !== "street") ||
+      !["free", "arc", "circle"].includes(shape))
+  )
+    return result("bounds");
+  const island = type === "remove" ? board[key(at)]?.circle : undefined;
+  if (shape === "circle" || island) {
+    const center = island ?? { x: at.x, z: at.z };
+    cells = [center, ...ring(center).map(({ x, z }) => ({ x, z }))];
+    if (island) {
+      for (const q of cells) {
+        const p = board[key(q)];
+        if (!p?.circle || (p.owner && p.owner !== owner))
+          return result("roadOwner");
+        delete board[key(q)];
+      }
+      cost = -config.rotary * config.refund;
+    } else {
+      if (
+        cells.some(
+          (q) =>
+            !inside(city, q) ||
+            !valid(q) ||
+            valid(q)?.water ||
+            fixed(q) ||
+            motorway(q.x, q.z) ||
+            used[key(q)]?.plot,
+        )
+      )
+        return result("circleSpace");
+      const amount = rotary(board, center, owner);
+      if (typeof amount !== "number") return result(amount);
+      cost = amount;
+    }
+    if (!openAccess(board)) return result("access");
+    return result(cost > city.cash ? "funds" : "");
+  }
   if (type === "road" && c.lift) {
     if (
       c.widen ||
@@ -445,7 +501,25 @@ function basePlan(city: City, c: Build, owner?: string) {
     cost = amount;
     return result(cost > city.cash ? "funds" : "");
   }
-  if (type === "road") cells = line(at, end, c.zFirst);
+  if (type === "road") {
+    if (shape) {
+      cells = trace(at, end, shape === "arc");
+      if (!cells.length || new Set(cells.map(key)).size !== cells.length)
+        return result("traceLength");
+      if (cells.some((q) => !valid(q) || valid(q)?.water))
+        return result("traceWater");
+      if (
+        cells.some((q) => {
+          const p = board[key(q)];
+          return (
+            p &&
+            (p.kind !== "road" || p.span || fixed(q) || p.road !== "street")
+          );
+        })
+      )
+        return result("traceSpace");
+    } else cells = line(at, end, c.zFirst);
+  }
   if (type === "road" && c.widen) {
     if (!c.road) return result("roadOnly");
     const target = roads[c.road];
@@ -571,7 +645,7 @@ function basePlan(city: City, c: Build, owner?: string) {
               : b.z > a.z
                 ? 1
                 : 3;
-      if (city.routes) board[k].ports = [];
+      if (city.routes || shape) board[k].ports = [];
       board[k].round = city.routes || c.round !== false;
       board[k].dir = dir;
       board[k].road = r;
@@ -582,7 +656,7 @@ function basePlan(city: City, c: Build, owner?: string) {
     }
   }
   let linked = false;
-  if (city.routes && type === "road") {
+  if ((city.routes || shape) && type === "road") {
     // A stroke contributes edges only along the traced path. Aligned ends snap
     // to the next road so extending an existing street still takes one gesture.
     function connect(a: Point, b: Point) {
@@ -604,21 +678,34 @@ function basePlan(city: City, c: Build, owner?: string) {
       }
     }
     for (let i = 1; i < cells.length; i++) connect(cells[i - 1], cells[i]);
-    for (const i of new Set([0, cells.length - 1])) {
-      const p = cells[i];
-      if (city.board[key(p)] || board[key(p)].kind !== "road") continue;
-      const prev = cells[i === 0 ? 1 : i - 1];
-      for (const q of adjacent(p)) {
-        const road = city.board[key(q)];
-        if (road?.kind !== "road") continue;
-        const axis = q.z === p.z ? 0 : 1;
-        if ((road.dir ?? 0) % 2 !== axis) continue;
-        if (prev && (q.x !== 2 * p.x - prev.x || q.z !== 2 * p.z - prev.z))
-          continue;
-        connect(p, q);
+    if (!shape)
+      for (const i of new Set([0, cells.length - 1])) {
+        const p = cells[i];
+        if (city.board[key(p)] || board[key(p)].kind !== "road") continue;
+        const prev = cells[i === 0 ? 1 : i - 1];
+        for (const q of adjacent(p)) {
+          const road = city.board[key(q)];
+          if (road?.kind !== "road") continue;
+          const axis = q.z === p.z ? 0 : 1;
+          if ((road.dir ?? 0) % 2 !== axis) continue;
+          if (prev && (q.x !== 2 * p.x - prev.x || q.z !== 2 * p.z - prev.z))
+            continue;
+          connect(p, q);
+        }
       }
-    }
   }
+  if (
+    shape &&
+    cells.some(
+      (p, i) =>
+        i > 0 &&
+        p.x !== cells[i - 1].x &&
+        p.z !== cells[i - 1].z &&
+        !board[key(p)].ports &&
+        !board[key(cells[i - 1])].ports,
+    )
+  )
+    return result("traceSpace");
   if (!cost && !linked) return result("same");
   if (type === "road" && cells.length > 1) {
     const a = cells[0],
@@ -669,6 +756,7 @@ export function plan(
 ): ReturnType<typeof basePlan> {
   const r = checkedPlan(city, c, owner);
   if (!r.error) {
+    if (!validAlignment(r.board)) return { ...r, error: "traceSpace" };
     const over = decks(city.board);
     if (
       (over.size || c.lift) &&
@@ -706,7 +794,11 @@ function checkedPlan(
       cost = 0;
     const cells: Point[] = [];
     for (const at of points) {
-      const r = basePlan({ ...city, board }, { type: "remove", at, turn: 0 });
+      const r = basePlan(
+        { ...city, board },
+        { type: "remove", at, turn: 0 },
+        owner,
+      );
       if (r.error) return { ...r, cells: points };
       if (
         r.cells.some(
@@ -886,7 +978,7 @@ function perform(
         )
           return city;
       }
-      if (!validDecks(board)) return city;
+      if (!validDecks(board) || !validAlignment(board)) return city;
       if (last.sides && !validWards(space, city.wards ?? [])) return city;
       if (last.sides && city.cuts.some((q) => !inside(space, q))) return city;
     }

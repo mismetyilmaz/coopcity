@@ -1483,3 +1483,7 @@ body.wardMode :is(section,output,#actions),body.wardMode #pins div:not(.wardLabe
 #tunnelOverlay[hidden]{display:none}
 body:has(#tunnelOverlay:not([hidden])) #pins {visibility:hidden}
 @media(max-width:520px){[data-view="roads"] .tabs{display:grid;grid-template-columns:1fr 1fr}[data-view="roads"] .tabs button{min-height:44px}}
+.alignments{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.roadChoices .alignments button{display:flex;flex-direction:column;gap:4px;padding:8px 2px;min-height:88px;height:auto;justify-content:center;background:#d9ebdb;color:#175842;line-height:1.15}
+.alignments small{color:#80551c}
+.roadChoices .alignments button:hover{background:#c3e2c7}
