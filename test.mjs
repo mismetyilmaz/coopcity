@@ -1613,3 +1613,70 @@ test("Aynı gün şehir yenilendiğinde bekleyen yolcu çoğalmaz", () => {
   for (let t = 2; t < 22; t++) life.update(now + t * 100);
   assert.equal(life.buses()[0].onboard, 1);
 });
+import { railNetwork, stepRail, railPoint } from "./rail.ts";
+function railCity(track, stop) {
+  let c = run(fresh(21), plant(track, 4, -1, { x: 10, z: -1 }));
+  c = run(c, plant(stop, 4, -2));
+  return run(c, plant(stop, 10, -2));
+}
+for (const [track, stop, price] of [
+  ["rail", "depot", 28],
+  ["tram", "tramStop", 18],
+]) {
+  test(track + " • Ray uzatma, istasyon, kesinti, geri alma ve kayıt", () => {
+    const c = railCity(track, stop);
+    const n = railNetwork(c.board);
+    assert.equal(n.routes.length, 1);
+    assert.equal(n.routes[0].path.length, 12);
+    assert.equal(n.unserved.size, 0);
+    assert.equal(
+      plan(c, plant(track, 10, -1, { x: 12, z: -1 })).cost,
+      price * 2,
+    );
+    assert.equal(plan(c, plant(stop, 4, 0)).error, "occupied");
+    const cut = run(c, cmd("remove", 7, -1));
+    assert.equal(railNetwork(cut.board).unserved.size, 2);
+    assert.equal(railNetwork(cut.board).routes.length, 0);
+    const back = run(cut, { type: "undo" });
+    const saved = restore(
+      portable({ title: "Kıyı", city: back, camera: start }),
+    );
+    assert.equal(railNetwork(saved.city.board).routes[0].path.length, 12);
+  });
+  test(
+    track + " • Araç iki uçta da durur, yön değiştirir ve model hareket eder",
+    () => {
+      const c = railCity(track, stop),
+        scene = new Scene(),
+        life = streetLife(scene);
+      life.reset(c.board, ground(c), [], 1);
+      life.update(100);
+      const r = life.rail().routes[0];
+      assert(r.wait > 0);
+      const mesh = scene.children.find(
+        (m) => m.isInstancedMesh && m.instanceMatrix.count === 60,
+      );
+      const before = mesh.instanceMatrix.array.slice();
+      for (let i = 2; i < 35; i++) life.update(i * 100);
+      assert.notDeepEqual(mesh.instanceMatrix.array, before);
+      assert(mesh.instanceMatrix.array.every(Number.isFinite));
+      for (let i = 0; i < 90 && r.index !== 6; i++) stepRail(r, 0.1);
+      assert.equal(r.index, 6);
+      assert(r.wait > 0);
+      for (let i = 0; i < 120 && r.index !== 0; i++) stepRail(r, 0.1);
+      assert.equal(r.index, 0);
+      assert(r.wait > 0);
+    },
+  );
+}
+test("Ray ve tramvay ağı karışmaz, virajlar yumuşak ve istasyonlar sıralı", () => {
+  let c = railCity("rail", "depot");
+  assert.equal(plan(c, plant("tramStop", 6, -2)).error, "access");
+  assert.equal(plan(c, plant("tram", 6, -1)).error, "occupied");
+  c = run(c, plant("rail", 10, -1, { x: 10, z: 4 }));
+  c = run(c, plant("depot", 11, 4));
+  const r = railNetwork(c.board).routes[0];
+  assert.equal(r.stops.length, 3);
+  const a = railPoint(r, 6);
+  assert(a.x < 10 && a.x > 9.5 && a.z > -1 && a.z < -0.5);
+});

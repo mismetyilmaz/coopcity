@@ -1,3 +1,4 @@
+import { isTrack } from "./rail.ts";
 import { employment, adults, population } from "./families.ts";
 import { workforce, beauty } from "./config.ts";
 import { occupied } from "./plots.ts";
@@ -8,7 +9,7 @@ function surroundings(board: Board) {
   const values = new Map<Piece, Set<string>>(),
     used = occupied(board);
   for (const d of Object.values(board)) {
-    if (d.kind !== "decor" || !d.decor) continue;
+    if (d.kind !== "decor" || !d.decor || isTrack(d.decor)) continue;
     for (let x = -beauty.radius; x <= beauty.radius; x++)
       for (let z = -beauty.radius; z <= beauty.radius; z++) {
         if (x * x + z * z > beauty.radius ** 2) continue;

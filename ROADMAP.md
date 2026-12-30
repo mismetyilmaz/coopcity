@@ -35,7 +35,7 @@ Her adım ayrı oynanabilir sürüm. Komut ve kayıt uyumluluğu, otomatik test,
 - 5.6e • Refüjlü ve ağaçlı bulvarlar, yaya ve bisiklet yolları.
 - 5.6f • Trafik ışıkları ve otoparklar.
 - 5.6g • Otobüs hatları ve duraklar.
-- 5.6h • Tren ve tramvay hatları.
+- 5.6h • Tren ve tramvay hatları, bağımsız ray ağları, istasyonlar ve duraklar.
 
 ## 5.7 • Şehir hikâyesi
 - Yerleşimden dünya şehrine dokuz nüfus basamağı, yapı kilitleri, kutlama ve ortak ödüller. Süresiz bireysel ve ortak görevler.

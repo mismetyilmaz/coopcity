@@ -1,3 +1,4 @@
+import { isTrack, trackFor, boarding } from "./rail.ts";
 import { platform } from "./transit.ts";
 import {
   ring,
@@ -235,6 +236,7 @@ export function threshold(city: City, k: Lot) {
 }
 export function paintable(d?: Decor) {
   return (
+    isTrack(d) ||
     d === "forest" ||
     d === "path" ||
     d === "fence" ||
@@ -327,6 +329,10 @@ function basePlan(city: City, c: Build, owner?: string) {
           ? { x: at.x, z: end.z }
           : { x: end.x, z: at.z };
       cells = line(at, tip, c.zFirst);
+      if (isTrack(d)) {
+        cells = cells.filter((p) => board[key(p)]?.decor !== d);
+        if (!cells.length) return result("same");
+      }
     }
     for (const p of cells) {
       if (!inside(city, p)) return result("area");
@@ -338,16 +344,30 @@ function basePlan(city: City, c: Build, owner?: string) {
       const bus = d === "stop" ? c.bus : undefined;
       if (bus !== undefined && (!Number.isInteger(bus) || bus < 1 || bus > 4))
         return result("empty");
-      const turn = bus
-        ? fronts.findIndex((_, i) => platform(board, p, i))
-        : d === "pier"
-          ? [1, 3, 0, 2][water]
-          : cells.length > 1
-            ? cells[1].x === at.x
-              ? 1
-              : 0
-            : c.turn;
+      const track = trackFor(d);
+      const turn = isTrack(d)
+        ? 0
+        : track
+          ? fronts.findIndex((_, i) => boarding(board, p, i, track))
+          : bus
+            ? fronts.findIndex((_, i) => platform(board, p, i))
+            : d === "pier"
+              ? [1, 3, 0, 2][water]
+              : cells.length > 1
+                ? cells[1].x === at.x
+                  ? 1
+                  : 0
+                : c.turn;
       if (turn < 0) return result("access");
+      if (
+        track &&
+        Object.values(board).some(
+          (q) =>
+            q.decor === d &&
+            boarding(board, q, q.turn, track) === boarding(board, p, turn, track),
+        )
+      )
+        return result("occupied");
       if (
         bus &&
         Object.values(board).some(
@@ -358,6 +378,15 @@ function basePlan(city: City, c: Build, owner?: string) {
       )
         return result("occupied");
       board[key(p)] = {
+        ...(track
+          ? {
+              stopOrder:
+                Object.values(board).reduce(
+                  (n, q) => (q.decor === d ? Math.max(n, q.stopOrder ?? 0) : n),
+                  0,
+                ) + 1,
+            }
+          : {}),
         ...(bus
           ? {
               bus,

@@ -522,6 +522,10 @@ export const landscapeText = {
   flowers: "Çiçeklik",
   bush: "Çalı",
   forest: "Orman fırçası",
+  rail: "Tren rayı",
+  tram: "Tramvay rayı",
+  depot: "Tren istasyonu",
+  tramStop: "Tramvay durağı",
   stop: "Durak",
   bench: "Bank",
   lamp: "Sokak lambası",
@@ -778,4 +782,20 @@ export const transitText = {
   hint: "Durak ekle",
   onboard: "yolcu",
   waiting: "bekleyen",
+};
+export const railText = {
+  menu: "Raylı sistem",
+  train: "Tren",
+  tram: "Tramvay",
+  intro:
+    "Boş arazide rayı sürükleyerek çiz. Aynı rayın iki farklı noktasının yanına istasyon veya durak yerleştir.",
+  access: "Eşleşen rayın yanına yerleştir",
+  active: "Seferde",
+  idle: "Bağlantı bekliyor",
+  routes: "hat",
+  stops: "durak",
+  trackHint: "Ray çizmek için sürükle",
+  overlap: "Bu ray zaten döşenmiş",
+  unserved: "bağlantı bekliyor",
+  platform: "Aynı ray karesinde bir durak var",
 };

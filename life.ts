@@ -1,3 +1,5 @@
+import { railNetwork, stepRail } from "./rail.ts";
+import { rollingStock } from "./rail-model.ts";
 import { lines, fleet, drive, platform } from "./transit.ts";
 import { signals } from "./signals.ts";
 import { advance, intersections } from "./traffic.ts";
@@ -25,6 +27,8 @@ type Trip = {
   waiting?: boolean;
 };
 export function streetLife(scene: T.Scene) {
+  let network = railNetwork({});
+  const trains = rollingStock(scene);
   const lights = signals(scene);
   let nodes = new Map<Piece, Piece[]>();
   const freight = new WeakMap<Piece, number>();
@@ -50,6 +54,23 @@ export function streetLife(scene: T.Scene) {
     epoch = 0,
     lastDay = -1;
   function reset(b: Board, c: Cuts, outings: Outing[], day: number) {
+    const nextNetwork = railNetwork(b);
+    for (const r of nextNetwork.routes) {
+      const old = network.routes.find(
+        (o) => o.track === r.track && key(r.path[0]) === key(o.path[0]),
+      );
+      if (
+        old &&
+        old.path.length === r.path.length &&
+        old.path.every((p, i) => key(p) === key(r.path[i]))
+      ) {
+        r.index = old.index;
+        r.progress = old.progress;
+        r.wait = old.wait;
+      }
+    }
+    network = nextNetwork;
+    trains.reset(network.routes.length);
     routes = lines(b);
     const next = fleet(routes);
     for (const bus of next) {
@@ -227,6 +248,8 @@ export function streetLife(scene: T.Scene) {
     const dt = Math.max(0, Math.min(0.18, (now - last) / 1000));
     last = now;
     lights.update(now);
+    for (const r of network.routes) stepRail(r, dt);
+    trains.update(network.routes, cuts);
     n = 0;
     wheels.count = 0;
     const phase = Math.min(
@@ -489,5 +512,11 @@ export function streetLife(scene: T.Scene) {
     models.instanceMatrix.needsUpdate = true;
     if (models.instanceColor) models.instanceColor.needsUpdate = true;
   }
-  return { reset, update, buses: () => buses, routes: () => routes };
+  return {
+    reset,
+    update,
+    rail: () => network,
+    buses: () => buses,
+    routes: () => routes,
+  };
 }

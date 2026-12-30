@@ -383,6 +383,21 @@ try {
   });
   await assert.rejects(gardener.send(stopCmd(9)));
   await gardener.send(stopCmd(3));
+  const builder = await joinAgain(players[6]);
+  const railBuild = (decor, x, z, end) => ({
+    type: "play",
+    cmd: { type: "decor", decor, at: { x, z }, end, turn: 0 },
+  });
+  await builder.send(railBuild("rail", 5, 10, { x: 10, z: 10 }));
+  await builder.send(railBuild("depot", 5, 11));
+  const conductor = await joinAgain(players[5]);
+  await conductor.send(railBuild("depot", 10, 11));
+  await assert.rejects(
+    conductor.send({
+      type: "play",
+      cmd: { type: "remove", at: { x: 6, z: 10 }, turn: 0 },
+    }),
+  );
   const newView = await joinAgain(players[1]);
   await assert.rejects(
     newView.send({
@@ -398,6 +413,9 @@ try {
   assert.equal(snapshot.city.board["8,16"].kind, "parking");
   assert.equal(snapshot.city.board["11,16"].bus, 3);
   assert.equal(snapshot.city.board["11,16"].turn, 2);
+  const { railNetwork } = await import("./rail.ts");
+  assert.equal(railNetwork(snapshot.city.board).routes[0].stops.length, 2);
+  console.log("PASS shared rail line, ownership and replay");
   finishWays();
   console.log("PASS bus stop, invalid line rejection, replay");
   console.log("PASS urban paths, upgrade ownership and replay");

@@ -1,6 +1,6 @@
 # Çiykent • Söğüt Vadisi
 
-Sürüm 5.6g. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
+Sürüm 5.6h. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
 
 ## Ana menü
 
@@ -462,3 +462,15 @@ Tarayıcı testi için üretim derlemesini 127.0.0.1:4181 adresinde çalıştır
 - Çevrimiçi şehirde oyuncular aynı hatlara durak ekleyebilir. Durakların konumu, sırası ve hat numarası kaydedilir. Otobüs konumu ve yolcu sayıları cihazda canlandırılır. Önceki sürümlerde yerleştirilen dekoratif durakları hatta katmak için kaldırıp hat seçerek yeniden yerleştir.
 
 Tarayıcı testi için üretim derlemesini 127.0.0.1:4181 adresinde sun ve ayrı terminalde `node bus-test.mjs` çalıştır. Test üç ekran boyutunda ikinci durak inşasını, hat durumunu ve geri almayı kontrol eder.
+
+## 5.6h • Tren ve tramvay
+
+**Yol → Raylı sistem** menüsünde tren rayı kare başına 28, tramvay rayı 18 altındır. Tren istasyonu 320, tramvay durağı 140 altın tutar.
+
+1. Bir ray türü seç ve boş kara karelerinde sürükle. Tek seferde en fazla 32 kare döşe. Aynı türde mevcut raydan devam edersen yalnız yeni karelerin bedeli alınır.
+2. Aynı ray ağında iki farklı karenin yanına uygun istasyon veya durak koy. Yapı otomatik olarak raya döner. Menüde hat ve durak sayısını, bağlantı bekleyenleri ve sefer durumunu görürsün.
+3. Birbirine kenardan değen aynı türdeki raylar birleşir. Her bağımsız ağda en az iki bağlı istasyon varsa bir araç çalışır. İstasyonlara eklenme sırasıyla en kısa ray yolu üzerinden gider, son duraktan aynı yolla geri döner. Bağlantıyı kesersen kalan ağlara göre seferler yeniden hesaplanır.
+
+Raylar karayolu veya su üzerinden geçmez. Yol ağına bağlanmak gerekmez. Bu sürümde raylı ulaşımın yolcu, bilet veya işletme bütçesi hesabı yoktur. Raylar, istasyonlar ve sıraları kaydedilir. Anlık araç konumları her cihazda yerel olarak canlandırılır.
+
+Üretim derlemesi 127.0.0.1:4181 üzerinde açıkken `node rail-test.mjs` ile üç ekran boyutunda ray çizimi, istasyon kurma, sefer durumu ve geri almayı sınayabilirsin. Araç hareketleri ve bağlantı kesintileri `npm test` kapsamındadır.

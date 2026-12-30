@@ -42,3 +42,5 @@ Müzik ve işlem sesleri sound.ts içinde özgün nota dizileri ve Web Audio API
 5.6f • Trafik lambaları, otopark, bariyer, tabela ve park edilmiş otomobiller özgün Three.js geometrileriyle kod içinde üretildi.
 
 5.6g • Hat renkli otobüsler, durak çatıları ve yolcular kod içinde Three.js geometrileriyle üretildi.
+
+5.6h • Raylar, traversler, tren istasyonları, tramvay durakları ve vagonlar Three.js geometrileriyle kod içinde üretildi.

@@ -1,3 +1,5 @@
+import { railway } from "./rail-model.ts";
+import { isTrack, trackFor } from "./rail.ts";
 import { colors as busColors } from "./transit.ts";
 import { doorway } from "./tunnels.ts";
 import { rise, portal, roadSurface } from "./viaduct.ts";
@@ -134,7 +136,7 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
       };
       // Sample in world coordinates so adjoining tiles share a continuous surface.
       const bend =
-        piece?.kind === "road" &&
+        (piece?.kind === "road" || isTrack(piece?.decor)) &&
         (!!deck?.tunnel ||
           [0, -0.5, 0.5].some((dx) =>
             [0, -0.5, 0.5].some((dz) => height(p.x + dx, p.z + dz) > 0),
@@ -197,6 +199,10 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
         box(0, 0.04, 0, width - 0.03, 0.05, depth - 0.03, shade);
       if (!piece || (bad && piece.kind !== "house")) continue;
       if (piece.kind === "decor" && piece.decor) {
+        if (isTrack(piece.decor) || trackFor(piece.decor)) {
+          railway(box, piece, board);
+          continue;
+        }
         if (piece.bus)
           box(0, 0.741, 0, 0.81, 0.026, 0.46, busColors[piece.bus - 1]);
         ornament(piece.decor, box, shape, Math.abs(p.x * 31 + p.z * 17));
