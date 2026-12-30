@@ -26,3 +26,5 @@ Müzik ve işlem sesleri sound.ts içinde özgün nota dizileri ve Web Audio API
 5.1 dekor modelleri ve arazi fırçaları proje içinde kodla üretildi. Menü simgeleri sistem emoji yazı tipini kullanır.
 
 5.2 durağı, kamyon ve ev ayrıntıları Three.js geometrileri ile kodda oluşturuldu. Sakin adları örnek veri olarak yazıldı.
+
+5.3 tarım ve işleme tesislerinin tamamı workshop.ts içinde geometrik şekillerle oluşturuldu. Harici model veya doku kullanılmadı.

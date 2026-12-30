@@ -34,11 +34,12 @@ export function badge(
     case "money": {
       const n = !active
         ? 0
-        : service(p.kind)
-          ? -config.services[p.kind].fee
-          : shop(p.kind)
-            ? config.shops[p.kind].tax * config.rates[rate].factor
-            : (h?.tax ?? 0);
+        : (b.commerce?.records.get(p)?.income ??
+          (service(p.kind)
+            ? -config.services[p.kind].fee
+            : shop(p.kind)
+              ? config.shops[p.kind].tax * config.rates[rate].factor
+              : (h?.tax ?? 0)));
       return mark(String(Math.round(n)), n < 0 ? red : n > 0 ? green : blue);
     }
     case "happy":

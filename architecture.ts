@@ -5,6 +5,7 @@ export const groups = {
   health: ["clinic", "hospital", "dental", "ambulance"],
   safety: ["police", "fire", "guard", "rescue"],
   culture: ["park", "garden", "sports", "pool", "theatre", "museum", "fund"],
+  production: Object.keys(config.plants),
   retail: [
     "market",
     "pharmacy",

@@ -968,3 +968,49 @@ test("Sabah iş ve okul, akşam park, ilk gün taşınma",()=>{
  for(const a of plans)for(let i=1;i<a.path.length;i++)assert.equal(Math.abs(a.path[i].x-a.path[i-1].x)+Math.abs(a.path[i].z-a.path[i-1].z),1)
  assert(!routine(s.board,eco52(s),2,21).some(a=>a.kind==="truck"))
 })
+
+import {chains} from "./config.ts"
+import {workshop} from "./workshop.ts"
+const report53=(s,owner)=>budget(s.board,s.rate,owner,false,true,true,false,true,true)
+function supplyCity(){
+ let s=run({...localCity(),jobs:true,production:true},cmd("road",14,0,{x:1,z:0}))
+ for(let i=4;i<10;i++)s=run(s,cmd("house",i,-1))
+ return s
+}
+for(const [farm,processor,store] of chains)test(farm+" üretimi, ithalat ve yerel tedarik",()=>{
+ let s=run(run(run(supplyCity(),cmd("house",10,-1)),cmd("house",11,-1)),cmd(store,11,1))
+ const get=(s)=>report53(s).commerce.records.get(s.board["11,1"])
+ const base=get(s)
+ assert(base.clients>0)
+ assert.equal(base.imported,base.clients)
+ s=run(s,cmd(processor,7,1))
+ assert(get(s).income>base.income)
+ assert.equal(get(s).imported,0)
+ assert(report53(s).commerce.records.get(s.board["7,1"]).imported>0)
+ s=run(s,cmd(farm,3,1))
+ assert.equal(report53(s).commerce.records.get(s.board["7,1"]).imported,0)
+ assert(Math.abs(get(s).bonus-.45)<.00001)
+ assert.equal(day(s).cash,s.cash+report53(s).net)
+ const restored=restore(portable({city:s,title:"Çiftlik",camera:start})).city
+ assert.equal(report53(restored).net,report53(s).net)
+ assert.equal(get(run(s,{type:"undo"})).bonus,.30)
+})
+test("Müşteriler tek mağazaya gider, bağlantı kopunca gelir kesilir",()=>{
+ let s=run(run(supplyCity(),cmd("market",4,1)),cmd("market",9,1))
+ const shops=report53(s).commerce.records
+ assert.equal(shops.get(s.board["4,1"]).clients,12)
+ assert.equal(shops.get(s.board["9,1"]).clients,12)
+ s=run(s,cmd("remove",11,0))
+ assert.equal(report53(s).commerce.records.size,0)
+ assert.equal(report53(s).gross,0)
+})
+test("Üretim kataloğu ve tüm tesis modelleri",()=>{
+ assert.deepEqual(groups.production.sort(),Object.keys(config.plants).sort())
+ for(const k of groups.production){
+ let n=0
+ const check=(...params)=>{n++;assert(params.filter(p=>typeof p==="number").every(Number.isFinite))}
+ workshop(k,check,check,false)
+ assert(n>10)
+ assert.equal(plan({...town52(),peak:0},cmd(k,5,1)).error,"locked")
+ }
+})

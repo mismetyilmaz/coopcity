@@ -143,6 +143,30 @@ try {
     type: "play",
     cmd: { type: "market", at: { x: 14, z: -2 }, turn: 0 },
   });
+  const before53 = channel(winner.db, winner.uid, code);
+  await before53.enter("back");
+  const close53 = before53.listen(({ city }) => {
+    const market = city.board["14,-2"];
+    const ledger = budget(
+      city.board,
+      city.rate,
+      loser.uid,
+      false,
+      true,
+      true,
+      false,
+      city.jobs,
+      city.production,
+    );
+    assert.equal(ledger.commerce.records.get(market).clients, 0);
+    assert.equal(ledger.gross, 0);
+    assert.equal(ledger.houses.get(city.board["14,1"]).work, 5);
+  }, console.error);
+  close53();
+  await fresh.send({
+    type: "play",
+    cmd: { type: "house", at: { x: 13, z: -1 }, turn: 0 },
+  });
   const visitor52 = channel(winner.db, winner.uid, code);
   await visitor52.enter("back");
   const off52 = visitor52.listen(({ city }) => {
@@ -157,9 +181,12 @@ try {
       true,
       false,
       city.jobs,
+      city.production,
     );
+    assert.equal(city.production, true);
+    assert.equal(b.commerce.records.get(city.board["14,-2"]).income, 8);
     assert.equal(b.labor.jobs.get(house)[0].owner, loser.uid);
-    assert.equal(b.houses.get(house).work, 5);
+    assert.equal(b.houses.get(house).work, 3);
   }, console.error);
   off52();
   console.log("PASS employment and family replay");

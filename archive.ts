@@ -68,6 +68,8 @@ export function restore(raw: string): Save {
     peak: c.peak,
     purchased: c.purchased,
     districts: !!c.districts,
+    jobs: true,
+    production: true,
     routes: !!c.routes,
   };
   for (const side of ["west", "east", "north", "south"] as const) {

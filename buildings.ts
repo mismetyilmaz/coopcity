@@ -11,7 +11,8 @@ import { shopSigns } from "./signs.ts";
 import { commercial, houseStyles } from "./architecture.ts";
 import { pavement, asphaltColor } from "./streets.ts";
 import { elevation, type Cuts } from "./world.ts";
-import { shop } from "./config.ts";
+import { workshop } from "./workshop.ts";
+import { plant, shop } from "./config.ts";
 
 import { entry, frontage } from "./network.ts";
 import { service, home, building } from "./config.ts";
@@ -323,6 +324,8 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
               ghost ? shade : j % 2 ? "#ffbc44" : "#fff3db",
             ]);
         }
+      } else if (plant(piece.kind)) {
+        workshop(piece.kind, box, shape, simple);
       } else if (service(piece.kind) || shop(piece.kind)) {
         const h = commercial(piece.kind, box);
         if (!simple) details(piece.kind, h, box, shape);

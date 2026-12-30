@@ -341,3 +341,24 @@ test("Taşan transfer ve eski komut gün veya bakiye değiştirmez",()=>{
  assert.throws(()=>apply(r,'a',pay,31000,1),/stale/)
  assert.deepEqual(r,before)
 })
+
+import {budget as finances53} from "./economy.ts"
+import {fresh as new53} from "./city.ts"
+test("Ortak üretimin gelirleri tesis ve mağaza sahibine ayrı yansır",()=>{
+ const r=room()
+ r.city={...new53(21),jobs:true,production:true,peak:100}
+ for(const player of Object.values(r.players))player.cash=20000
+ send(r,"a",{type:"play",cmd:{type:"road",turn:0,at:{x:14,z:0},end:{x:1,z:0}}})
+ for(let i=4;i<10;i++)play(r,"b","house",i,-1)
+ play(r,"b","bakery",11,1)
+ play(r,"a","mill",7,1)
+ play(r,"a","wheat",3,1)
+ const ledger=id=>finances53(r.city.board,r.city.rate,id,false,true,true,false,true,true)
+ const a=ledger("a"),b=ledger("b")
+ assert.equal(a.gross,Math.round(18+31*1.3))
+ assert(Math.abs(b.commerce.records.get(r.city.board["11,1"]).bonus-.45)<1e-6)
+ const startA=r.players.a.cash,startB=r.players.b.cash
+ apply(r,"a",{type:"tick"},30000)
+ assert.equal(r.players.a.cash,startA+a.net)
+ assert.equal(r.players.b.cash,startB+b.net)
+})

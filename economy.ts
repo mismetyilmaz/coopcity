@@ -24,6 +24,7 @@ function surroundings(board: Board) {
   cache.set(board, result);
   return result;
 }
+import { trade } from "./trade.ts";
 import { served } from "./reach.ts";
 import { center } from "./plots.ts";
 import { connected, key } from "./network.ts";
@@ -41,11 +42,15 @@ export function budget(
   districts = true,
   legacyRadius = false,
   jobs = false,
+  production = false,
 ) {
   const active = connected(board);
   const routes = legacyRadius ? undefined : served(board, active);
   const all = Object.values(board).filter((p) => active.has(key(p)));
-  const labor = employment(board, all);
+  const labor = employment(board, all, production);
+  const commerce = production
+    ? trade(board, all, active, labor.employers, rate)
+    : undefined;
   const nearby = all.flatMap((p) =>
     service(p.kind) ? [{ ...p, ...c.services[p.kind] }] : [],
   );
@@ -70,8 +75,11 @@ export function budget(
     }
   >();
   for (const p of all) {
-    if ((!owner || owner === p.owner) && shop(p.kind))
-      total += c.shops[p.kind].tax * c.rates[rate].factor;
+    if (!owner || owner === p.owner) {
+      if (commerce) total += commerce.records.get(p)?.income ?? 0;
+      else if (shop(p.kind))
+        total += c.shops[p.kind].tax * c.rates[rate].factor;
+    }
     if (!home(p.kind)) continue;
     const types = new Map<string, number>();
     const reach = routes?.get(key(p));
@@ -143,6 +151,7 @@ export function budget(
   }
   return {
     active,
+    commerce,
     labor,
     houses,
     people,
@@ -162,6 +171,7 @@ export function advance(city: City): City {
     !!city.districts,
     !!city.legacyRadius,
     !!city.jobs,
+    !!city.production,
   );
   const board = { ...city.board };
   for (const [id, p] of Object.entries(board)) {

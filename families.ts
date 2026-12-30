@@ -1,5 +1,5 @@
 import type { Board, Piece } from "./city.ts";
-import { config, home, shop, service, workforce } from "./config.ts";
+import { plant, config, home, shop, service, workforce } from "./config.ts";
 import { key } from "./network.ts";
 import { squares } from "./plots.ts";
 
@@ -14,11 +14,13 @@ export const population = (p: Piece) =>
     ? Math.round(config.homes[p.kind].people * config.levels[p.level - 1])
     : 0;
 export const capacity = (p: Piece) =>
-  (shop(p.kind) || service(p.kind)) && p.kind !== "fund"
-    ? squares(p).length * workforce.jobsPerTile
-    : 0;
+  plant(p.kind)
+    ? 4
+    : (shop(p.kind) || service(p.kind)) && p.kind !== "fund"
+      ? squares(p).length * workforce.jobsPerTile
+      : 0;
 export const adults = (n: number) => 2 * Math.floor(n / 4) + Math.min(n % 4, 2);
-function allocate(all: Piece[]) {
+function allocate(all: Piece[], spread: boolean) {
   const employers = new Map<Piece, number>(),
     jobs = new Map<Piece, Piece[]>();
   let slots = 0,
@@ -55,15 +57,21 @@ function allocate(all: Piece[]) {
       const used = employers.get(target)! + 1;
       employers.set(target, used);
       employed++;
-      if (used === capacity(target)) index++;
+      if (spread) {
+        if (used === capacity(target)) places.splice(index, 1);
+        else index++;
+        if (index >= places.length) index = 0;
+      } else if (used === capacity(target)) index++;
     }
   return { slots, workers, employed, jobs, employers };
 }
-const cache = new WeakMap<Board, ReturnType<typeof allocate>>();
-export function employment(board: Board, all: Piece[]) {
+const shared = new WeakMap<Board, ReturnType<typeof allocate>>();
+const original = new WeakMap<Board, ReturnType<typeof allocate>>();
+export function employment(board: Board, all: Piece[], spread = false) {
+  const cache = spread ? shared : original;
   let result = cache.get(board);
   if (!result) {
-    result = allocate(all);
+    result = allocate(all, spread);
     cache.set(board, result);
   }
   return result;

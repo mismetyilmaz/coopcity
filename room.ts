@@ -232,6 +232,7 @@ export function apply(
             !!r.city.districts,
             !!r.city.legacyRadius,
             !!r.city.jobs,
+            !!r.city.production,
           ).net,
       );
     r.city = { ...advance(r.city), cash: 0 };

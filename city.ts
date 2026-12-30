@@ -101,6 +101,7 @@ type Change = {
   owner: string;
 };
 export type City = {
+  production?: boolean;
   jobs?: boolean;
   legacyRadius?: boolean;
   multiLot?: boolean;

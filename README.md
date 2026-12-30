@@ -1,6 +1,6 @@
 # Çiykent • Söğüt Vadisi
 
-Sürüm 5.2. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
+Sürüm 5.3. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
 
 ## Ana menü
 
@@ -181,6 +181,8 @@ Hastane | 90 | 2480 | −52 | %26 | 120
 
 ### İşyerleri
 
+Bu tablodaki vergiler tam personel ve yeterli müşteri ile normal oranda elde edilen taban değerlerdir.
+
 | Yapı | Nüfus hedefi | Fiyat | Günlük vergi veya bakım | Bonus | Yol karesi |
 |---|---:|---:|---:|---:|---:|
 Market | 0 | 180 | +16 | — | 13
@@ -318,3 +320,23 @@ Mutluluk 50 olunca evin bahçesi çiçeklenir. 70 olunca çok katlı evlere balk
 Görsel yürüyüşler her gün en fazla 12 evden örneklenir ve rota araması başına 768 yol karesi taranır. Ekonomi tüm bağlı evleri hesaba katar. Duraklarda bekleme görseldir. Henüz otobüs seferi yoktur.
 
 Eski kayıtlar açılabilir. Çevrimiçi oyunda herkes sayfayı yenilemeli. Firebase kurallarında değişiklik gerekmez. Üretim derlemesini 127.0.0.1 üzerinde 4181 portunda sunup node family-test.mjs ile masaüstü ve mobil panel testlerini çalıştırabilirsin.
+
+## 5.3 • İşletmeler ve üretim
+
+Yapılar → İşyerleri → Üretim sekmesinden tesis seç. Üst çubuktan bütçeyi açıp Üretim ve tedarik düğmesine basarak günlük arz, talep ve ithalatı gör. Gez modunda bir işletmeye dokununca personel, tahmini vergi ve varsa tedarik ayrıntıları gösterilir.
+
+| Ham madde tesisi | İşleme tesisi | Mağaza | İlk tesislerin nüfus eşikleri |
+|---|---|---|---|
+| Buğday tarlası | Un değirmeni | Fırın | 8 / 12 |
+| Süt çiftliği | Mandıra | Market | 16 / 20 |
+| Meyve bahçesi | Meyve suyu tesisi | Kafe | 24 / 28 |
+| Pamuk tarlası | Dokuma atölyesi | Giyim mağazası | 36 / 44 |
+| Oduncu kampı | Kereste fabrikası | Mobilyacı | 52 / 60 |
+
+Her sakin, yol erişim sınırı içindeki her mağaza türü için en yakın işletmenin bir müşterisi sayılır. Eşit uzaklıkta önce x, sonra z koordinatı küçük olan kazanır. Müşterisi olmayan mağaza vergi getirmez. İş pozisyonu başına dört müşteride talep çarpanı en yüksek değerine ulaşır. Personel çarpanı %25 ile %100 arasındadır. Her işyerine sırayla personel atanır.
+
+Her üretim tesisi dört kişi çalıştırır. Her çalışan günde sekiz birim üretir. Üretim tesisinin taban vergisi dolulukla orantılıdır. Günlük ihtiyaçlar şehir genelinde paylaşılır. Ham madde işleme tesisleri arasında, işlenen ürünler mağazalar arasında taleple orantılı dağıtılır. Eksik miktar otomatik ithal edilir. İthalat için kasadan ayrıca para çekilmez. Günlük üretim fazlası stoklanmaz. Fiziksel nakliye simülasyonu yoktur.
+
+Yerel ham madde işleyicinin gelirini %30’a kadar artırır. Yerel ürün satışı mağazaya en fazla %30, o ürünün yerel ham maddesi ise ayrıca en fazla %15 katkı sağlar. Gelir yapı sahibine gider. Fiyatlar ve çarpanlar config.ts içinde bulunur.
+
+Çevrimiçi şehirlerde herkes sayfayı yenilemeli. Eski komutlar kaydedildikleri sürümün ekonomisiyle tekrar oynatılır. Yeni kurala geçmek için Firebase değişikliği gerekmez. Tarayıcı kontrolü için üretim derlemesini 127.0.0.1 adresinde 4181 portunda sun ve node trade-test.mjs çalıştır.

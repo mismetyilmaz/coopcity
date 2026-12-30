@@ -48,7 +48,16 @@ import { key } from "./city";
 import { eco } from "./tr";
 import { houseStyles } from "./architecture";
 import { needs, budget, mood } from "./economy";
-import { config, building, service, lots, type Lot, type Rate } from "./config";
+import { supplyText as st } from "./tr";
+import {
+  config,
+  plant,
+  building,
+  service,
+  lots,
+  type Lot,
+  type Rate,
+} from "./config";
 import { ui } from "./tr";
 import { layer } from "./buildings";
 import * as T from "three";
@@ -162,7 +171,7 @@ let group: "homes" | "public" | "shops" = "homes";
 let sub: keyof typeof groups = "education";
 let road: Road = "street";
 const publicGroups = ["education", "health", "safety", "culture"] as const;
-const shopGroups = ["retail", "food", "other"] as const;
+const shopGroups = ["retail", "food", "other", "production"] as const;
 let stars = readList("stars5"),
   recent = readList("recent5");
 let filterBy = "all",
@@ -223,8 +232,9 @@ function catalogue() {
      const data = lots[k],
        required = threshold(city, k),
        locked = required > city.peak;
-     const detail =
-       k === "fund"
+     const detail = plant(k)
+       ? st.base + " " + config.plants[k].tax + " 🪙 · 4 " + st.work
+       : k === "fund"
          ? onlineText.pay
          : "fee" in data
            ? "−" +
@@ -235,7 +245,7 @@ function catalogue() {
              range(k) +
              " " +
              eco.radius
-           : "+" +
+           : (shop(k) ? st.base + " " : "+") +
              data.tax +
              " 🪙" +
              ("people" in data
@@ -246,7 +256,7 @@ function catalogue() {
                  range(k) +
                  " " +
                  eco.radius);
-     return `<div class="lotCard"><button id="lot-${k}" ${locked ? "disabled" : ""}><div>${home(k) ? emojis[i % 5] : shop(k) ? "🏪" : "🏛️"} ${ui[k]}</div><em>${sizeText(k)} · ${price(k)} 🪙 ${locked ? " · 🔒 " + required + " 👥" : ""}</em><em>${detail}</em></button><button class="star" id="star-${k}" aria-label="${sc.star} · ${ui[k]}" aria-pressed="${stars.includes(k)}">${stars.includes(k) ? "★" : "☆"}</button></div>`;
+     return `<div class="lotCard"><button id="lot-${k}" ${locked ? "disabled" : ""}><div>${home(k) ? emojis[i % 5] : plant(k) ? "🌾" : shop(k) ? "🏪" : "🏛️"} ${ui[k]}</div><em>${sizeText(k)} · ${price(k)} 🪙 ${locked ? " · 🔒 " + required + " 👥" : ""}</em><em>${detail}</em></button><button class="star" id="star-${k}" aria-label="${sc.star} · ${ui[k]}" aria-pressed="${stars.includes(k)}">${stars.includes(k) ? "★" : "☆"}</button></div>`;
    })
    .join("")}</div>`;
   const box = panel.querySelector<HTMLElement>(".lots")!;
@@ -385,7 +395,8 @@ const stats = document.createElement("button");
 stats.id = "stats";
 document.body.append(stats);
 let report = budget(city.board, city.rate);
-let mode: "families" | "decor" | "catalog" | "budget" | "roads" = "budget";
+let mode: "supply" | "families" | "decor" | "catalog" | "budget" | "roads" =
+  "budget";
 const signed = (n: number) => (n >= 0 ? "+" : "") + n;
 const pins = document.createElement("div");
 pins.id = "pins";
@@ -440,6 +451,7 @@ const coop = online(
       ? { ...save.city, multiLot: true, legacyRadius: false }
       : fresh();
     city.jobs = true;
+    city.production = true;
     state = save?.camera ?? { ...arrival };
     choose("move");
     hud();
@@ -507,6 +519,7 @@ function hud() {
     true,
     false,
     !!city.jobs,
+    !!city.production,
   );
   pins.replaceChildren();
   labels = [];
@@ -618,7 +631,28 @@ function familyPanel() {
   panel.querySelector("button")!.onclick = () => panel.close();
   panel.scrollTop = scroll;
 }
+function supplyPanel() {
+  panel.dataset.view = "supply";
+  const scroll = panel.scrollTop;
+  const rows =
+    report.commerce?.totals
+      .map((r, i) => {
+        const step = (label: string, n: number, d: number) =>
+          `<div class="supplyLine"><b>${label}</b><span>${st.output} ${n} · ${st.demand} ${d}</span></div><progress max="${d || 1}" value="${Math.min(n, d)}"></progress>`;
+        return `<article><strong>${st.products[i]} → ${ui[r.store]}</strong><small>${ui[r.farm]} · ${ui[r.mill]}</small>${step(st.raw, r.raw, r.needed)}${step(st.goods, r.output, r.demand)}<div class="supplyLine"><b>${st.imported} · ${r.imports} ${st.units}</b><span>${r.demand ? st.local + " %" + Math.round(100 * Math.min(r.output / r.demand, 1)) : st.empty}</span></div></article>`;
+      })
+      .join("") ?? "";
+  panel.innerHTML = `<div class="heading">${st.title}<button aria-label="${tr.close}">×</button></div><div class="goal">${st.auto}</div>${rows}<button id="backBudget">${st.back}</button>`;
+  panel.querySelector("button")!.onclick = () => panel.close();
+  el("backBudget").onclick = () => {
+    mode = "budget";
+    renderPanel();
+    panel.scrollTop = 0;
+  };
+  panel.scrollTop = scroll;
+}
 function renderPanel() {
+  if (mode === "supply") return supplyPanel();
   if (mode === "families") return familyPanel();
   if (mode === "decor") return decorPanel();
   if (mode === "roads") return roadMenu();
@@ -645,7 +679,7 @@ function renderPanel() {
   const rates = Object.keys(config.rates) as Rate[];
   panel.innerHTML =
     `<div class="heading">${eco[mode]}<button aria-label="${tr.close}">×</button></div>
- <div class="goal">${target}</div>` +
+ <div class="goal">${target}</div><button id="supplyBtn">🌾 ${st.title} ›</button>` +
     `<div class="rows">${[
       [eco.tax, b.gross],
       [eco.fees, b.fees],
@@ -667,6 +701,11 @@ function renderPanel() {
       .join("")}</div>
  ${eco.rate}<div class="rates">${rates.map((k) => '<button id="rate-' + k + '" aria-pressed="' + (k === city.rate) + '">' + eco[k] + "<em>×" + config.rates[k].factor + " · " + signed(config.rates[k].mood) + " 🙂</em></button>").join("")}</div><p>${eco.growth}</p>`;
   panel.querySelector("button")!.onclick = () => panel.close();
+  el("supplyBtn").onclick = () => {
+    mode = "supply";
+    renderPanel();
+    panel.scrollTop = 0;
+  };
   for (const rate of rates) {
     el("rate-" + rate).disabled = !coop.host;
     el("rate-" + rate).onclick = () => commit({ type: "rate", rate });
@@ -713,13 +752,50 @@ function inspect(p: Point) {
     return (fixed(p) ? ui.gate + " · " : "") + tabs[item.road ?? "street"];
   if (!report.active.has(key(p)))
     return (
-      (building(k) ? (service(k) ? ui.closed : ui.emptyHome) : ui[k]) +
+      (building(k) ? (!home(k) ? ui.closed : ui.emptyHome) : ui[k]) +
       " · " +
       ui.isolated
     );
   const staff = capacity(item)
     ? " · 💼 " + (report.labor.employers.get(item) ?? 0) + "/" + capacity(item)
     : "";
+  const sale = report.commerce?.records.get(item);
+  if (sale && (shop(k) || plant(k))) {
+    const link = report.commerce?.totals.find(
+      (r) => r.store === k || r.mill === k || r.farm === k,
+    );
+    const line = plant(k)
+      ? st.output + " " + sale.output + " " + st.units
+      : st.customers + " " + sale.clients + reachText(k);
+    const chain = link
+      ? " · " + ui[link.farm] + " → " + ui[link.mill] + " → " + ui[link.store]
+      : "";
+    const supply =
+      link && link.farm !== k
+        ? " · " +
+          st.local +
+          " " +
+          sale.local +
+          " · " +
+          st.imported +
+          " " +
+          sale.imported +
+          " · " +
+          st.bonus +
+          " +%" +
+          Math.round(sale.bonus * 100)
+        : "";
+    return (
+      ui[k] +
+      staff +
+      " · +" +
+      sale.income.toFixed(2) +
+      " 🪙 · " +
+      line +
+      supply +
+      chain
+    );
+  }
   if (shop(k))
     return ui[k] + staff + " · +" + config.shops[k].tax + " 🪙" + reachText(k);
   if (h) {
@@ -1169,7 +1245,9 @@ function draw() {
     foreign && item ? Object.values(item.names ?? {}).join(" · ") : "";
   output.classList.toggle(
     "needs",
-    !!item && home(item.kind) && tool === "move",
+    !!item &&
+      (home(item.kind) || shop(item.kind) || plant(item.kind)) &&
+      tool === "move",
   );
   namesUI.display(
     owner && tool === "move"

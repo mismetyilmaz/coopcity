@@ -118,6 +118,28 @@ export const config = {
   museum: 940,
   theatre: 820,
   pool: 580,
+  wheat: 320,
+  mill: 520,
+  pasture: 420,
+  dairy: 620,
+  orchard: 380,
+  juice: 680,
+  cotton: 480,
+  textile: 860,
+  timber: 550,
+  sawmill: 960,
+  plants: {
+    wheat: { tax: 18, unlock: 8 },
+    mill: { tax: 31, unlock: 12 },
+    pasture: { tax: 23, unlock: 16 },
+    dairy: { tax: 37, unlock: 20 },
+    orchard: { tax: 21, unlock: 24 },
+    juice: { tax: 40, unlock: 28 },
+    cotton: { tax: 27, unlock: 36 },
+    textile: { tax: 51, unlock: 44 },
+    timber: { tax: 32, unlock: 52 },
+    sawmill: { tax: 57, unlock: 60 },
+  },
   market: 180,
   pharmacy: 230,
   mall: 1450,
@@ -225,7 +247,14 @@ export const config = {
     { people: 40, size: 20, price: 1000 },
   ],
 };
-export const lots = { ...config.homes, ...config.services, ...config.shops };
+export const plant = (k: string): k is keyof typeof config.plants =>
+  Object.hasOwn(config.plants, k);
+export const lots = {
+  ...config.plants,
+  ...config.homes,
+  ...config.services,
+  ...config.shops,
+};
 export type Rate = keyof typeof config.rates;
 export type Lot = keyof typeof lots;
 export const building = (k: string): k is Lot => Object.hasOwn(lots, k);
@@ -294,3 +323,18 @@ export type Sculpt = keyof typeof landCost;
 export const beauty = { radius: 3, points: 2, max: 8 };
 
 export const workforce = { mood: 5, income: 0.08, jobsPerTile: 2 };
+
+export const chains = [
+  ["wheat", "mill", "bakery"],
+  ["pasture", "dairy", "market"],
+  ["orchard", "juice", "cafe"],
+  ["cotton", "textile", "fashion"],
+  ["timber", "sawmill", "furniture"],
+] as const;
+export const tradeRules = {
+  perWorker: 8,
+  clientsPerSlot: 4,
+  localBonus: 0.3,
+  rawBonus: 0.15,
+  baseStaff: 0.25,
+};
