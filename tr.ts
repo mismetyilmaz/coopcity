@@ -348,3 +348,24 @@ export const menuText = {
   local: "Henüz kayıt yok",
   close: "Oyuna dön",
 };
+export const maps = {
+  off: "Normal görünüm",
+  happy: "Mutluluk",
+  health: "Sağlık",
+  education: "Eğitim",
+  trade: "Ticaret",
+  money: "Günlük gelir",
+  people: "Nüfus",
+  road: "Yol bağlantısı",
+  owner: "Mülkiyet",
+};
+export const mapText = {
+  title: "Bilgi katmanları",
+  mine: "Ben",
+  access: "✓ Erişim var · × Yok · ◆ Hizmet",
+  road: "✓ Bağlı · × Kopuk",
+  people: "Ev başına kişi",
+  money: "Vergi ve bakım · 🪙",
+  happy: "Ev başına %",
+  owner: "Yapı sahibi",
+};

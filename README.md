@@ -1,6 +1,6 @@
 # Çiykent • Söğüt Vadisi
 
-Aşama 4.7 / 5. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
+Sürüm 5.0a. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
 
 ## Ana menü
 
@@ -236,3 +236,9 @@ Derleme göreli dosya yolları kullanır. Böylece depo adı URL içinde bulunab
 ## Kod düzeni
 
 world.ts saf arazi sorgusunu ve yerel komutları, terrain.ts örneklenmiş 3B modelleri, main.ts girdi ve sahneyi, tr.ts arayüz metinlerini içerir. Kamera ve seçim kişiseldir. network.ts dış bağlantıdan erişilebilen yolları ve yapıları hesaplar. city.ts şehir komutlarını doğrulayıp uygular. economy.ts günlük hesapları, config.ts denge değerlerini, buildings.ts yapıların örneklenmiş modellerini içerir.
+
+## 5.0a • Bilgi katmanları
+
+Sağdaki üst üste duran katlar simgesinden bir görünüm seç. Alt açıklamaya dokunarak normal görünüme dön. Sağlık, eğitim ve ticarette ◆ etkin hizmet sağlayıcıyı, ✓ erişimi, × eksik bağlantı veya hizmeti gösterir. Günlük gelir, her yapının yuvarlanmış vergisini ya da eksi işaretiyle bakım giderini gösterir. Toplam kasada yuvarlama tüm gelirler toplandıktan sonra yapılır. Nüfus her evdeki kişi sayısıdır. Mülkiyet çevrimiçi oyunda oyuncu adı ve rengini kullanır.
+
+Üretim derlemesini 127.0.0.1:4174 üzerinde sunup Chromium yüklü Linux ortamında `node layers-test.mjs` ile üç ekran boyutunu dene. [Geliştirme planı](ROADMAP.md)

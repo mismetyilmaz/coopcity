@@ -1038,3 +1038,64 @@ header strong {
   outline: 3px solid #dfac483f;
   outline-offset: 2px;
 }
+#picker:popover-open {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 5px;
+  padding: 10px;
+  border: 0;
+  border-radius: 22px;
+  background: #fffaeb;
+  box-shadow: 0 8px 38px #1c423553;
+  max-height: 85dvh;
+  overflow: auto;
+}
+#picker button {
+  width: auto;
+  padding: 0 12px;
+  font-size: 14px;
+  min-height: 44px;
+}
+#picker button[aria-pressed="true"],
+#layers[aria-pressed="true"] {
+  background: #206450;
+  color: #fffbee;
+}
+#legend:not([hidden]) {
+  position: fixed;
+  bottom: 104px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  width: max-content;
+  max-width: 95vw;
+  background: #fffbee;
+  border-radius: 24px;
+  box-shadow: 0 3px 12px #18372640;
+  font-size: 14px;
+  padding: 0 16px;
+}
+#legend[hidden] {
+  display: none;
+}
+#pins .metric {
+  border-radius: 12px;
+  min-width: 16px;
+  text-align: center;
+  padding: 3px 5px;
+  font: bold 13px/1.15 system-ui;
+  max-width: 86px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 2px #0009;
+}
+@media (max-height: 520px), (max-width: 600px) {
+  #legend:not([hidden]) {
+    bottom: 78px;
+    font-size: 12px;
+    padding: 0 8px;
+  }
+  nav #layers {
+    height: 42px;
+  }
+}

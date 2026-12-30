@@ -780,3 +780,15 @@ test("Hastane uzun bir yolun öbür ucuna erişir, sağlık ocağı erişmez", (
   ])
     if (k !== "fund") assert(range(k) > 0);
 });
+
+import {badge} from './layers.ts'
+import {key as mapKey} from './network.ts'
+test('Katmanlar evin erişimini, nüfusunu, vergisini ve bağlantı kaybını yansıtır',()=>{
+ const p={x:1,z:0,kind:'house'}
+ const b={houses:new Map([[p,{covered:new Set(['clinic','market']),residents:4,tax:13.7,happy:71}]]),active:new Set([mapKey(p)])}
+ const get=k=>badge(k,p,b,'normal').text
+ assert.deepEqual(['health','trade','education','money','people','happy','road'].map(get),['✓','✓','×','14','4','%71','✓'])
+ b.active.clear()
+ b.houses.clear()
+ assert.deepEqual(['road','money','health'].map(get),['×','0','×'])
+})

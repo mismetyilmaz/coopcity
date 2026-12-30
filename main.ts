@@ -1,3 +1,5 @@
+import { badge, type View } from "./layers";
+import { maps, mapText } from "./tr";
 import { range, walk } from "./reach";
 import type { Piece, Board } from "./city";
 import { occupied, center, anchor as plotAnchor, sizeText } from "./plots";
@@ -300,6 +302,50 @@ const coop = online(
     }, config.daySeconds * 1000);
   },
 );
+let view: View = "off";
+const mapBtn = document.createElement("button");
+mapBtn.id = "layers";
+mapBtn.title = mapText.title;
+mapBtn.setAttribute("aria-label", mapText.title);
+mapBtn.innerHTML =
+  '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 7L12 2L22 7L12 12Z M2 12L12 17L22 12 M2 17L12 22L22 17"/></svg>';
+document.querySelector("nav")!.prepend(mapBtn);
+const picker = document.createElement("div");
+picker.id = "picker";
+picker.popover = "auto";
+mapBtn.popoverTargetElement = picker;
+const legend = document.createElement("button");
+legend.id = "legend";
+document.body.append(picker, legend);
+legend.hidden = true;
+for (const k of Object.keys(maps) as View[]) {
+  const b = document.createElement("button");
+  b.id = "map-" + k;
+  b.textContent = maps[k];
+  picker.append(b);
+  b.onclick = () => selectMap(k);
+}
+legend.onclick = () => selectMap("off");
+function selectMap(k: View) {
+  view = k;
+  picker.hidePopover();
+  for (const b of picker.children)
+    b.setAttribute("aria-pressed", String(b.id === "map-" + k));
+  mapBtn.setAttribute("aria-pressed", String(k !== "off"));
+  legend.hidden = k === "off";
+  if (k !== "off") {
+    legend.textContent =
+      maps[k] +
+      " · " +
+      (k === "trade" || k === "health" || k === "education"
+        ? mapText.access
+        : mapText[k]) +
+      "  ✕";
+    choose("move");
+  }
+  hud();
+  draw();
+}
 function hud() {
   parcel.update(city);
   report = budget(city.board, city.rate, coop.uid || undefined);
@@ -314,40 +360,59 @@ function hud() {
     !city.board[key(entry)]?.names?.x
   )
     label(entry, ui.gate, 1, true);
-  for (const p of Object.values(city.board))
-    if (building(p.kind) && !report.active.has(key(p)))
-      label(p, "!", p.kind === "flats" ? 1.4 + p.level * 0.335 : 1.25);
-  for (const [p, h] of report.houses) {
-    const status = mood(h.happy);
-    const floors =
-      houseStyles[p.kind as keyof typeof houseStyles][0] + p.level - 1;
-    label(p, status.icon, 0.75 + 0.335 * floors, true);
-    const node = labels.at(-1)!.node;
-    node.className = "mood";
-    node.title = status.icon + " %" + h.happy + " · 🪙 " + Math.round(h.tax);
-    node.setAttribute("aria-label", node.title);
-  }
-  const marked = new Set<string>();
-  for (const p of Object.values(city.board)) {
-    for (const a of Object.keys(p.names ?? {}) as Axis[]) {
-      if (marked.has(key(p) + a)) continue;
-      const run = targets(city.board, p, a);
-      for (const q of run) marked.add(key(q) + a);
-      const anchor =
-        run.find((q) => fixed(q) && q.x === entry.x) ??
-        run[Math.floor((run.length - 1) / 2)];
-      const height =
-        p.kind === "road"
-          ? 0.12
-          : p.kind === "bridge"
-            ? 0.44
-            : p.kind === "flats"
-              ? 1.55 + p.level * 0.34
-              : 1.22;
-      label(anchor, p.names![a]!, report.houses.has(p) ? 0.45 : height);
+  if (view !== "off") {
+    for (const p of Object.values(city.board)) {
+      if (!building(p.kind)) continue;
+      const info =
+        view === "owner"
+          ? {
+              text: coop.owner(p.owner) || mapText.mine,
+              color: coop.ownerColor(p.owner) || "#206450",
+            }
+          : badge(view, p, report, city.rate);
+      if (!info) continue;
+      label(p, info.text, 0.78, true);
       const node = labels.at(-1)!.node;
-      node.className = "placeTag";
-      node.title = p.names![a]!;
+      node.className = "mood metric";
+      node.style.background = info.color;
+      node.title = maps[view] + " · " + ui[p.kind] + " · " + info.text;
+    }
+  } else {
+    for (const p of Object.values(city.board))
+      if (building(p.kind) && !report.active.has(key(p)))
+        label(p, "!", p.kind === "flats" ? 1.4 + p.level * 0.335 : 1.25);
+    for (const [p, h] of report.houses) {
+      const status = mood(h.happy);
+      const floors =
+        houseStyles[p.kind as keyof typeof houseStyles][0] + p.level - 1;
+      label(p, status.icon, 0.75 + 0.335 * floors, true);
+      const node = labels.at(-1)!.node;
+      node.className = "mood";
+      node.title = status.icon + " %" + h.happy + " · 🪙 " + Math.round(h.tax);
+      node.setAttribute("aria-label", node.title);
+    }
+    const marked = new Set<string>();
+    for (const p of Object.values(city.board)) {
+      for (const a of Object.keys(p.names ?? {}) as Axis[]) {
+        if (marked.has(key(p) + a)) continue;
+        const run = targets(city.board, p, a);
+        for (const q of run) marked.add(key(q) + a);
+        const anchor =
+          run.find((q) => fixed(q) && q.x === entry.x) ??
+          run[Math.floor((run.length - 1) / 2)];
+        const height =
+          p.kind === "road"
+            ? 0.12
+            : p.kind === "bridge"
+              ? 0.44
+              : p.kind === "flats"
+                ? 1.55 + p.level * 0.34
+                : 1.22;
+        label(anchor, p.names![a]!, report.houses.has(p) ? 0.45 : height);
+        const node = labels.at(-1)!.node;
+        node.className = "placeTag";
+        node.title = p.names![a]!;
+      }
     }
   }
   const b = report;
@@ -568,6 +633,7 @@ function refresh() {
   );
 }
 function choose(k: Tool | "move") {
+  if (k !== "move" && view !== "off") selectMap("off");
   tool = k;
   el("turn").textContent =
     tool === "road" ? ["→", "↓", "←", "↑"][turn] : "↻ " + ui.turn;
@@ -762,7 +828,7 @@ dialog.querySelector("button")!.onclick = () => dialog.close();
 document.querySelectorAll("nav button,aside button").forEach((b) =>
   b.addEventListener("click", () => {
     const k = b.id;
-    if (k === "audio") return;
+    if (k === "audio" || k === "layers") return;
     if (k === "help") dialog.showModal();
     else if (k === "chatButton") coop.chat();
     else if (k === "home") send({ type: "reset" });

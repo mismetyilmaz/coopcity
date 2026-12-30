@@ -351,6 +351,7 @@ export function online(
     get host() {
       return !room || uid === room.host;
     },
+    ownerColor: (id?: string) => (room && id ? color(id) : undefined),
     owner: (id?: string) => (id ? room?.players[id]?.name : ""),
     play: (cmd: Command) => act({ type: "play", cmd }),
     signal(p: Point | null, tool: string, click = false) {
