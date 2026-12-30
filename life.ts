@@ -1,3 +1,4 @@
+import { lines, fleet, drive, platform } from "./transit.ts";
 import { signals } from "./signals.ts";
 import { advance, intersections } from "./traffic.ts";
 const empty = new Map<Piece, Piece[]>();
@@ -16,6 +17,7 @@ type Trip = {
   to: Piece;
   t: number;
   bike?: boolean;
+  bus?: ReturnType<typeof fleet>[number];
   walk: boolean;
   side: number;
   style: number;
@@ -34,6 +36,9 @@ export function streetLife(scene: T.Scene) {
   models.frustumCulled = false;
   models.count = 0;
   scene.add(models);
+  let routes = lines({}),
+    buses = fleet([]);
+  const arrived = new Set<string>();
   let trips: Trip[] = [],
     board: Board = {},
     cuts: Cuts = [];
@@ -45,6 +50,31 @@ export function streetLife(scene: T.Scene) {
     epoch = 0,
     lastDay = -1;
   function reset(b: Board, c: Cuts, outings: Outing[], day: number) {
+    routes = lines(b);
+    const next = fleet(routes);
+    for (const bus of next) {
+      const prev = buses.find((v) => v.line.id === bus.line.id);
+      if (
+        prev &&
+        prev.line.calls.size === bus.line.calls.size &&
+        prev.line.path.length === bus.line.path.length &&
+        prev.line.path.every((p, i) => key(p) === key(bus.line.path[i])) &&
+        [...prev.line.calls].every(
+          ([i, p]) =>
+            bus.line.calls.has(i) && key(bus.line.calls.get(i)!) === key(p),
+        )
+      ) {
+        Object.assign(bus, {
+          index: prev.index,
+          t: prev.t,
+          dwell: prev.dwell,
+          onboard: prev.onboard,
+          waiting: prev.waiting,
+        });
+      }
+    }
+    buses = next;
+    if (lastDay !== day) arrived.clear();
     plans = outings;
     for (const a of plans)
       if (a.house && !departures.has(a.house))
@@ -194,7 +224,7 @@ export function streetLife(scene: T.Scene) {
 
   let last = 0;
   function update(now: number) {
-    const dt = Math.min(0.18, (now - last) / 1000);
+    const dt = Math.max(0, Math.min(0.18, (now - last) / 1000));
     last = now;
     lights.update(now);
     n = 0;
@@ -204,7 +234,22 @@ export function streetLife(scene: T.Scene) {
       Math.max(0, (now - epoch) / (config.daySeconds * 1000)),
     );
     const scheduled: Trip[] = [];
-    plans.forEach(({ path, kind, side, house }, i) => {
+    for (const bus of buses) {
+      drive(bus, dt, now, nodes);
+      const { path } = bus.line;
+      scheduled.push({
+        bus,
+        kind: "stop",
+        from: path[bus.index],
+        to: path[(bus.index + 1) % path.length],
+        walk: false,
+        style: 0,
+        side: 1,
+        t: bus.t,
+      });
+    }
+    plans.forEach((outing, i) => {
+      const { path, kind, side, house, station } = outing;
       const evening = kind === "social",
         truck = kind === "truck";
       const start = (evening ? 0.61 : 0) + (i % 5) * 0.018;
@@ -229,6 +274,18 @@ export function streetLife(scene: T.Scene) {
           );
         freight.set(house, next);
         progress = next / n;
+      }
+      if (station && progress >= 1) {
+        const bus = buses.find((v) => v.line.id === station.bus);
+        if (bus) {
+          const rider = outing.rider ?? String(i);
+          if (!arrived.has(rider)) {
+            const id = key(station);
+            bus.waiting.set(id, Math.min(18, (bus.waiting.get(id) ?? 0) + 1));
+            arrived.add(rider);
+          }
+          return;
+        }
       }
       if (progress < 0 || progress > (truck ? 1 : kind === "stop" ? 2.5 : 1.4))
         return;
@@ -340,6 +397,37 @@ export function streetLife(scene: T.Scene) {
         "#438576",
         "#9c6789",
       ][style % 6];
+      if (trip.bus) {
+        const bus = trip.bus,
+          c = bus.line.color;
+        cube(0, 0.12, 0, 0.59, 0.16, 0.204, c);
+        cube(0, 0.225, 0, 0.574, 0.108, 0.197, "#203a4a");
+        cube(0, 0.29, 0, 0.59, 0.033, 0.21, "#fff3cf");
+        cube(-0.09, 0.316, 0, 0.195, 0.026, 0.136, c);
+        cube(0.29, 0.237, 0, 0.012, 0.033, 0.119, "#ffce57");
+        for (const s of [-1, 1]) {
+          for (const a of [-0.19, 0.19]) {
+            cube(a, 0.052, s * 0.095, 0.089, 0.098, 0.039, "#263238");
+            cube(a, 0.052, s * 0.118, 0.044, 0.043, 0.01, "#d5e0df");
+          }
+          for (let j = 0; j < 6; j++) {
+            cube(-0.22 + j * 0.084, 0.224, s * 0.1, 0.013, 0.108, 0.01, c);
+            if (j < bus.onboard)
+              cube(
+                -0.182 + j * 0.084,
+                0.218,
+                s * 0.102,
+                0.041,
+                0.046,
+                0.01,
+                "#ffd3a6",
+              );
+          }
+          cube(0.218, 0.159, s * 0.103, 0.071, 0.217, 0.012, "#203a4a");
+          cube(0.295, 0.099, s * 0.067, 0.01, 0.04, 0.038, "#fff9bd");
+        }
+        continue;
+      }
       if (bike) {
         bicycle(paint, now * 0.013 + style);
         continue;
@@ -366,6 +454,29 @@ export function streetLife(scene: T.Scene) {
         }
       }
     }
+    for (const bus of buses)
+      for (const station of bus.line.stations) {
+        const q = platform(board, station, station.turn)!;
+        const w = Math.min(4, bus.waiting.get(key(station)) ?? 0);
+        for (let i = 0; i < w; i++) {
+          const r = i * 0.136 - 0.21,
+            dx = q.x - station.x,
+            dz = q.z - station.z;
+          const x = station.x + dx * 0.32 + dz * r,
+            z = station.z + dz * 0.32 - dx * r;
+          moving.makeTranslation(x, roadHeight(x, z, cuts), z);
+          cube(
+            0,
+            0.1,
+            0,
+            0.069,
+            0.19,
+            0.065,
+            i % 2 ? "#efaa46" : bus.line.color,
+          );
+          cube(0, 0.225, 0, 0.064, 0.066, 0.067, "#ffca98");
+        }
+      }
     freewayCars(now, (p, d, style) => {
       moving
         .makeRotationY(-Math.atan2(d.z, d.x))
@@ -378,5 +489,5 @@ export function streetLife(scene: T.Scene) {
     models.instanceMatrix.needsUpdate = true;
     if (models.instanceColor) models.instanceColor.needsUpdate = true;
   }
-  return { reset, update };
+  return { reset, update, buses: () => buses, routes: () => routes };
 }

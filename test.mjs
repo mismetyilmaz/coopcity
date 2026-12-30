@@ -1547,3 +1547,69 @@ test("Otopark ikiye iki yer kaplar ve yalnız araç yoluna açılır", () => {
   assert.equal(plan(placed, cmd("road", 8, -2)).error, "occupied");
   assert.equal(run(placed, { type: "undo" }).cash, city.cash);
 });
+import { lines as busLines, drive, fleet } from "./transit.ts";
+const busStop = (x, z, bus = 1) => ({ ...plant("stop", x, z), bus });
+const busStreet = run(fresh(21), landscaped("street", 14, 0, 4, 0));
+const transitCity = run(run(busStreet, busStop(6, -1)), busStop(11, 1));
+test("Hat gidiş dönüş rotası kurar, yol kopunca durur ve geri alınınca başlar", () => {
+  const route = (c) => busLines(c.board)[0];
+  assert.equal(route(transitCity).status, "active");
+  assert.equal(route(transitCity).path.length, 10);
+  assert.equal(transitCity.board["11,1"].turn, 2);
+  const cut = run(transitCity, cmd("remove", 9, 0));
+  assert.equal(route(cut).status, "offline");
+  assert.equal(route(run(cut, { type: "undo" })).status, "active");
+  const saved = restore(
+    portable({ title: "Hat", city: transitCity, camera: start }),
+  );
+  assert.equal(route(saved.city).path.length, 10);
+});
+test("Hatlar ayrıdır, aynı hat aynı yol karesine iki kez durak koyamaz", () => {
+  assert.equal(plan(transitCity, busStop(6, 1)).error, "occupied");
+  assert.equal(plan(transitCity, busStop(6, 1, 2)).error, "");
+  assert.equal(plan(transitCity, busStop(6, 1, 9)).error, "empty");
+  assert.equal(plan(transitCity, busStop(6, 3)).error, "access");
+  const b = run(fresh(21), landscaped("cycle", 14, 0, 4, 0));
+  assert.equal(plan(b, busStop(6, 1)).error, "access");
+  const one = structuredClone(transitCity.board);
+  one["8,0"].road = "lane";
+  one["8,0"].dir = 0;
+  assert.equal(busLines(one)[0].status, "broken");
+});
+test("Otobüs durakta bekler, yolcu alır ve sonraki durakta indirir", () => {
+  const [bus] = fleet(busLines(transitCity.board));
+  bus.waiting.set("6,-1", 3);
+  for (let i = 0; i < 10; i++) drive(bus, 0.1, i * 100, new Map());
+  assert.equal(bus.t, 0);
+  for (let i = 10; i < 20; i++) drive(bus, 0.1, i * 100, new Map());
+  assert.equal(bus.onboard, 3);
+  assert.equal(bus.waiting.get("6,-1"), 0);
+  for (let i = 20; i < 74; i++) drive(bus, 0.1, i * 100, new Map());
+  assert.equal(bus.index, 5);
+  assert.equal(bus.onboard, 0);
+  assert(bus.dwell > 0);
+});
+test("Yıkımı geri almak durakların sırasını korur", () => {
+  const c = run(transitCity, busStop(8, 1));
+  const s = run(run(c, cmd("remove", 6, -1)), { type: "undo" });
+  assert.deepEqual(
+    busLines(s.board)[0].stations.map((p) => p.x),
+    [6, 11, 8],
+  );
+});
+test("Aynı gün şehir yenilendiğinde bekleyen yolcu çoğalmaz", () => {
+  const c = run(transitCity, cmd("house", 7, -1));
+  const trips = () => routine(c.board, eco52(c), 1, 21);
+  assert(trips().some((t) => t.station?.bus === 1));
+  const life = streetLife(new Scene());
+  const reset = () => life.reset(c.board, ground(c), trips(), 1);
+  reset();
+  const now = performance.now() + 10000;
+  life.update(now);
+  assert.equal(life.buses()[0].waiting.get("6,-1"), 1);
+  reset();
+  life.update(now + 100);
+  assert.equal(life.buses()[0].waiting.get("6,-1"), 1);
+  for (let t = 2; t < 22; t++) life.update(now + t * 100);
+  assert.equal(life.buses()[0].onboard, 1);
+});

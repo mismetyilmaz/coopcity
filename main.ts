@@ -1,3 +1,5 @@
+import { lines, type Line } from "./transit.ts";
+import { transitText as busText } from "./tr.ts";
 import { roadside } from "./alignment.ts";
 import { tunnelOverlay } from "./tunnels.ts";
 import { decks, surfaceCells, type Lift } from "./viaduct.ts";
@@ -314,6 +316,32 @@ let upgradeTab = false,
   flyTab = false,
   tunnelTab = false,
   lift: Lift | undefined;
+let busId = 1;
+function busPanel() {
+  panel.scrollTop = 0;
+  panel.dataset.view = "transit";
+  panel.innerHTML = `<div class="heading">🚌 ${busText.title}<button id="hideMenu" aria-label="${tr.close}">×</button></div>
+ <p>${busText.intro}</p><div class="busList">${life
+   .routes()
+   .map((l) => {
+     const b = life.buses().find((v) => v.line.id === l.id);
+     return `<button id="bus-${l.id}"><strong style="background:${l.color}">${l.id}</strong><div>${busText.names[l.id - 1]} · ${l.stations.length} ${busText.stop}<small>${busText[l.status]}${b ? " · " + l.path.length + " " + busText.length + "<br>" + b.onboard + " " + busText.onboard + " · " + [...b.waiting.values()].reduce((a, n) => a + n, 0) + " " + busText.waiting : ""}</small></div><em>+ ${decorCost.stop} 🪙</em></button>`;
+   })
+   .join("")}</div><button id="busBack">← ${busText.back}</button>`;
+  el("hideMenu").onclick = () => panel.close();
+  el("busBack").onclick = () => {
+    mode = "roads";
+    roadMenu();
+  };
+  for (let i = 1; i <= 4; i++)
+    el("bus-" + i).onclick = () => {
+      busId = i;
+      decoration = "stop";
+      turn = 0;
+      panel.close();
+      choose("decor");
+    };
+}
 function roadMenu(upgrade = false, fly = false, tunnel = false) {
   tunnelTab = tunnel;
   flyTab = fly;
@@ -383,6 +411,16 @@ function roadMenu(upgrade = false, fly = false, tunnel = false) {
       };
   }
   el("hideMenu").onclick = () => panel.close();
+  panel
+    .querySelector(".goal")!
+    .insertAdjacentHTML(
+      "beforebegin",
+      `<button id="transit">🚌 ${busText.title}</button>`,
+    );
+  el("transit").onclick = () => {
+    mode = "transit";
+    busPanel();
+  };
   el("newRoad").onclick = () => roadMenu();
   el("widen").onclick = () => roadMenu(true);
   el("fly").onclick = () => roadMenu(false, true);
@@ -496,6 +534,11 @@ function decorPanel() {
     };
   for (const k of decorGroups[category])
     el("plant-" + k).onclick = () => {
+      if (k === "stop") {
+        mode = "transit";
+        busPanel();
+        return;
+      }
       panel.close();
       turn = 0;
       if (Object.hasOwn(landCost, k)) {
@@ -514,7 +557,8 @@ const stats = document.createElement("button");
 stats.id = "stats";
 document.body.append(stats);
 let report = budget(city.board, city.rate);
-let mode: "supply" | "families" | "decor" | "catalog" | "budget" | "roads" =
+let mode:
+  "transit" | "supply" | "families" | "decor" | "catalog" | "budget" | "roads" =
   "budget";
 const signed = (n: number) => (n >= 0 ? "+" : "") + n;
 const pins = document.createElement("div");
@@ -846,6 +890,7 @@ function supplyPanel() {
   panel.scrollTop = scroll;
 }
 function renderPanel() {
+  if (mode === "transit") return busPanel();
   if (mode === "supply") return supplyPanel();
   if (mode === "families") return familyPanel();
   if (mode === "decor") return decorPanel();
@@ -922,7 +967,25 @@ const greenRoads = layer(scene, true, true);
 let suggested: Piece | undefined,
   shown: Piece | undefined,
   shownBoard: Board | undefined;
+let busPreview: Line | undefined, lastBus: Line | undefined;
 function coverage(source?: Piece) {
+  const l =
+    busPreview ??
+    (source?.bus
+      ? life.buses().find((b) => b.line.id === source?.bus)?.line
+      : undefined);
+  if (l || lastBus) {
+    if (l === lastBus) return;
+    lastBus = l;
+    shown = undefined;
+    greenRoads(
+      city.board,
+      l?.status === "active" ? [...new Set(l.path)] : [],
+      false,
+      ground(city),
+    );
+    if (l) return;
+  }
   if (!source || !range(source.kind)) source = undefined;
   if (source === shown && (!source || shownBoard === city.board)) return;
   shown = source;
@@ -942,6 +1005,14 @@ function inspect(p: Point) {
   if (!item) return !inside(city, p) ? landText.outside : "";
   const h = report.houses.get(item);
   const k = item.kind;
+  if (item.bus)
+    return (
+      busText.names[item.bus - 1] +
+      " · " +
+      busText.stop +
+      " · " +
+      busText[life.routes()[item.bus - 1].status]
+    );
   if (k === "decor") return item.decor ? garden[item.decor] : ui.decor;
   if (k === "road")
     return (fixed(p) ? ui.gate + " · " : "") + tabs[item.road ?? "street"];
@@ -1062,6 +1133,7 @@ hud();
 function refresh() {
   tunnelDraft = undefined;
   suggested = undefined;
+  busPreview = undefined;
   dirty = true;
   money.textContent = "🪙 " + city.cash.toLocaleString("tr-TR");
   for (const k of Object.keys(buttons))
@@ -1082,7 +1154,8 @@ function refresh() {
   el("multi").textContent = batch ? edits.single : edits.batch;
   el("undo").disabled = !city.last || city.cash + city.last.cost < 0;
   el("turn").hidden =
-    !(tool === "road" && !widening && roads[road].one) && tool !== "decor";
+    !(tool === "road" && !widening && roads[road].one) &&
+    (tool !== "decor" || decoration === "stop");
   el("cancel").hidden = tool === "move";
   el("ok").hidden = !draft || (!touch && !batch);
   if (batch) {
@@ -1109,7 +1182,9 @@ function refresh() {
     preview({});
     if (tool === "decor") {
       tip =
-        garden[decoration] +
+        (decoration === "stop"
+          ? busText.names[busId - 1] + " · " + busText.hint
+          : garden[decoration]) +
         " · " +
         decorCost[decoration] +
         " 🪙" +
@@ -1236,6 +1311,19 @@ function refresh() {
       r.cost +
       " 🪙";
   if (draft.decor || draft.sculpt) {
+    if (draft.bus) {
+      if (r.error === "access") tip = busText.access;
+      if (!r.error) {
+        busPreview = lines(r.board)[draft.bus - 1];
+        tip =
+          busText.names[draft.bus - 1] +
+          " · " +
+          busText[busPreview.status] +
+          " · " +
+          r.cost +
+          " 🪙";
+      }
+    }
     if (r.error === "flat") tip = garden.dry;
     if (r.error === "shore") tip = garden.shore;
     if (r.error === "same") tip = garden.unchanged;
@@ -1418,6 +1506,7 @@ function propose(e: PointerEvent) {
     p && tool !== "move"
       ? {
           type: tool,
+          bus: tool === "decor" && decoration === "stop" ? busId : undefined,
           decor: tool === "decor" ? decoration : undefined,
           sculpt: tool === "grade" ? sculpt : undefined,
           from: moving,

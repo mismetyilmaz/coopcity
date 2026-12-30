@@ -1,3 +1,4 @@
+import { platform } from "./transit.ts";
 import type { Board, Piece } from "./city.ts";
 import type { budget } from "./economy.ts";
 import { adjacent, key } from "./network.ts";
@@ -8,6 +9,8 @@ import { limit } from "./world.ts";
 
 export type Outing = {
   house?: Piece;
+  station?: Piece;
+  rider?: string;
   path: Piece[];
   kind: "truck" | "student" | "stop" | "worker" | "social";
   side: number;
@@ -46,9 +49,16 @@ export function routine(
     kind: Outing["kind"],
     side = 1,
     house?: Piece,
+    rider?: string,
   ) {
     if (!ends.length || !start.length) return;
-    const targets = new Set(ends.flatMap(streets));
+    const targets = new Set(
+      ends.flatMap((p) =>
+        p.bus
+          ? [platform(board, p, p.turn)].filter((q): q is Piece => !!q)
+          : streets(p),
+      ),
+    );
     const prev = new Map<Piece, Piece | null>(),
       q = [...start];
     for (const a of q) prev.set(a, null);
@@ -64,7 +74,17 @@ export function routine(
           if (!next) return;
           path.push(next, a);
         }
-        plans.push({ path, kind, side, house });
+        plans.push({
+          path,
+          kind,
+          side,
+          house,
+          rider,
+          station:
+            kind === "stop"
+              ? ends.find((p) => p.bus && platform(board, p, p.turn) === a)
+              : undefined,
+        });
         return;
       }
       for (const b of (kind === "truck" ? exits : links)(board, a))
@@ -94,7 +114,7 @@ export function routine(
         "student",
         -1,
       );
-    route(start, stops, "stop", -1);
+    route(start, stops, "stop", -1, undefined, key(p));
     route(start, leisure, "social", seen % 2 ? 1 : -1);
   }
   return plans;

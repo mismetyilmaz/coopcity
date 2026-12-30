@@ -128,7 +128,9 @@ export function restore(raw: string): Save {
           p.kind === "bridge"),
     );
     valid(
-      int(p.turn, 0, 3) &&
+      (p.stopOrder === undefined || int(p.stopOrder, 1, 1000000000)) &&
+        (p.bus === undefined || (p.decor === "stop" && int(p.bus, 1, 4))) &&
+        int(p.turn, 0, 3) &&
         (p.family === undefined || int(p.family, 0, 4294967295)) &&
         (p.arrived === undefined || int(p.arrived)) &&
         int(p.level, 1, 3) &&

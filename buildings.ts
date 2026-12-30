@@ -1,3 +1,4 @@
+import { colors as busColors } from "./transit.ts";
 import { doorway } from "./tunnels.ts";
 import { rise, portal, roadSurface } from "./viaduct.ts";
 import { joint } from "./config.ts";
@@ -196,6 +197,8 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
         box(0, 0.04, 0, width - 0.03, 0.05, depth - 0.03, shade);
       if (!piece || (bad && piece.kind !== "house")) continue;
       if (piece.kind === "decor" && piece.decor) {
+        if (piece.bus)
+          box(0, 0.741, 0, 0.81, 0.026, 0.46, busColors[piece.bus - 1]);
         ornament(piece.decor, box, shape, Math.abs(p.x * 31 + p.z * 17));
         continue;
       }

@@ -1,3 +1,4 @@
+import { platform } from "./transit.ts";
 import {
   ring,
   rotary,
@@ -43,6 +44,7 @@ export type Point = { x: number; z: number };
 export type Kind = "decor" | "road" | "bridge" | Lot;
 export type Tool = Kind | "remove" | "grade";
 export type Build = {
+  bus?: number;
   decor?: Decor;
   sculpt?: Sculpt;
   from?: Point;
@@ -59,6 +61,8 @@ export type Build = {
   turn: number;
 };
 export type Piece = Point & {
+  stopOrder?: number;
+  bus?: number;
   trace?: Point;
   circle?: Point;
   tunnel?: true;
@@ -331,15 +335,39 @@ function basePlan(city: City, c: Build, owner?: string) {
       if (valid(p)?.water) return result("flat");
       const water = adjacent(p).findIndex((n) => valid(n)?.water);
       if (coastal(d) && water < 0) return result("shore");
-      const turn =
-        d === "pier"
+      const bus = d === "stop" ? c.bus : undefined;
+      if (bus !== undefined && (!Number.isInteger(bus) || bus < 1 || bus > 4))
+        return result("empty");
+      const turn = bus
+        ? fronts.findIndex((_, i) => platform(board, p, i))
+        : d === "pier"
           ? [1, 3, 0, 2][water]
           : cells.length > 1
             ? cells[1].x === at.x
               ? 1
               : 0
             : c.turn;
+      if (turn < 0) return result("access");
+      if (
+        bus &&
+        Object.values(board).some(
+          (q) =>
+            q.bus === bus &&
+            platform(board, q, q.turn) === platform(board, p, turn),
+        )
+      )
+        return result("occupied");
       board[key(p)] = {
+        ...(bus
+          ? {
+              bus,
+              stopOrder:
+                Object.values(board).reduce(
+                  (n, q) => (q.bus === bus ? Math.max(n, q.stopOrder ?? 0) : n),
+                  0,
+                ) + 1,
+            }
+          : {}),
         x: p.x,
         z: p.z,
         kind: type,

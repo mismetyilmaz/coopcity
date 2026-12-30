@@ -153,6 +153,7 @@ function play(r: Room, uid: string, cmd: Command) {
         );
       }
       action = {
+        bus: cmd.type === "decor" && cmd.decor === "stop" ? cmd.bus : undefined,
         decor: cmd.type === "decor" ? cmd.decor : undefined,
         sculpt: cmd.sculpt,
         from: cmd.from ? point(cmd.from) : undefined,

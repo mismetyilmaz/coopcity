@@ -1,6 +1,6 @@
 # Çiykent • Söğüt Vadisi
 
-Sürüm 5.6f. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
+Sürüm 5.6g. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
 
 ## Ana menü
 
@@ -450,3 +450,15 @@ Tarayıcı testi için üretim derlemesini 127.0.0.1:4181 adresinde çalıştır
 **Yapılar → Kamu binaları → Sosyal ve ulaşım → Otopark** veya yapı aramasından Otopark seç. Araç yoluna cepheli 2×2 boş alan gerekir. Yapım bedeli 480, günlük bakım 8, yol ağı üzerinden erişim mesafesi 16 karedir. Erişebilen evlere %6 hizmet bonusu sağlar. Her yeni otopark için nüfus eşiği 32 artar. Park edilmiş araçlar modelin parçasıdır. Doluluk ve park yeri arama simüle edilmez.
 
 Üretim derlemesini 127.0.0.1:4181 üzerinde sunup `node traffic-test.mjs` çalıştırarak üç ekran boyutunda otopark yerleştirme ve geri alma testini tekrarlayabilirsin. Işık döngüsü ve araçların durma davranışı `npm test` kapsamındadır.
+
+## 5.6g • Otobüs hatları
+
+**Yol → Otobüs hatları** menüsünden Gelincik, Deniz, Çınar veya Lavanta hattını seç. Her durak 65 altın tutar. İlk durağı araç yolunun yanındaki boş kareye, ikincisini aynı hattın ulaşabileceği başka bir yol karesinin yanına yerleştir. Durak otomatik olarak yola döner. Dekor menüsündeki Durak da aynı hat seçimini açar.
+
+- Şehir ağına bağlı durakların arasında gidiş ve dönüş varsa sefer başlar. Her hat için bir otobüs çalışır. Duraklar eklenme sırasıyla gezilir ve son duraktan ilkine dönülür.
+- Güzergâh, her iki durak arasında en az yol bağlantısı kullanan geçerli rotayı seçer. Tek yönlere ve ışıklara uyar. Yaya ve bisiklet yollarına girmez. Yol değişince hat tekrar hesaplanır.
+- Durak yerleştirirken etkin güzergâh yeşil görünür. Hat panelinde durak sayısını, tur uzunluğunu, bekleyenleri ve araçtaki yolcu sayısını görebilirsin. Hat kesilirse paneldeki uyarıya göre yol bağlantısını veya yönünü kontrol et.
+- Durakta otobüs 1,6 saniye bekler. Altı kişiye kadar yolcu alır ve onları sonraki durakta indirir. Sayılar günlük yürüyüş animasyonlarındaki küçük bir sakin grubunu temsil eder. Bilet geliri veya işletme gideri yoktur.
+- Çevrimiçi şehirde oyuncular aynı hatlara durak ekleyebilir. Durakların konumu, sırası ve hat numarası kaydedilir. Otobüs konumu ve yolcu sayıları cihazda canlandırılır. Önceki sürümlerde yerleştirilen dekoratif durakları hatta katmak için kaldırıp hat seçerek yeniden yerleştir.
+
+Tarayıcı testi için üretim derlemesini 127.0.0.1:4181 adresinde sun ve ayrı terminalde `node bus-test.mjs` çalıştır. Test üç ekran boyutunda ikinci durak inşasını, hat durumunu ve geri almayı kontrol eder.

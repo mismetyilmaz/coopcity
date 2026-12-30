@@ -377,6 +377,12 @@ try {
     type: "play",
     cmd: { type: "parking", at: parkingAt, turn: 0 },
   });
+  const stopCmd = (bus) => ({
+    type: "play",
+    cmd: { type: "decor", decor: "stop", at: { x: 11, z: 16 }, turn: 0, bus },
+  });
+  await assert.rejects(gardener.send(stopCmd(9)));
+  await gardener.send(stopCmd(3));
   const newView = await joinAgain(players[1]);
   await assert.rejects(
     newView.send({
@@ -390,7 +396,10 @@ try {
     ["cycle", "walkway", "grove", "median"],
   );
   assert.equal(snapshot.city.board["8,16"].kind, "parking");
+  assert.equal(snapshot.city.board["11,16"].bus, 3);
+  assert.equal(snapshot.city.board["11,16"].turn, 2);
   finishWays();
+  console.log("PASS bus stop, invalid line rejection, replay");
   console.log("PASS urban paths, upgrade ownership and replay");
   console.log("PASS rotary race, ownership, diagonal replay");
   console.log("PASS tunnel, ownership, replay, refund, undo");

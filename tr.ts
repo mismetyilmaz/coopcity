@@ -759,3 +759,23 @@ export const wardText = {
   emptyStat: "—",
   replace: "Yeniden seç",
 };
+
+export const transitText = {
+  title: "Otobüs hatları",
+  names: ["Gelincik", "Deniz", "Çınar", "Lavanta"],
+  intro:
+    "Bir hat seçip araç yolunun yanına en az iki durak koy. Otobüs durakları eklediğin sırayla dolaşır.",
+  empty: "İlk durağı ekle",
+  single: "Bir durak daha ekle",
+  offline: "Şehir bağlantısı eksik",
+  duplicate: "Aynı yol karesinde iki durak",
+  broken: "Gidiş veya dönüş yolu yok",
+  active: "Seferde",
+  stop: "durak",
+  length: "karelik tur",
+  access: "Durağı düz bir araç yolunun yanına koy",
+  back: "Yollar",
+  hint: "Durak ekle",
+  onboard: "yolcu",
+  waiting: "bekleyen",
+};
