@@ -799,3 +799,75 @@ export const railText = {
   unserved: "bağlantı bekliyor",
   platform: "Aynı ray karesinde bir durak var",
 };
+export const chronicle = {
+  opened: "Hizmete katılanlar · ",
+  events: "Şehir günlüğü",
+  firstHomes: "Başlangıç yapıları",
+  changeLabel: ["nüfus", "ev", "işyeri", "kamu binası"],
+  steady: "Bu baskı döneminde nüfus ve yapı sayıları sabit kaldı.",
+  title: "Şehir hikâyesi",
+  paper: "Çiykent Postası",
+  tabs: ["Seviyeler", "Görevler", "Gazete"],
+  names: [
+    "Yerleşim",
+    "Köy",
+    "Kasaba",
+    "İlçe",
+    "Şehir",
+    "Büyükşehir",
+    "Metropol",
+    "Başkent",
+    "Dünya şehri",
+  ],
+  level: "Seviye",
+  peak: "Nüfus rekoru",
+  prize: "Gün sonunda",
+  complete: "Tamamlandı",
+  next: "Sıradaki hedef",
+  top: "En yüksek seviyedesin",
+  earned: "Ödül",
+  paid: "Ödendi",
+  pending: "Gün sonunda ödenecek",
+  personal: "Kendi hedeflerin",
+  shared: "Şehrin ortak hedefleri",
+  mine: [
+    "İki eve hayat ver",
+    "İlk işyerini aç",
+    "Üç evi en az ikinci seviyeye taşı",
+  ],
+  all: [
+    "İki kamu binasını hizmete açın",
+    "Beş işyerini faaliyete geçirin",
+    "En az üç evle %75 mutluluğa ulaşın",
+  ],
+  note: "Şehre bağlı yapılar sayılır. Süre sınırı yok. Gün sonunda her hedef bir kez ödüllendirilir. Ortak ödülü her oyuncu alır.",
+  first: "İlk baskı",
+  recent: "Yeni baskı",
+  day: "Gün",
+  issue: "Sayı",
+  read: "Oku",
+  older: "← Önceki",
+  newer: "Sonraki →",
+  homes: "ev",
+  services: "kamu binası",
+  shops: "işyeri",
+  people: "kişi",
+  report: (n: number, m: number) =>
+    n
+      ? `Kentte ${n} kişi yaşıyor. Evlerde ortalama mutluluk %${m}.`
+      : "Şehir ilk sakinlerini bekliyor.",
+  change: (n: number) =>
+    n > 0
+      ? `Son baskıdan bu yana nüfus ${n} kişi arttı.`
+      : n < 0
+        ? `Son baskıdan bu yana nüfus ${-n} kişi azaldı.`
+        : "Son baskıdan bu yana nüfus değişmedi.",
+  headline: (n: number) => `Şehir ${n} kişiye ulaştı`,
+  opening: "İlk sokaklar sakinlerini bekliyor",
+  rise: "Yeni seviye",
+  nextIssue: "Sonraki baskı",
+  active: "Şehre bağlı yapılar",
+  budget: "← Bütçe",
+  later: "Yeni baskı her üç oyun gününde bir çıkar.",
+  record: "Ödül hesabı için gün sonu bekleniyor.",
+};

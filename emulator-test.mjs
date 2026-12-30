@@ -417,6 +417,38 @@ try {
   assert.equal(railNetwork(snapshot.city.board).routes[0].stops.length, 2);
   console.log("PASS shared rail line, ownership and replay");
   finishWays();
+  const storyCode = crypto.randomUUID().replaceAll("-", "").slice(0, 18);
+  const session = (p) => channel(p.db, p.uid, storyCode);
+  const author = session(a);
+  await author.enter("Ada", "Yolçatı");
+  const reader = session(b);
+  await reader.enter("Bora");
+  let cityRoom;
+  const stopAuthor = author.listen((r) => (cityRoom = r), console.error);
+  await author.send({
+    type: "play",
+    cmd: { type: "house", turn: 0, at: { x: 14, z: 1 } },
+  });
+  await author.send({
+    type: "play",
+    cmd: { type: "house", turn: 0, at: { x: 13, z: 0 } },
+  });
+  await new Promise((resolve) =>
+    setTimeout(resolve, Math.max(0, cityRoom.clock + 30300 - author.clock())),
+  );
+  await Promise.allSettled([
+    author.send({ type: "tick" }),
+    reader.send({ type: "tick" }),
+  ]);
+  const loaded = session(b);
+  await loaded.enter("Bora");
+  const ended = loaded.listen((r) => (cityRoom = r), console.error);
+  assert.equal(cityRoom.city.day, 2);
+  assert.equal(cityRoom.city.story.paid[a.uid], 110);
+  assert.equal(cityRoom.city.story.paid[b.uid], 60);
+  stopAuthor();
+  ended();
+  console.log("PASS story concurrent day, private and shared awards, replay");
   console.log("PASS bus stop, invalid line rejection, replay");
   console.log("PASS urban paths, upgrade ownership and replay");
   console.log("PASS rotary race, ownership, diagonal replay");

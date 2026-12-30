@@ -1,3 +1,5 @@
+import { settle, type Story } from "./story.ts";
+import { progression } from "./config.ts";
 import { isTrack, trackFor, boarding } from "./rail.ts";
 import { platform } from "./transit.ts";
 import {
@@ -134,6 +136,7 @@ type Change = {
   owner: string;
 };
 export type City = {
+  story?: Story;
   wards?: Ward[];
   wardSerial?: number;
   production?: boolean;
@@ -219,7 +222,10 @@ function countOf(board: Board, k: Kind) {
   return counts.get(k) ?? 0;
 }
 export function threshold(city: City, k: Lot) {
-  const base = lots[k].unlock;
+  const base =
+    (city.story?.modern
+      ? (progression.homes as Partial<Record<Lot, number>>)[k]
+      : undefined) ?? lots[k].unlock;
   if (!city.districts || Object.hasOwn(config.homes, k)) return base;
   const first = (config.milestones as Partial<Record<Lot, number>>)[k] ?? base;
   const count = countOf(city.board, k);
@@ -364,7 +370,8 @@ function basePlan(city: City, c: Build, owner?: string) {
         Object.values(board).some(
           (q) =>
             q.decor === d &&
-            boarding(board, q, q.turn, track) === boarding(board, p, turn, track),
+            boarding(board, q, q.turn, track) ===
+              boarding(board, p, turn, track),
         )
       )
         return result("occupied");
@@ -960,7 +967,7 @@ function perform(
       },
     };
   }
-  if (c.type === "day") return advance(city);
+  if (c.type === "day") return settle(advance(city));
   if (c.type === "rate")
     return c.rate === city.rate
       ? city

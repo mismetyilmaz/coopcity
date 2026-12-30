@@ -1680,3 +1680,54 @@ test("Ray ve tramvay ağı karışmaz, virajlar yumuşak ve istasyonlar sıralı
   const a = railPoint(r, 6);
   assert(a.x < 10 && a.x > 9.5 && a.z > -1 && a.z < -0.5);
 });
+import { begin as startStory, settle, rank as storyRank } from "./story.ts";
+test("Dokuz seviye, yeni şehir konut eşikleri ve eski kayıtların korunması", () => {
+  const old = fresh(21),
+    modern = startStory(old, true);
+  assert.deepEqual(
+    [0, 8, 16, 32, 48, 64, 90, 120, 150].map(storyRank),
+    [0, 1, 2, 3, 4, 5, 6, 7, 8],
+  );
+  assert.equal(threshold(modern, "tower"), 64);
+  assert.equal(threshold(modern, "residence"), 48);
+  assert.equal(threshold(startStory(old), "tower"), 52);
+  assert.equal(threshold(modern, "mansion"), 32);
+  const first = run({ ...modern, peak: 32 }, { type: "day" });
+  assert.equal(first.story.paid.local, 60 + 90 + 120);
+  assert.equal(settle(first), first);
+  assert.equal(run(first, { type: "day" }).story.paid.local, 0);
+});
+test("Görev ve seviye ödemeleri kayıt yükleme ve yıkıp yeniden yapma ile yinelenmez", () => {
+  let c = startStory(fresh(21), true);
+  c = run(c, cmd("house", 14, 1));
+  c = run(c, cmd("house", 13, 0));
+  c = run(c, { type: "day" });
+  assert.equal(c.story.paid.local, 110);
+  const file = portable({ city: c, title: "Akasya", camera: start });
+  c = restore(file).city;
+  c = run(c, cmd("remove", 13, 0));
+  c = run(c, cmd("house", 13, 0));
+  assert.equal(run(c, { type: "day" }).story.paid.local, 0);
+  const bad = JSON.parse(file);
+  bad.city.story.news[0].homes = "<b>";
+  assert.throws(() => restore(JSON.stringify(bad)));
+});
+test("Çiykent Postası üç günde bir basılır ve eski sayılar güncel durumdan etkilenmez", () => {
+  let c = startStory(fresh(21), true);
+  c = run(c, cmd("house", 14, 1));
+  for (let i = 0; i < 3; i++) c = run(c, { type: "day" });
+  assert.deepEqual(
+    c.story.news.map((p) => [p.day, p.people]),
+    [
+      [1, 0],
+      [4, 4],
+    ],
+  );
+  c = run(c, cmd("remove", 14, 1));
+  for (let i = 0; i < 3; i++) c = run(c, { type: "day" });
+  assert.equal(c.story.news[1].homes, 1);
+  assert.equal(c.story.news[2].homes, 0);
+  for (let i = 0; i < 25; i++) c = run(c, { type: "day" });
+  assert.equal(c.story.news.length, 6);
+  assert.equal(c.story.log.length, 21);
+});

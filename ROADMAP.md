@@ -37,7 +37,7 @@ Her adım ayrı oynanabilir sürüm. Komut ve kayıt uyumluluğu, otomatik test,
 - 5.6g • Otobüs hatları ve duraklar.
 - 5.6h • Tren ve tramvay hatları, bağımsız ray ağları, istasyonlar ve duraklar.
 
-## 5.7 • Şehir hikâyesi
+## 5.7 • Şehir hikâyesi (tamamlandı)
 - Yerleşimden dünya şehrine dokuz nüfus basamağı, yapı kilitleri, kutlama ve ortak ödüller. Süresiz bireysel ve ortak görevler.
 - Çiykent Postası için gerçek olay kaydı, birkaç günde bir Türkçe gazete, çevrimdışı şablonlar.
 

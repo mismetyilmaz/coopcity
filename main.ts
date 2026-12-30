@@ -1,3 +1,7 @@
+import type { City } from "./city.ts";
+import { begin, rank } from "./story.ts";
+import { chronicle as ct57 } from "./tr.ts";
+import { journal } from "./story-ui.ts";
 import { isTrack, trackFor, tracks } from "./rail.ts";
 import { railText as rt } from "./tr.ts";
 import { lines, type Line } from "./transit.ts";
@@ -593,8 +597,19 @@ document.body.append(panel);
 const stats = document.createElement("button");
 stats.id = "stats";
 document.body.append(stats);
+const crest = document.createElement("button");
+crest.id = "crest";
+const logo = document.querySelector("header svg")!;
+logo.replaceWith(crest);
+crest.append(logo);
+crest.onclick = () => {
+  mode = "story";
+  showStory(city, coop.uid || "local", !coop.active, true);
+  panel.showModal();
+};
 let report = budget(city.board, city.rate);
 let mode:
+  | "story"
   | "rail"
   | "transit"
   | "supply"
@@ -635,6 +650,7 @@ function saveGame() {
 window.addEventListener("pagehide", saveGame);
 const coop = online(
   (next, changed) => {
+    if (!soloName && onlineStarted) celebrate(city, next, coop.uid);
     if (soloName || !onlineStarted) {
       state = { ...arrival };
       onlineStarted = true;
@@ -663,6 +679,7 @@ const coop = online(
       : fresh();
     city.jobs = true;
     city.production = true;
+    city = begin(city, !save);
     state = save?.camera ?? { ...arrival };
     choose("move");
     hud();
@@ -767,6 +784,9 @@ function selectMap(k: View) {
   draw();
 }
 function hud() {
+  crest.dataset.level = String(rank(city.peak) + 1);
+  crest.title = ct57.title + " · " + ct57.names[rank(city.peak)];
+  crest.setAttribute("aria-label", crest.title);
   parcel.update(city);
   report = budget(
     city.board,
@@ -871,7 +891,8 @@ function hud() {
   }
   const b = report;
   stats.innerHTML = `<b>☀️ ${eco.day} ${city.day}</b> <b>👥 ${b.people}</b> <b>🙂 %${b.happiness}</b> <b>🪙 ${signed(b.net)}</b> ▾`;
-  stats.title = eco.budget;
+  stats.title =
+    eco.budget + " · " + ct57.title + " · " + ct57.names[rank(city.peak)];
   if (panel.open) renderPanel();
 }
 function familyPanel() {
@@ -932,7 +953,44 @@ function supplyPanel() {
   };
   panel.scrollTop = scroll;
 }
+const showStory = journal(panel, () => {
+  mode = "budget";
+  renderPanel();
+  panel.scrollTop = 0;
+});
+const prizeToast = document.createElement("div");
+prizeToast.id = "prizeToast";
+prizeToast.setAttribute("role", "status");
+document.body.append(prizeToast);
+let hidePrize = 0;
+function celebrate(old: City, next: City, id: string) {
+  const s = next.story;
+  if (!s || next.day === old.day) return;
+  const coins = s.paid[id] ?? 0;
+  const up = s.level > (old.story?.level ?? rank(old.peak));
+  const issue = s.news.at(-1)?.day === next.day;
+  if (!coins && !issue && !up) return;
+  const text = [
+    up ? "🎉 " + ct57.names[s.level] : "",
+    coins ? "+" + coins + " 🪙" : "",
+    issue ? "📰 " + ct57.recent : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  prizeToast.textContent = text;
+  prizeToast.hidden = false;
+  if (up || coins) play("expand");
+  if (!reduced.matches)
+    prizeToast.animate(
+      [{ opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1.06 }, { scale: 1 }],
+      440,
+    );
+  clearTimeout(hidePrize);
+  hidePrize = window.setTimeout(() => (prizeToast.hidden = true), 4200);
+}
 function renderPanel() {
+  if (mode === "story")
+    return showStory(city, coop.uid || "local", !coop.active);
   if (mode === "rail") return railPanel();
   if (mode === "transit") return busPanel();
   if (mode === "supply") return supplyPanel();
@@ -962,7 +1020,7 @@ function renderPanel() {
   const rates = Object.keys(config.rates) as Rate[];
   panel.innerHTML =
     `<div class="heading">${eco[mode]}<button aria-label="${tr.close}">×</button></div>
- <div class="goal">${target}</div><button id="supplyBtn">🌾 ${st.title} ›</button>` +
+ <button id="storyOpen">🏅 ${ct57.names[rank(city.peak)]} · ${ct57.title} ›<small>📰 ${ct57.paper} · ${ct57.tabs[1]}</small></button><div class="goal">${target}</div><button id="supplyBtn">🌾 ${st.title} ›</button>` +
     `<div class="rows">${[
       [eco.tax, b.gross],
       [eco.fees, b.fees],
@@ -984,6 +1042,10 @@ function renderPanel() {
       .join("")}</div>
  ${eco.rate}<div class="rates">${rates.map((k) => '<button id="rate-' + k + '" aria-pressed="' + (k === city.rate) + '">' + eco[k] + "<em>×" + config.rates[k].factor + " · " + signed(config.rates[k].mood) + " 🙂</em></button>").join("")}</div><p>${eco.growth}</p>`;
   panel.querySelector("button")!.onclick = () => panel.close();
+  el("storyOpen").onclick = () => {
+    mode = "story";
+    showStory(city, coop.uid || "local", !coop.active, true);
+  };
   el("supplyBtn").onclick = () => {
     mode = "supply";
     renderPanel();
@@ -1498,6 +1560,7 @@ function commit(cmd: Parameters<typeof execute>[1]) {
       window.alert(backups.auto);
     }
   }
+  celebrate(city, next, "local");
   city = next;
   if (cmd.type === "ward") neighborhoods.result(true);
   if (("from" in cmd && cmd.from) || ("batch" in cmd && cmd.batch))

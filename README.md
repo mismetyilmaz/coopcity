@@ -1,6 +1,6 @@
 # Çiykent • Söğüt Vadisi
 
-Sürüm 5.6h. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
+Sürüm 5.7. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
 
 ## Ana menü
 
@@ -474,3 +474,13 @@ Tarayıcı testi için üretim derlemesini 127.0.0.1:4181 adresinde sun ve ayrı
 Raylar karayolu veya su üzerinden geçmez. Yol ağına bağlanmak gerekmez. Bu sürümde raylı ulaşımın yolcu, bilet veya işletme bütçesi hesabı yoktur. Raylar, istasyonlar ve sıraları kaydedilir. Anlık araç konumları her cihazda yerel olarak canlandırılır.
 
 Üretim derlemesi 127.0.0.1:4181 üzerinde açıkken `node rail-test.mjs` ile üç ekran boyutunda ray çizimi, istasyon kurma, sefer durumu ve geri almayı sınayabilirsin. Araç hareketleri ve bağlantı kesintileri `npm test` kapsamındadır.
+
+## 5.7 • Şehir hikâyesi ve Çiykent Postası
+
+Sol üstteki şehir amblemine dokun. Rozette mevcut seviye yazar. Aynı ekrana üstteki bütçe panelinden de ulaşabilirsin.
+
+- **Seviyeler** nüfus rekoruna göre kalıcı olarak açılır. Yerleşimden dünya şehrine eşikler 0, 8, 16, 32, 48, 64, 90, 120 ve 150 kişidir. Yeni şehirlerde konak 32, rezidans 48, konut kulesi 64 kişide açılır. Eski şehirlerde önceki konut eşikleri korunur. Önceden ulaşılan seviyeler için geriye dönük ödeme yapılmaz.
+- **Görevler** sekmesinde üç kişisel ve üç ortak hedef bulunur. Süre sınırı yoktur. Yalnızca şehre bağlı yapılar sayılır. Üç ev ve %75 mutluluk hedefinde en az üç aktif ev ile şehir ortalaması birlikte aranır. Gün sonunda kişisel ödüller ilgili oyuncuya, ortak hedef ve seviye ödülleri o sırada şehre kayıtlı her oyuncuya bir kez ödenir. Ödüller vergi gelirinden ayrıdır. Eşikler ve tutarlar config.ts içindeki progression bölümündedir.
+- **Gazete** şehir başlarken ilk baskıyı çıkarır. Ardından üç oyun gününde bir yayımlanır. Son altı baskı ve 21 günlük özet kayıtlıdır. Çiykent Postası gün sonlarındaki nüfus, mutluluk ve bağlı yapı sayılarını kullanır. Bir yapı türü önceki gün etkin değilken etkinleşirse günlükte görünür. Aynı gün yapılıp kaldırılan yapılar rapora girmez. Gazete çevrimdışı da hazırlanır.
+
+Üretim derlemesini 127.0.0.1:4181 üzerinde çalıştır. `node story-test.mjs` masaüstü, dikey ve yatay mobil ekranlarda rozet, görev, gazete ve bütçeye geri dönüşü sınar. `npm test` kayıt aktarımını, eşikleri ve ödül hesaplarını denetler. `node emulator-test.mjs` iki oturumun aynı oyun gününü ilerletmesini ve yeniden katılımı da sınar. Bu test gerçek bir oyun günü bekler.

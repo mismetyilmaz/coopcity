@@ -1,3 +1,4 @@
+import { begin } from "./story.ts";
 import { ref, get, onValue, update, type Database } from "firebase/database";
 import { fresh, square, territory } from "./city.ts";
 import { config } from "./config.ts";
@@ -35,6 +36,7 @@ function upgraded(room: Room) {
 export function step(before: Room | undefined, e: Event) {
   const { action, title, seq, v: wire, seed } = JSON.parse(e.body);
   const protocol =
+    wire === 24 ||
     wire === 23 ||
     wire === 22 ||
     wire === 21 ||
@@ -89,6 +91,7 @@ export function step(before: Room | undefined, e: Event) {
     first.city.jobs = protocol === 12 || protocol === 13;
     first.city.production = protocol === 13;
     first.strictLedger = version === 10;
+    if (wire === 24) first.city = begin(first.city, true);
     return first;
   }
   // The city reducer returns immutable boards. Copy only the mutable wallet and log data.
@@ -111,6 +114,7 @@ export function step(before: Room | undefined, e: Event) {
   if (protocol === 13 && !r.city.production)
     r.city = { ...r.city, jobs: true, production: true };
   if (protocol === 12 && !r.city.jobs) r.city = { ...r.city, jobs: true };
+  if (wire === 24 && !r.city.story) r.city = begin(r.city);
   const changed = apply(r, e.uid, action, e.time, seq);
   // Keep the original allocation when replaying historical joins.
   if (
@@ -186,7 +190,7 @@ export function channel(db: Database, uid: string, code: string) {
           action,
           title,
           seq,
-          v: 23,
+          v: 24,
           seed:
             n === 0
               ? crypto.getRandomValues(new Uint32Array(1))[0] || 1

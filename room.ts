@@ -1,3 +1,4 @@
+import { settle } from "./story.ts";
 import { council, guard, type Council, type CivicAction } from "./council.ts";
 import { joint, decorCost, landCost } from "./config.ts";
 import { anchor } from "./plots.ts";
@@ -247,7 +248,14 @@ export function apply(
             !!r.city.production,
           ).net,
       );
-    r.city = { ...advance(r.city), cash: 0 };
+    r.city = settle(
+      { ...advance(r.city), cash: 0 },
+      Object.keys(r.players),
+      false,
+    );
+    if (r.city.story)
+      for (const [id, p] of Object.entries(r.players))
+        p.cash += r.city.story.paid[id] ?? 0;
     r.rev++;
     r.clock = now - r.clock >= 2 * step ? now : r.clock + step;
     changed = true;

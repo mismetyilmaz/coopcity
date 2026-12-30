@@ -1,3 +1,4 @@
+import { localStory, validStory } from "./story.ts";
 import { validAlignment } from "./alignment.ts";
 import { validDecks } from "./viaduct.ts";
 import { validWards, type Ward } from "./wards.ts";
@@ -40,6 +41,7 @@ export function portable(save: Save) {
     title: save.title,
     city: {
       ...city,
+      story: city.story ? localStory(city.story) : undefined,
       wards: city.wards?.map(({ owner, ...w }) => w),
       seed: city.seed ?? 0,
       board,
@@ -83,6 +85,10 @@ export function restore(raw: string): Save {
     production: true,
     routes: !!c.routes,
   };
+  if (c.story !== undefined) {
+    valid(validStory(c.story, c.day));
+    city.story = localStory(c.story);
+  }
   for (const side of ["west", "east", "north", "south"] as const) {
     valid(int(c.sides[side], 14, 1000000));
     city.sides![side] = c.sides[side];

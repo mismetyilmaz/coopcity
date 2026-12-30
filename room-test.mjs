@@ -475,3 +475,34 @@ test("Kavşak dönüşümü sahipliği korur, yalnız sahibi yıkabilir", () => 
   play(r, "a", "remove", 9, 2);
   assert(!r.city.board["8,2"]);
 });
+test("5.7 defterinde ortak ödül, kişisel görev, eşzamanlı gün ve tekrar oynatma", () => {
+  const events = [];
+  function emit(uid, action, time, seq) {
+    events.push({
+      n: events.length,
+      uid,
+      time,
+      join: action.type === "join",
+      body: JSON.stringify({ v: 24, seed: 21, title: "Kıyı", seq, action }),
+    });
+  }
+  emit("a", { type: "join", name: "Ada" }, 0, 1);
+  emit("b", { type: "join", name: "Can" }, 1, 1);
+  const build = (type, x, z) => ({
+    type: "play",
+    cmd: { type, at: { x, z }, turn: 0 },
+  });
+  emit("a", build("house", 14, 1), 2, 1);
+  emit("a", build("house", 13, 0), 3, 2);
+  emit("b", build("market", 13, -1), 4, 1);
+  emit("a", { type: "tick" }, 30000, 3);
+  const paid = events.reduce(step, undefined);
+  assert.deepEqual(paid.city.story.paid, { a: 110, b: 120 });
+  emit("b", { type: "tick" }, 30000, 2);
+  const replay = events.reduce(step, undefined);
+  assert.deepEqual(replay.players, paid.players);
+  emit("a", { type: "tick" }, 60000, 3);
+  const day3 = events.reduce(step, undefined);
+  assert.deepEqual(day3.city.story.paid, { a: 0, b: 0 });
+  assert.deepEqual(events.reduce(step, undefined), day3);
+});

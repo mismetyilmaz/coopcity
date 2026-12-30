@@ -1,3 +1,4 @@
+import { localStory } from "./story.ts";
 import { civicView } from "./cooperation";
 import { civicText as civic } from "./tr";
 import type { Project } from "./config";
@@ -272,7 +273,16 @@ export function online(
     );
     get("heading").textContent = room!.title;
     get("soloCopy").onclick = () =>
-      download({ title: room!.title, city: view(room!, uid), camera: start });
+      download({
+        title: room!.title,
+        city: {
+          ...view(room!, uid),
+          story: room!.city.story
+            ? localStory(room!.city.story, uid)
+            : undefined,
+        },
+        camera: start,
+      });
     button.textContent = "● " + t.button;
     get("dismissOnline").onclick = () => panel.close();
     input("invite").value = url.href;

@@ -396,3 +396,20 @@ export const joint = (k: string): k is Project =>
   (projects as readonly string[]).includes(k);
 export const plotCost = 100;
 export const projectPrice = (k: Project) => (k === "bridge" ? 2400 : config[k]);
+
+export const progression = {
+  population: [0, 8, 16, 32, 48, 64, 90, 120, 150],
+  prizes: [0, 60, 90, 120, 150, 180, 220, 260, 320],
+  homes: { mansion: 32, residence: 48, tower: 64 },
+  personal: [
+    [2, 50],
+    [1, 60],
+    [3, 100],
+  ],
+  shared: [
+    [2, 90],
+    [5, 120],
+    [75, 160],
+  ],
+  editionDays: 3,
+};
