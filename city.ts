@@ -1,3 +1,12 @@
+import {
+  anchor,
+  candidates,
+  fronts,
+  occupied,
+  sizes,
+  squares,
+  type Plot,
+} from "./plots.ts";
 import { price, roads, type Road } from "./config.ts";
 import { extend, rename, type Rename, type Axis } from "./names.ts";
 import { frontage, entrance, fixed, key, adjacent } from "./network.ts";
@@ -18,6 +27,7 @@ export type Build = {
   turn: number;
 };
 export type Piece = Point & {
+  plot?: Plot;
   ports?: string[];
   owner?: string;
   axis?: "x" | "z";
@@ -73,6 +83,7 @@ type Change = {
   owner: string;
 };
 export type City = {
+  multiLot?: boolean;
   routes?: boolean;
   districts?: boolean;
   seed?: number;
@@ -102,6 +113,7 @@ export function fresh(
 ): City {
   return {
     ...initial,
+    multiLot: true,
     routes: true,
     districts: true,
     seed,
@@ -165,7 +177,10 @@ export function threshold(city: City, k: Lot) {
   );
 }
 export function plan(city: City, c: Build) {
-  const { at, end = at, type } = c;
+  const { type } = c,
+    at = type === "remove" ? anchor(city.board, c.at) : c.at,
+    end = c.end ?? at;
+  const used = occupied(city.board);
   const cuts = ground(city),
     valid = (p: Point) => tile(p.x, p.z, cuts);
   const board = { ...city.board };
@@ -191,6 +206,7 @@ export function plan(city: City, c: Build) {
   ) => ({ cells, cost, error, board });
   if (!valid(at) || !valid(end)) return result("bounds");
   if (type === "grade") {
+    if (used[key(at)]?.plot) return result("occupied");
     if (!inside(city, at)) return result("area");
     if (tile(at.x, at.z, cuts)!.y < 0.01) return result("already");
     cost = config.grade;
@@ -201,7 +217,56 @@ export function plan(city: City, c: Build) {
   if (building(type) && city.peak < threshold(city, type))
     return result("locked");
   if (!inside(city, at) || !inside(city, end)) return result("area");
+  if (city.multiLot && building(type) && sizes[type].some((n) => n > 1)) {
+    const options = fronts.flatMap(([dx, dz], turn) =>
+      board[key({ x: at.x + dx, z: at.z + dz })]?.kind === "road" ? [turn] : [],
+    );
+    cost = price(type, city.legacy);
+    let first: ReturnType<typeof result> | undefined;
+    for (const turn of options.length ? options : [0])
+      for (const plot of candidates(at, type, turn)) {
+        cells = squares({ ...at, plot });
+        const error = !options.length
+          ? "access"
+          : cells.some((p) => !inside(city, p))
+            ? "area"
+            : cells.some((p) => used[key(p)])
+              ? "occupied"
+              : cells.some((p) => motorway(p.x, p.z))
+                ? "motorway"
+                : cells.some((p) => valid(p)?.water)
+                  ? "flat"
+                  : cells.some((p) =>
+                        adjacent(p).some((n) => {
+                          const q = board[key(n)];
+                          return (
+                            q?.kind === "bridge" &&
+                            (q.axis === "z" ? q.x === p.x : q.z === p.z)
+                          );
+                        }),
+                      )
+                    ? "shore"
+                    : "";
+        if (error) {
+          first ??= result(error);
+          continue;
+        }
+        board[key(at)] = {
+          ...at,
+          plot,
+          kind: type,
+          level: 1,
+          progress: 0,
+          turn,
+          paid: cost,
+        };
+        return result(cost > city.cash ? "funds" : "");
+      }
+    return first!;
+  }
   if (type === "road") cells = line(at, end, c.zFirst);
+  if (type !== "remove" && cells.some((p) => used[key(p)]?.plot))
+    return result("occupied");
   if (
     type === "bridge" ||
     (type === "remove" && board[key(at)]?.kind === "bridge")
@@ -380,7 +445,9 @@ export function plan(city: City, c: Build) {
     Object.values(board).some(
       (p) =>
         building(p.kind) &&
-        !adjacent(p).some((n) => board[key(n)]?.kind === "road"),
+        !squares(p).some((q) =>
+          adjacent(q).some((n) => board[key(n)]?.kind === "road"),
+        ),
     )
   )
     return result("access");
@@ -401,7 +468,8 @@ export function execute(
     | { type: "rate"; rate: Rate },
   owner: string,
 ): City {
-  if (c.type === "rename") return rename(city, c, owner);
+  if (c.type === "rename")
+    return rename(city, { ...c, at: anchor(city.board, c.at) }, owner);
   if (c.type === "expand") {
     if (!city.legacy) {
       if (!c.side || !directions.includes(c.side)) return city;

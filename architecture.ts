@@ -65,6 +65,13 @@ export function commercial(k: Lot, box: Box) {
         hospital: 4,
         police: 2,
         high: 3,
+        school: 2,
+        library: 2,
+        bank: 2,
+        theatre: 2,
+        museum: 2,
+        fire: 2,
+        sports: 2,
         middle: 2,
         university: 3,
         gym: 2,
@@ -118,7 +125,7 @@ export function commercial(k: Lot, box: Box) {
           box(s * 0.19, 0.36, z, 0.47, 0.028, 0.026, "#f4efe2", -s * 0.56);
         box(s * 0.38, 0.19, 0, 0.025, 0.19, 0.73, "#eae3cd");
       }
-    return;
+    return 0;
   }
   box(0, 0.034, 0, 0.95, 0.066, 0.96, "#c2bdb1");
   box(0, h / 2, 0, 0.82, h, 0.67, stone);
@@ -166,11 +173,11 @@ export function commercial(k: Lot, box: Box) {
         "#52646a",
       );
   }
-  if (health || k === "pharmacy" || k === "vet") {
-    const c = k === "pharmacy" ? "#28b85d" : "#cf3927";
+  if (k === "hospital") {
+    const c = "#cf3927";
     box(0, h + 0.18, 0.22, 0.108, 0.32, 0.072, c);
     box(0, h + 0.18, 0.22, 0.32, 0.108, 0.072, c);
-  } else if (business && !classic) {
+  } else if (business && !classic && k !== "hotel") {
     for (let i = -4; i <= 4; i++) {
       const color = i % 2 && k !== "office" ? "#fff6d6" : accent;
       box(i * 0.09, 0.396, 0.408, 0.09, 0.035, 0.144, color);
@@ -181,7 +188,7 @@ export function commercial(k: Lot, box: Box) {
         box(s * 0.302, 0.135, 0.426, 0.114, 0.026, 0.115, "#724836");
         box(s * 0.302, 0.1, 0.426, 0.023, 0.081, 0.025, "#513d33");
       }
-    if (["office", "hotel", "mall"].includes(k))
+    if (["office", "mall"].includes(k))
       box(0.232, h / 2, 0.36, 0.155, h, 0.06, "#44778d");
   } else if (safety) {
     box(0.26, h + 0.196, 0, 0.024, 0.36, 0.024, "#544e46");
@@ -193,4 +200,23 @@ export function commercial(k: Lot, box: Box) {
     box(0.22, h + 0.233, 0, 0.027, 0.421, 0.027, "#65493c");
     box(0.32, h + 0.38, 0, 0.18, 0.122, 0.023, "#df5747");
   }
+  if (!safety) {
+    box(0, 0.224, 0.378, 0.201, 0.304, 0.026, "#244155");
+    for (const a of [-1, 1]) {
+      box(0.046 * a, 0.238, 0.396, 0.071, 0.239, 0.017, "#67979b");
+      box(0.018 * a, 0.211, 0.411, 0.011, 0.059, 0.016, "#ffdc9d");
+      box(0.364 * a, 0.293, 0.362, 0.032, 0.465, 0.04, stone);
+    }
+    box(0, 0.079, 0.412, 0.303, 0.027, 0.136, "#f8ebce");
+  }
+  if (["museum", "theatre", "bank", "fund"].includes(k))
+    box(0, 0.116, 0.456, 0.73, 0.045, 0.082, "#eee1c4");
+  if (["middle", "high", "school", "nursery"].includes(k)) {
+    for (const a of [-1, 1])
+      box(0.24 * a, h + 0.037, 0, 0.49, 0.051, 0.795, "#914832", -a * 0.19);
+  }
+  if (k === "office" || k === "hotel")
+    for (let i = -2; i <= 2; i++)
+      box(i * 0.159, h * 0.53, -0.36, 0.023, h * 0.86, 0.044, "#d3dacb");
+  return h;
 }

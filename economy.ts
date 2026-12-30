@@ -1,3 +1,4 @@
+import { center } from "./plots.ts";
 import { connected, key } from "./network.ts";
 import { config as c, shop, home, service, type Rate } from "./config.ts";
 import type { Board, Piece, City } from "./city.ts";
@@ -41,7 +42,10 @@ export function budget(
     if (!home(p.kind)) continue;
     const types = new Map<string, number>();
     for (const s of nearby)
-      if (Math.hypot(s.x - p.x, s.z - p.z) <= s.radius)
+      if (
+        Math.hypot(center(s).x - center(p).x, center(s).z - center(p).z) <=
+        s.radius
+      )
         types.set(s.kind, s.bonus);
     const bonus = Math.min(
       c.maxBonus,
@@ -49,7 +53,11 @@ export function budget(
     );
     const local = new Set(
       stores
-        .filter((s) => Math.hypot(s.x - p.x, s.z - p.z) <= c.commerce.radius)
+        .filter(
+          (s) =>
+            Math.hypot(center(s).x - center(p).x, center(s).z - center(p).z) <=
+            c.commerce.radius,
+        )
         .map((s) => s.kind),
     );
     const shopMood = Math.min(c.commerce.max, local.size * c.commerce.points);

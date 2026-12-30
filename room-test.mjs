@@ -214,3 +214,52 @@ test("4.5 bakiyeleri korunur, yeni katılımcı ve kurucu 2000 ile başlar", () 
   assert.equal(updated.players.Ece.cash, 2000);
   assert.equal(join(undefined, "Deniz", 6, 0).players.Deniz.cash, 2000);
 });
+test("Geniş yapının tüm karelerinde sahiplik ve çakışma denetlenir", () => {
+  const r = room();
+  Object.assign(r.city, { multiLot: true, seed: 21, peak: 500 });
+  r.players.a.cash = 10000;
+  play(r, "a", "university");
+  assert.throws(() => play(r, "b", "remove", 12, 3), /owner/);
+  assert.throws(() => play(r, "b", "road", 12, 3), /rejected/);
+  play(r, "a", "remove", 12, 3);
+  assert.equal(r.city.board["14,1"], undefined);
+});
+test("Eski 1×1 bina korunur, aynı şehirde yeni arsa tekrar yüklenir", () => {
+  function replay() {
+    let r;
+    const event = (n, v, action) =>
+      (r = step(r, {
+        uid: "ada",
+        time: 0,
+        n,
+        join: !n,
+        body: JSON.stringify({ action, v, seq: n, seed: 21, title: "Dere" }),
+      }));
+    event(0, 6, { type: "join", name: "Ada" });
+    for (const [n, x, z] of [
+      [1, 14, 1],
+      [2, 14, -2],
+    ])
+      event(n, 6, {
+        type: "play",
+        cmd: { type: "house", at: { x, z }, turn: 0 },
+      });
+    event(3, 6, {
+      type: "play",
+      cmd: { type: "road", at: { x: 13, z: 0 }, end: { x: 9, z: 0 }, turn: 0 },
+    });
+    event(4, 6, {
+      type: "play",
+      cmd: { type: "duplex", at: { x: 13, z: 1 }, turn: 0 },
+    });
+    event(5, 7, {
+      type: "play",
+      cmd: { type: "terrace", at: { x: 11, z: 1 }, turn: 0 },
+    });
+    return r;
+  }
+  const r = replay();
+  assert.equal(r.city.board["13,1"].plot, undefined);
+  assert.equal(r.city.board["11,1"].plot.w, 2);
+  assert.deepEqual(r, replay());
+});

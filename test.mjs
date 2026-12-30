@@ -677,3 +677,60 @@ test("Mevcut ucundan uzatılan sokak ilk dönüşte bağlantıyı korur", () => 
   assert.equal(links(bend.board, bend.board["10,0"]).length, 2);
   assert(report(bend).active.has("10,3"));
 });
+import { sizes, squares, occupied, center } from "./plots.ts";
+import { lots } from "./config.ts";
+test("60 yapının tamamında arsa, maliyet ve tek kayıt", () => {
+  assert.deepEqual(Object.keys(sizes).sort(), Object.keys(lots).sort());
+  for (const [k, [w, d]] of Object.entries(sizes)) {
+    const s = { ...fresh(21), peak: 1000, cash: 20000 };
+    const t = run(s, cmd(k, 14, 1));
+    const item = t.board["14,1"];
+    assert.equal(item?.kind, k, k);
+    assert.equal(t.cash, s.cash - price(k));
+    assert.equal(Object.keys(t.board).length, Object.keys(s.board).length + 1);
+    assert.equal(squares(item).length, w * d);
+    for (const q of squares(item))
+      assert.equal(occupied(t.board)[q.x + "," + q.z], item);
+    assert(report(t).active.has("14,1"));
+  }
+});
+test("AVM içindeki tüm kareler korunur, adlandırma ve yıkım tek işlem olur", () => {
+  const s = { ...fresh(21), peak: 150, cash: 20000 };
+  const t = run(s, cmd("mall", 14, 1));
+  const at = { x: 11, z: 4 };
+  assert.equal(report(t).gross, 130);
+  for (const type of ["road", "grade", "house"])
+    assert.equal(plan(t, cmd(type, 11, 4)).error, "occupied");
+  const named = run(t, { type: "rename", at, name: "Lale", axis: "place" });
+  assert.equal(named.board["14,1"].names.place, "Lale");
+  const demolished = run(named, cmd("remove", 11, 4));
+  assert.equal(demolished.cash, t.cash + price("mall") / 2);
+  assert.equal(occupied(demolished.board)["12,2"], undefined);
+  assert.deepEqual(run(demolished, { type: "undo" }).board, named.board);
+});
+test("Hastane yön değiştirir, tek bakım alır ve son yolunu korur", () => {
+  let s = { ...fresh(21), peak: 150, cash: 20000 };
+  s = run(s, cmd("road", 14, 0, { x: 13, z: 7 }));
+  const built = run(s, cmd("hospital", 12, 4));
+  const p = built.board["12,4"];
+  assert.equal(p.plot.w, 3);
+  assert.equal(p.plot.d, 4);
+  assert.equal(report(built).fees, 52);
+  const after = run(built, cmd("remove", 13, 4));
+  assert.equal(report(after).fees, 52);
+  assert.equal(
+    plan(built, cmd("road", 9, 5, { x: 13, z: 5 })).error,
+    "occupied",
+  );
+  assert.equal(plan(built, cmd("clinic", 12, 5)).error, "occupied");
+});
+test("Büyük arsa sınır, su ve yol denetiminden geçer", () => {
+  const c = { ...fresh(11), cash: 5000, peak: 500 };
+  assert.equal(
+    plan({ ...c, sides: { ...c.sides, south: 2 } }, cmd("mall", 14, 1)).error,
+    "area",
+  );
+  assert.equal(plan(c, cmd("mall", 8, 5)).error, "access");
+  const s = run(c, cmd("road", 14, 0, { x: -1, z: 0 }));
+  assert.equal(plan(s, cmd("university", -1, -1)).error, "flat");
+});

@@ -23,6 +23,10 @@ export function shopSigns(scene: T.Scene) {
       242,
     ),
   );
+  const letters = "HOTEL";
+  letters
+    .split("")
+    .forEach((letter, i) => ctx.fillText(letter, 32 + i * 48, 484));
   const map = new T.CanvasTexture(c);
   map.colorSpace = T.SRGBColorSpace;
   const mat = new T.MeshBasicMaterial({
@@ -35,9 +39,17 @@ export function shopSigns(scene: T.Scene) {
   scene.add(mesh);
   let points: number[] = [],
     uv: number[] = [];
-  function add(k: Lot, root: T.Matrix4) {
+  function add(k: Lot, root: T.Matrix4, large = false) {
     const i = labels.indexOf(k);
-    for (const a of [1, -1]) {
+    function print(
+      x: number,
+      y: number,
+      z: number,
+      w: number,
+      h: number,
+      side: number,
+      letter = -1,
+    ) {
       for (const [u, v] of [
         [0, 0],
         [1, 0],
@@ -47,17 +59,33 @@ export function shopSigns(scene: T.Scene) {
         [0, 1],
       ]) {
         const p = new T.Vector3(
-          (u - 0.5) * a * 0.72,
-          0.416 + v * 0.112,
-          0.365 * a,
+          x + (u - 0.5) * side * w,
+          y + (v - 0.5) * h,
+          z,
         ).applyMatrix4(root);
         points.push(p.x, p.y, p.z);
-        uv.push(
-          ((i % 4) + u) * 0.25,
-          1 - ((Math.floor(i / 4) + 1 - v) * 40) / 512,
-        );
+        if (letter < 0)
+          uv.push(
+            ((i % 4) + u) * 0.25,
+            1 - ((Math.floor(i / 4) + 1 - v) * 40) / 512,
+          );
+        else
+          uv.push(
+            (32 + letter * 48 + (u - 0.5) * 36) / 1024,
+            1 - (484 + (0.5 - v) * 38) / 512,
+          );
       }
     }
+    if (large) {
+      if (k === "mall") print(0, 0.76, 1.835, 0.915, 0.218, 1);
+      if (k === "hospital") print(-0.4, 0.57, 1.314, 1.03, 0.138, 1);
+      if (k === "university") print(0, 1.31, -0.036, 1.36, 0.163, 1);
+      return;
+    }
+    for (const a of [1, -1]) print(0, 0.475, 0.383 * a, 0.702, 0.11, a);
+    if (k === "hotel")
+      for (let j = 0; j < 5; j++)
+        print(0.33, 1.753 - j * 0.275, 0.442, 0.132, 0.222, 1, j);
   }
   function finish() {
     mesh.geometry.dispose();

@@ -1,3 +1,11 @@
+import { center, sizes, squares } from "./plots.ts";
+import {
+  details,
+  landmark,
+  dwelling,
+  type Form,
+  type Shape,
+} from "./landmarks.ts";
 import { shopSigns } from "./signs.ts";
 import { commercial, houseStyles } from "./architecture.ts";
 import { pavement } from "./streets.ts";
@@ -10,6 +18,13 @@ import * as T from "three";
 import { adjacent, key, type Board, type Point } from "./city.ts";
 import { tile } from "./world.ts";
 const crown = new T.DodecahedronGeometry(0.5, 1);
+const forms = {
+  orb: crown,
+  ring: new T.TorusGeometry(0.45, 0.05, 6, 20),
+  drum: new T.CylinderGeometry(0.5, 0.5, 1, 16),
+  cone: new T.ConeGeometry(0.5, 1, 14),
+  roof: new T.ConeGeometry(0.5, 1, 4).rotateY(Math.PI / 4),
+};
 const cube = new T.BoxGeometry();
 const shapes = new Map<number, T.BoxGeometry>();
 function roadBox(w: number, d: number) {
@@ -42,6 +57,13 @@ export function layer(scene: T.Scene, ghost = false) {
       indices: number[] = [];
     const pieces: [T.Matrix4, string][] = [];
     const leaves: typeof pieces = [];
+    const extra: Record<Form, typeof pieces> = {
+      orb: leaves,
+      ring: [],
+      drum: [],
+      cone: [],
+      roof: [],
+    };
     const shade = bad ? "#fa3841" : "#24ee84";
     for (const p of points ?? Object.values(board)) {
       const piece = board[key(p)];
@@ -49,22 +71,36 @@ export function layer(scene: T.Scene, ghost = false) {
         piece?.axis === "z"
           ? 1
           : piece && building(piece.kind)
-            ? frontage(board, piece, piece.turn)
+            ? piece.plot
+              ? piece.turn
+              : frontage(board, piece, piece.turn)
             : 0;
       const height = (x: number, z: number) =>
         Math.max(0, elevation(x, z, cuts));
       const base = height(p.x, p.z);
-      const pad =
+      const origin = piece ? center(piece) : p;
+      const [width, depth] =
+        piece?.plot && building(piece.kind) ? sizes[piece.kind] : [1, 1];
+      const samples =
         piece && building(piece.kind)
-          ? Math.max(
-              ...[-0.44, 0.44].flatMap((a) =>
-                [-0.44, 0.44].map((b) => height(p.x + a, p.z + b)),
+          ? squares(piece).flatMap((q) =>
+              [-0.49, 0, 0.49].flatMap((a) =>
+                [-0.49, 0, 0.49].map((b) => height(q.x + a, q.z + b)),
               ),
             )
-          : base;
+          : [base];
+      const pad = Math.max(...samples);
       const root = new T.Matrix4()
         .makeRotationY((turn * Math.PI) / 2)
-        .setPosition(p.x, piece?.kind === "bridge" ? 0 : pad, p.z);
+        .setPosition(origin.x, piece?.kind === "bridge" ? 0 : pad, origin.z);
+      const shape: Shape = (kind, x, y, z, w, h, d, c, rx = 0, rz = 0) => {
+        const m = new T.Matrix4()
+          .makeRotationFromEuler(new T.Euler(rx, 0, rz))
+          .scale(new T.Vector3(w, h, d))
+          .setPosition(x, y, z)
+          .premultiply(root);
+        extra[kind].push([m, ghost ? shade : c]);
+      };
       // Sample in world coordinates so adjoining tiles share a continuous surface.
       const bend =
         piece?.kind === "road" &&
@@ -105,9 +141,32 @@ export function layer(scene: T.Scene, ghost = false) {
         for (const i of shape.index!.array) indices.push(i + off);
       }
       if (ghost && (bad || piece?.kind !== "road"))
-        box(0, 0.04, 0, 0.97, 0.05, 0.97, shade);
+        box(0, 0.04, 0, width - 0.03, 0.05, depth - 0.03, shade);
       if (!piece || (bad && piece.kind !== "house")) continue;
-      if (building(piece.kind)) box(0, -0.157, 0, 0.92, 0.34, 0.92, "#967a5c");
+      if (building(piece.kind)) {
+        const drop = pad - Math.min(...samples) + 0.25;
+        box(
+          0,
+          -drop / 2,
+          0,
+          width - 0.052,
+          drop + 0.046,
+          depth - 0.052,
+          "#96816c",
+        );
+        box(0, 0.008, 0, width - 0.027, 0.054, depth - 0.027, "#d3c4ae");
+        if (
+          piece.plot &&
+          (piece.kind === "mall" ||
+            piece.kind === "hospital" ||
+            piece.kind === "university")
+        ) {
+          landmark(piece.kind, box, shape);
+          lettering?.add(piece.kind, root, true);
+          continue;
+        }
+        root.scale(new T.Vector3(width, 1, depth));
+      }
       if (piece.kind === "road") {
         pavement(piece, board, box);
         if (p.x === entry.x && p.z === entry.z) {
@@ -181,6 +240,7 @@ export function layer(scene: T.Scene, ghost = false) {
           for (const y of [0.88, 1.11]) box(x, y, 0, 0.1, 0.075, 0.8, red);
         }
       } else if (piece.kind === "park") {
+        details(piece.kind, 0, box, shape);
         box(0, 0.04, 0, 0.96, 0.08, 0.96, "#78bc54");
         box(0, 0.09, 0, 0.2, 0.03, 0.94, "#f4d594");
         for (const a of [-1, 1]) {
@@ -231,7 +291,8 @@ export function layer(scene: T.Scene, ghost = false) {
             ]);
         }
       } else if (service(piece.kind) || shop(piece.kind)) {
-        commercial(piece.kind, box);
+        const h = commercial(piece.kind, box);
+        details(piece.kind, h, box, shape);
         if (
           !["pool", "garden", "fire", "guard", "police", "rescue"].includes(
             piece.kind,
@@ -291,6 +352,7 @@ export function layer(scene: T.Scene, ghost = false) {
         if (k === "terrace" || k === "duplex")
           box(0, 0.35, d / 2 + 0.007, 0.046, 0.69, 0.02, "#ffead2");
         const h = floors * 0.335 + 0.07;
+        dwelling(k, h, w, d, box, shape);
         box(0, 0.027, 0, 0.94, 0.05, 0.91, "#c8b99b");
         box(0, 0.075, 0, w + 0.04, 0.11, d + 0.04, "#a08b75");
         box(0, h / 2 + 0.05, 0, w, h - 0.1, d, wall);
@@ -465,6 +527,6 @@ export function layer(scene: T.Scene, ghost = false) {
     }
     lettering?.finish();
     batch(cube, pieces);
-    batch(crown, leaves);
+    for (const k of Object.keys(extra) as Form[]) batch(forms[k], extra[k]);
   };
 }

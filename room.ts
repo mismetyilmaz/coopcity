@@ -1,3 +1,4 @@
+import { anchor } from "./plots.ts";
 import { config, building } from "./config.ts";
 import { execute, initial, key, type City, type Point } from "./city.ts";
 import { budget, advance } from "./economy.ts";
@@ -85,7 +86,7 @@ function play(r: Room, uid: string, cmd: Command) {
       break;
     case "rename":
     case "remove": {
-      const at = point(cmd.at),
+      const at = anchor(c.board, point(cmd.at)),
         p = c.board[key(at)];
       check(p?.owner === uid, "owner");
       action =

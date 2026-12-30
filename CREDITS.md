@@ -20,3 +20,5 @@ Aile evi, apartman, beş kamu yapısı ve gelişim seviyeleri kodla üretildi. Y
 Asma köprünün kuleleri, kabloları ve tabliyesi kodla oluşturulur. Mutluluk yüzleri cihazın emoji yazı tipini kullanır.
 
 Müzik ve işlem sesleri sound.ts içinde özgün nota dizileri ve Web Audio API ile üretilir. Harici ses kaydı kullanılmaz.
+
+4.6 sürümünde çatı heykelleri, işletme simgeleri, üniversite avlusu, hastane araçları ve AVM kubbesi Three.js geometrileriyle kod içinde üretildi. Tabelalar sistem yazı tipiyle ortak bir Canvas dokusuna çiziliyor.

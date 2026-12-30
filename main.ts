@@ -1,3 +1,4 @@
+import { occupied, center, anchor as plotAnchor, sizeText } from "./plots";
 import { menuText } from "./tr";
 import { online } from "./online";
 import { onlineText } from "./tr";
@@ -175,7 +176,7 @@ function catalogue() {
                  config.commerce.radius +
                  " " +
                  eco.radius);
-     return `<button id="lot-${k}" ${locked ? "disabled" : ""}><div>${home(k) ? emojis[i % 5] : shop(k) ? "🏪" : "🏛️"} ${ui[k]}</div><em>${price(k)} 🪙 ${locked ? " · 🔒 " + required + " 👥" : ""}</em><em>${detail}</em></button>`;
+     return `<button id="lot-${k}" ${locked ? "disabled" : ""}><div>${home(k) ? emojis[i % 5] : shop(k) ? "🏪" : "🏛️"} ${ui[k]}</div><em>${sizeText(k)} · ${price(k)} 🪙 ${locked ? " · 🔒 " + required + " 👥" : ""}</em><em>${detail}</em></button>`;
    })
    .join("")}</div>`;
   el("hideMenu").onclick = () => panel.close();
@@ -240,7 +241,7 @@ function label(point: Point, txt: string, height: number, isGate = false) {
   node.textContent = txt;
   node.title = isGate ? ui.gate : ui.isolated;
   pins.append(node);
-  labels.push({ node, point, height });
+  labels.push({ node, point: center(point), height });
 }
 const parcel = land(scene, (side, size) =>
   commit({ type: "expand", side, size }),
@@ -270,7 +271,7 @@ const coop = online(
       clearInterval(timer);
       soloName = "";
     }
-    city = next;
+    city = { ...next, multiLot: true };
     hud();
     if (changed) rebuild();
     refresh();
@@ -282,7 +283,7 @@ const coop = online(
   },
   (title, save) => {
     soloName = title;
-    city = save?.city ?? fresh();
+    city = save ? { ...save.city, multiLot: true } : fresh();
     state = save?.camera ?? { ...arrival };
     choose("move");
     hud();
@@ -420,6 +421,7 @@ const disk = new T.Mesh(
 ring.renderOrder = 6;
 disk.renderOrder = 5;
 scene.add(ring, disk);
+let previewCenter: Point | undefined;
 function coverage(p: Point | null, k: string) {
   ring.visible = disk.visible = false;
   if (p && (service(k) || shop(k))) {
@@ -491,7 +493,7 @@ function inspect(p: Point) {
     );
   return ui[k] + " · " + ui.linked;
 }
-clearLots(new Set(Object.keys(city.board)), ground(city));
+clearLots(new Set(Object.keys(occupied(city.board))), ground(city));
 cityLayer(city.board, undefined, false, ground(city));
 life.reset(city.board, ground(city));
 life.update(performance.now());
@@ -516,7 +518,9 @@ function refresh() {
         ? tabs[road] + " · " + roads[road].cost + " 🪙"
         : tool === "move"
           ? ""
-          : (building(tool) ? ui[tool] : ui.tips[tool]) +
+          : (building(tool)
+              ? ui[tool] + " · " + sizeText(tool)
+              : ui.tips[tool]) +
             (tool === "remove" ? "" : " · " + price(tool) + " 🪙");
     return;
   }
@@ -531,13 +535,21 @@ function refresh() {
     return;
   }
   const r = plan(city, draft);
+  previewCenter = building(draft.type)
+    ? center(r.board[key(draft.at)] ?? draft.at)
+    : undefined;
   el("ok").disabled = !!r.error;
   tip = r.error
-    ? ui[r.error] +
+    ? (r.error === "flat" && building(draft.type) ? tr.dryLand : ui[r.error]) +
       (r.error === "locked" && building(draft.type)
         ? " · " + threshold(city, draft.type) + " 👥"
         : "")
-    : ui[tool] + " · " + (r.cost < 0 ? "+" : "−") + Math.abs(r.cost) + " 🪙";
+    : ui[tool] +
+      (building(tool) ? " · " + sizeText(tool) : "") +
+      " · " +
+      (r.cost < 0 ? "+" : "−") +
+      Math.abs(r.cost) +
+      " 🪙";
   if (
     !r.error &&
     draft.type !== "remove" &&
@@ -552,8 +564,12 @@ function refresh() {
     if (count) tip += " · " + ui.bridge + " × " + count;
   }
   preview(
-    draft.type === "remove" ? city.board : r.board,
-    r.cells,
+    draft.type === "remove"
+      ? city.board
+      : r.error && building(draft.type)
+        ? {}
+        : r.board,
+    !r.error && building(draft.type) ? [draft.at] : r.cells,
     !!r.error || draft.type === "remove",
     ground(city),
   );
@@ -675,7 +691,14 @@ function draw() {
   parcel.draw(camera, x, z, unit);
   marker.visible = !!t;
   if (t) marker.position.set(t.x, surface(t.x, t.z, ground(city)) + 0.08, t.z);
-  coverage(draft?.at ?? t, draft?.type ?? (t ? city.board[key(t)]?.kind : ""));
+  coverage(
+    draft
+      ? (previewCenter ?? draft.at)
+      : t
+        ? center(city.board[key(t)] ?? t)
+        : null,
+    draft?.type ?? (t ? city.board[key(t)]?.kind : ""),
+  );
   const msg =
     tip ||
     (t && inspect(t)) ||
@@ -904,11 +927,15 @@ function pick(e: PointerEvent) {
   }
   const x = Math.round(v.x),
     z = Math.round(v.z);
-  return tile(x, z, ground(city)) ? { x, z } : null;
+  return tile(x, z, ground(city))
+    ? tool === "move" || tool === "remove"
+      ? plotAnchor(city.board, { x, z })
+      : { x, z }
+    : null;
 }
 
 function rebuild() {
-  clearLots(new Set(Object.keys(city.board)), ground(city));
+  clearLots(new Set(Object.keys(occupied(city.board))), ground(city));
   cityLayer(city.board, undefined, false, ground(city));
   life.reset(city.board, ground(city));
   life.update(performance.now());

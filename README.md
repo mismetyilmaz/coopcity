@@ -1,6 +1,6 @@
 # Çiykent • Söğüt Vadisi
 
-Aşama 4.5 / 5. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
+Aşama 4.6 / 5. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
 
 ## Ana menü
 
@@ -20,11 +20,11 @@ Aşama 4.5 / 5. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimi�
 
 ## Firebase kurulumu
 
-Çiykent 4.5, GitHub Pages üzerinde Firebase Anonymous Authentication ve Realtime Database ile çalışır. Spark planı yeterlidir. Cloud Functions, Firestore, Node.js sunucusu ve Blaze planı gerekmez. Web yapılandırması `citycoop-11a6f` projesi için hazırdır.
+Çiykent 4.6, GitHub Pages üzerinde Firebase Anonymous Authentication ve Realtime Database ile çalışır. Spark planı yeterlidir. Cloud Functions, Firestore, Node.js sunucusu ve Blaze planı gerekmez. Web yapılandırması `citycoop-11a6f` projesi için hazırdır.
 
 1. Firebase Authentication → Sign-in method altında Anonymous seçeneğini aç. Settings → Authorized domains listesinde `mismetyilmaz.github.io` bulunmalı.
 2. [Realtime Database → Rules](https://console.firebase.google.com/project/citycoop-11a6f/database/citycoop-11a6f-default-rtdb/rules) ekranında doğru veritabanının seçildiğini doğrula. Bu oyun için ayrılmış veritabanına [database.rules.json](database.rules.json) içeriğinin tamamını yapıştırıp **Publish / Yayınla** düğmesine bas. Başka uygulama kurallarını ezme. Herkese okuma ve yazma yetkisi verme.
-3. [Oyunu aç](https://mismetyilmaz.github.io/coopcity/?v=45), Çok oyunculu düğmesiyle bir şehir kur. Davet bağlantısını farklı bir tarayıcı profilinde açıp ikinci oyuncuyla katıl. GitHub Pages güncellemesi Firebase kurallarını kendiliğinden yayımlamaz.
+3. [Oyunu aç](https://mismetyilmaz.github.io/coopcity/?v=46), Çok oyunculu düğmesiyle bir şehir kur. Davet bağlantısını farklı bir tarayıcı profilinde açıp ikinci oyuncuyla katıl. GitHub Pages güncellemesi Firebase kurallarını kendiliğinden yayımlamaz.
 4. Başka bir projeye geçersen web uygulamasının herkese açık SDK bilgilerini, özellikle Realtime Database adresini [docs/firebase-config.json](docs/firebase-config.json) ve [public/firebase-config.json](public/firebase-config.json) içinde güncelle. Özel anahtar veya yönetici kimlik bilgisi ekleme.
 
 Konsol yerine Firebase CLI ile kural yayımlamak istersen proje kökünde şu komutları kullanabilirsin.
@@ -69,6 +69,24 @@ Nüfus eşiğine ulaşınca alanı + ile ücretsiz açabilirsin. Geri al son gen
 4. Masaüstünde sol tuşu bırakınca, mobilde Onayla düğmesine dokununca işlem uygulanır. Kırmızı önizleme geçersiz konumu veya yıkılacak alanı gösterir. Esc ya da İptal ile Gez moduna dön.
 5. Yık aracı ücretin yarısını iade eder. Bir yapının son yol bağlantısı korunur. Köprü tek parça kaldırılır. Geri al son başarılı işlemi ve para değişimini bir kez tersine çevirir.
 
+## Arsa ölçüleri
+
+Yolun yanındaki bir kareyi giriş olarak seç. İlk sayı cephe genişliğini, ikinci sayı derinliği gösterir. Oyun seçilen kareyi cephede tutarak binayı uygun boşluğa kaydırır. Tüm kareler şehir sınırında, karada ve boş olmalıdır. Bir yapının herhangi bir karesinden bilgi alabilir, isim verebilir veya yapıyı kaldırabilirsin. Yıkımda toplam bedelin yarısı geri gelir. Bakım ve vergi her bina için bir kez hesaplanır.
+
+| Cephe × derinlik | Yapılar |
+|---|---|
+| 1×1 | Ev, Dağ evi, Bungalov, Taş ev, Aile evi, Stüdyo blok, Sağlık ocağı, Diş kliniği, Zabıta merkezi, Park, Ortak Fon, Market, Eczane, Kitapçı, Çiçekçi, Oyuncakçı, Kafe, Fırın, Dondurmacı, Pizzacı, Pastane, Burgerci, Kuaför, Veteriner, Bisikletçi |
+| 2×1 | Sıra ev, Dubleks, Apartman, Kütüphane, Ambulans merkezi, Arama kurtarma, Elektronik mağazası, Restoran, Banka, Fitness merkezi |
+| 1×2 | Loft daireler, Alp evi, Anaokulu, Giyim mağazası |
+| 2×2 | Bahçeli villa, Rezidans, Konut kulesi, İlkokul, Karakol, İtfaiye, Botanik bahçesi, Tiyatro, Ofis kulesi |
+| 3×2 | Konak, Ortaokul, Spor salonu, Müze, Mobilyacı, Sinema |
+| 2×3 | Yüzme havuzu, Otel |
+| 3×3 | Lise |
+| 4×3 | Hastane |
+| 4×4 | Üniversite, AVM |
+
+Eski kayıtlarda kurulu yapılar bir karede kalır. Yeni yapılar güncel ölçülerle yerleşir. Aynı şehirdeki tüm oyuncular bu sürümü kullanmalıdır.
+
 ## Yollar ve arazi
 
 Şehir girişinde yan yana iki yol vardır. Oklar giriş ve çıkış yönlerini gösterir. Tek yönlü yolu sürüklediğin yönde çizersin. Tek karede R veya ekrandaki ok ile yönü değiştir. Yol türü yeni karelere uygulanır. Yaya ve araç hareketleri görseldir. Araçlar tek yönleri izler. Trafik yoğunluğu ve çarpışma hesabı yapılmaz. Evler ve hizmetler için girişe fiziksel yol bağlantısı yeterlidir. Cihazda hareket azaltma açıksa araçlar ve yayalar sabit görünür.
@@ -100,7 +118,7 @@ Bağımsız bir sokak ve yanına yapılar kurabilirsin. Dışarıya yol yoksa ü
 
 ## Kasabanı büyüt
 
-2.000 para ile beş standart yol karesi, dört küçük ev ve bir park kurduğunda 1.150 paran kalır. Yapılar düğmesi Evler, Kamu binaları ve İşyerleri sekmelerini açar. Kamu yapılarının kartlarında sırasıyla bakım, bonus ve yarıçap gösterilir. Yerleştirmeden önce görünen çember, kare merkezleri arasındaki kuş uçuşu mesafeyi kullanır. Gez modunda bir evin tabanına dokunarak seviyesini, mutluluğunu, bonusunu ve vergisini incele.
+2.000 para ile beş standart yol karesi, dört küçük ev ve bir park kurduğunda 1.150 paran kalır. Yapılar düğmesi Evler, Kamu binaları ve İşyerleri sekmelerini açar. Kamu yapılarının kartlarında sırasıyla bakım, bonus ve yarıçap gösterilir. Yerleştirmeden önce görünen çember, arsa merkezleri arasındaki kuş uçuşu mesafeyi kullanır. Gez modunda bir evin tabanına dokunarak seviyesini, mutluluğunu, bonusunu ve vergisini incele.
 
 Üstteki gün ve nüfus düğmesi bütçeyi açar. Her 30 saniyede bir konut ve işyeri vergileri toplanır, toplam en yakın tam sayıya yuvarlanır ve bakım düşülür. Kasa sıfırın altına inmez. Gelir yoksa yıkım iadesiyle tekrar inşa edebilirsin. Vergi değişiklikleri de geri alınabilir.
 
@@ -201,7 +219,7 @@ Node.js 24 ve WebGL 2 destekli bir tarayıcı kullan. Proje kökünde sırasıyl
 ## Test
 
 `npm test` komut ve arazi testlerini çalıştırır. `npm run build` TypeScript denetimi yapar ve dist klasörünü üretir.
-Tarayıcı denemeleri için yerel önizlemede node menu-test.mjs, node growth-test.mjs ve node road-test.mjs çalıştır. Eski aşamalardaki ekran koordinatlarına dayalı testler önceki arayüz sürümlerine aittir.
+Tarayıcı denemeleri için yerel önizlemede node plots-test.mjs, node place-test.mjs, node menu-test.mjs, node growth-test.mjs ve node road-test.mjs çalıştır. Eski aşamalardaki ekran koordinatlarına dayalı testler önceki arayüz sürümlerine aittir.
 
 ## GitHub Pages
 

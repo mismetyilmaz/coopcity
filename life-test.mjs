@@ -1,9 +1,10 @@
 import { Scene } from "three";
 import { streetLife } from "./life.ts";
-import { initial, execute } from "./city.ts";
+import { fresh, execute } from "./city.ts";
 import { layer } from "./buildings.ts";
 import { lots, home } from "./config.ts";
 import assert from "node:assert/strict";
+const initial = fresh(21);
 const scene = new Scene();
 const life = streetLife(scene);
 life.reset(initial.board, []);
@@ -34,7 +35,7 @@ const render = layer(models, true);
 for (const kind in lots) {
   const p = { x: 14, z: 1 };
   const s = execute(
-    { ...initial, cash: 5000, peak: 100 },
+    { ...initial, cash: 5000, peak: 500 },
     { at: p, type: kind, turn: 1 },
     "me",
   );
@@ -43,6 +44,9 @@ for (const kind in lots) {
     s.board["14,1"].level = level;
     render(s.board, [p]);
     const part = models.children[0];
+    for (const m of models.children)
+      if (m.isInstancedMesh)
+        assert(m.instanceMatrix.array.every(Number.isFinite));
     assert(part.count > 3);
     assert(part.instanceMatrix.array.every(Number.isFinite));
   }

@@ -1,3 +1,4 @@
+import { occupied } from "./plots.ts";
 import type { Board, Point } from "./city.ts";
 import { limit } from "./world.ts";
 import { building } from "./config.ts";
@@ -48,13 +49,14 @@ export function joined(a: Board[string], b: Board[string]) {
 }
 export function connected(board: Board) {
   const queue = [{ x: limit, z: entry.z }];
+  const used = occupied(board);
   const reached = new Set<string>();
   if (board[key(queue[0])]?.kind !== "road") return reached;
   reached.add(key(queue[0]));
   for (const p of queue) {
     const kind = board[key(p)].kind;
     for (const n of adjacent(p)) {
-      const id = key(n),
+      const id = key(used[key(n)] ?? n),
         next = board[id]?.kind;
       if (!next || reached.has(id)) continue;
       if (
