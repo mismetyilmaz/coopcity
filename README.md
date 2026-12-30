@@ -1,6 +1,6 @@
 # Çiykent • Söğüt Vadisi
 
-Sürüm 5.0d. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
+Sürüm 5.0e. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
 
 ## Ana menü
 
@@ -276,3 +276,23 @@ Para transferinde alıcı, gönderici, bakiye, tutar, sayı taşması ve işlem 
 Yerel test sunucusu 4177 portundayken `node archive-test.mjs` ile üç ekran boyutunda dosya ve geçmiş yüklemeyi dene. Çevrimiçi testler için yukarıdaki Firebase emülatörü adımlarını kullan.
 
 `node checkpoint-test.mjs` ile beşinci günün sonunda yedek ve altıncı günün başında aktif kayıt oluşumunu dene. v10 çevrimiçi odalarda tek yol çizimi en fazla 4096 adım olabilir. Daha uzun güzergâhları birden fazla çizimle oluştur.
+
+## 5.0e • Grafik ve performans
+
+Sağdaki kamera simgesinden **Grafik kalitesi** seç. Tercih bu tarayıcıda saklanır. **Performans göstergesi** çizilen karelerin hızını, son çizimdeki üçgen sayısını ve tarayıcı destekliyorsa JavaScript bellek kullanımını gösterir. Uzun süre çizim yapılmadığında bekleme durumuna geçer. JS belleği ekran kartı veya toplam cihaz belleğini ölçmez.
+
+| Ayar | Piksel oranı üst sınırı | Gölge haritası | Sade modellerin kullanıldığı kamera ölçeği |
+|---|---:|---:|---:|
+| Düşük | 0,85 | Kapalı | 1,15 altı |
+| Orta (varsayılan) | 1,25 | 1024² | 0,85 altı |
+| Yüksek | 1,60 | 2048² | 0,68 altı |
+
+Kamera ortografik olduğu için detay seviyesi yakınlaştırmayla değişir. Binalar ve yollar 8×8 karelik gruplar halinde hazırlanır. Kamera dışına çıkan grupların çizim verileri serbest bırakılır. Çatı, gölge ve çok kareli binalar için çerçevenin kenarında pay bırakılır. Simülasyon şehir genelinde sürer.
+
+### Tekrar ölçmek için
+
+Node.js 24, Chromium ve /usr/bin/chromium bulunan Linux ortamında `npm run build` ardından `npx vite preview --host 127.0.0.1 --port 4180` çalıştır.
+
+- `node graphics-test.mjs` üç ekran boyutunda kalite değişimini, çizim çözünürlüğünü ve göstergeyi denetler.
+- `node performance-test.mjs 4180 medium` 1.710 parçalık sentetik şehirde 1200×760 uzak görünümde kamera kaydırırken 12 kare ölçer. Eski sürümü ayrı portta sunup aynı betiği o porta karşı çalıştırabilirsin. Yazılımsal WebGL sonuçları gerçek cihaz hızlarını göstermez.
+- Yerel Firebase emülatörleri açıkken `node load-test.mjs` 10 anonim istemci arasında aynı kare için yarış, 30 mesaj ve durum eşitliği denetimi yapar. Bu test 10 ayrı 3B görüntü açmaz. Çakışmalarda reddedilen yazmalar emülatör günlüğünde görünür. Kazanan olay henüz okunamıyorsa istemci kısa süre bekleyip durumu yeniden alır.

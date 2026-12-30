@@ -1,3 +1,6 @@
+import { districts } from "./regions";
+import { viewport, presets, type Quality } from "./graphics";
+import { graphicsText as gfx } from "./tr";
 import { checkpoint, writeCurrent } from "./archive";
 import { backups } from "./tr";
 import { edits } from "./tr";
@@ -60,10 +63,15 @@ function btn(k: keyof typeof icons) {
   return `<button id="${k}" title="${tr[k]}" aria-label="${tr[k]}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[k]}"/></svg>${k === "chatButton" ? "<span>" + tr.chatButton + "</span><b id=badge hidden></b>" : ""}</button>`;
 }
 document.body.innerHTML = `<header><svg width="54" height="54" viewBox="0 0 54 54"><clipPath id="disc"><circle cx="27" cy="27" r="27"/></clipPath><g clip-path="url(#disc)"><rect width="54" height="54" fill="#a5e3db"/><circle cx="35" cy="16" r="9" fill="#ffcf52"/><path d="M0 18Q21 18 54 49V54H0" fill="#78b54e"/><path d="M0 52Q28 23 54 24V54H0" fill="#267555"/><path d="M16 54Q44 41 30 34Q57 42 29 55" fill="#fffbee"/><path d="M14 10L5 28H10L4 36H24L18 28H23Z" fill="#195b46"/></g></svg><div><strong>${tr.title}</strong><small>${tr.region}</small></div></header><aside><button id="audio"></button>${btn("chatButton")}<i></i>${btn("help")}</aside><output></output><nav>${btn("left")}${btn("right")}<i></i>${btn("home")}<i></i>${btn("minus")}${btn("plus")}</nav><dialog>${tr.help}<p>${navigator.maxTouchPoints ? tr.mobile : tr.desktop}</p><button>${tr.close}</button></dialog>`;
+let quality: Quality = "medium";
+try {
+  const saved = localStorage.getItem("quality");
+  if (saved && Object.hasOwn(presets, saved)) quality = saved as Quality;
+} catch {}
 const renderer = new T.WebGLRenderer({ antialias: true });
 const canvas = renderer.domElement;
 document.body.append(canvas);
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = !!presets[quality].shadow;
 renderer.shadowMap.autoUpdate = false;
 renderer.shadowMap.needsUpdate = true;
 renderer.shadowMap.type = T.PCFShadowMap;
@@ -81,7 +89,7 @@ Object.assign(sun.shadow.camera, {
   top: 31,
   far: 100,
 });
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.setScalar(presets[quality].shadow || 1024);
 sun.shadow.normalBias = 0.025;
 scene.add(new T.HemisphereLight(0xfffaff, 0xf4ded9, 1.65), sun);
 const life = streetLife(scene);
@@ -110,7 +118,7 @@ function send(c: Parameters<typeof reduce>[1]) {
 }
 const output = document.querySelector("output")!;
 const namesUI = editor(output, () => city, commit);
-const cityLayer = layer(scene),
+const cityLayer = districts(scene),
   preview = layer(scene, true);
 let city = fresh(),
   tool: Tool | "move" = "move",
@@ -616,7 +624,7 @@ function inspect(p: Point) {
   return ui[k] + " · " + ui.linked;
 }
 clearLots(new Set(Object.keys(occupied(city.board))), ground(city));
-cityLayer(city.board, undefined, false, ground(city));
+cityLayer.reset(city.board, ground(city));
 life.reset(city.board, ground(city));
 life.update(performance.now());
 hud();
@@ -869,6 +877,43 @@ editTools.onclick = (e) => {
   else rememberLot(item.kind);
   refresh();
 };
+const meter = document.createElement("div");
+meter.id = "meter";
+meter.hidden = true;
+document.body.append(meter);
+let measureStart = 0,
+  frames = 0;
+function render() {
+  renderer.render(scene, camera);
+  if (meter.hidden) return;
+  const now = performance.now();
+  if (!measureStart) {
+    measureStart = now;
+    frames = 0;
+    return;
+  }
+  frames++;
+  if (now - measureStart >= 1000) {
+    const memory = (
+      performance as Performance & { memory?: { usedJSHeapSize: number } }
+    ).memory;
+    meter.textContent =
+      Number(((frames * 1000) / (now - measureStart)).toFixed(1)) +
+      " FPS · " +
+      renderer.info.render.triangles.toLocaleString("tr-TR") +
+      " " +
+      gfx.tri +
+      (memory
+        ? " · " +
+          gfx.heap +
+          " " +
+          Math.round(memory.usedJSHeapSize / 1048576) +
+          " MiB"
+        : "");
+    frames = 0;
+    measureStart = now;
+  }
+}
 function draw() {
   const { x, z, angle, scale, selected: t } = state;
   unit =
@@ -889,7 +934,9 @@ function draw() {
   camera.position.set(x + 40 * Math.sin(angle), 45, z + 40 * Math.cos(angle));
   camera.lookAt(x, 0, z);
   camera.updateProjectionMatrix();
-  if (focus(x, z, w, h, angle)) {
+  const viewPort = viewport(x, z, w, h, angle);
+  const changed = cityLayer.display(viewPort, scale < presets[quality].lod);
+  if (focus(x, z, w, h, angle) || changed) {
     sun.position.set(x - 23, 34, z + 10);
     sun.target.position.set(x, 0, z);
     renderer.shadowMap.needsUpdate = true;
@@ -939,9 +986,18 @@ function draw() {
       ? edits.locked + " " + threshold(city, item.kind)
       : price(item.kind) + " 🪙";
   } else editTools.remove();
-  renderer.render(scene, camera);
+  render();
   const placed: { x: number; y: number; w: number }[] = [];
   for (const { node, point, height } of labels) {
+    if (!viewPort.includes(point.x, point.z, 6)) {
+      if (!node.hidden) node.hidden = true;
+      continue;
+    }
+    if (
+      !node.classList.contains("mood") &&
+      !node.classList.contains("placeTag")
+    )
+      node.hidden = false;
     const v = new T.Vector3(
       point.x,
       height + surface(point.x, point.z, ground(city)),
@@ -972,7 +1028,7 @@ function draw() {
   dirty = false;
 }
 function resize() {
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, presets[quality].ratio));
   renderer.setSize(innerWidth, innerHeight);
   draw();
 }
@@ -1031,13 +1087,22 @@ function frame(now: number) {
     !coop.panel.open &&
     !dialog.open &&
     !namesUI.modal.open &&
-    now - lastLife > 32;
+    now - lastLife > presets[quality].interval;
   if (animate) {
     life.update(now);
     lastLife = now;
   }
   if (dirty) draw();
-  else if (animate) renderer.render(scene, camera);
+  else if (animate) render();
+  if (
+    !meter.hidden &&
+    measureStart &&
+    now - measureStart > 3000 &&
+    meter.textContent !== gfx.idle
+  ) {
+    meter.textContent = gfx.idle;
+    measureStart = 0;
+  }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -1181,7 +1246,7 @@ function pick(e: PointerEvent) {
 
 function rebuild() {
   clearLots(new Set(Object.keys(occupied(city.board))), ground(city));
-  cityLayer(city.board, undefined, false, ground(city));
+  cityLayer.reset(city.board, ground(city));
   life.reset(city.board, ground(city));
   life.update(performance.now());
   renderer.shadowMap.needsUpdate = true;
@@ -1228,6 +1293,33 @@ function showViews() {
       ? new URL(location.href).searchParams.get("city")
       : "solo-" + city.seed);
   views.innerHTML = `<div class="heading">${sc.camera}<button id="closeViews">×</button></div><button id="photo">${sc.photo}</button>`;
+  views.insertAdjacentHTML(
+    "beforeend",
+    `<fieldset id="quality"><legend>${gfx.title}</legend>${(Object.keys(presets) as Quality[]).map((k) => `<button id="quality-${k}" aria-pressed="${k === quality}">${gfx[k]}</button>`).join("")}</fieldset><button id="monitor" aria-pressed="${!meter.hidden}">${gfx.monitor}</button>`,
+  );
+  el("monitor").onclick = () => {
+    meter.hidden = !meter.hidden;
+    measureStart = frames = 0;
+    meter.textContent = gfx.idle;
+    el("monitor").setAttribute("aria-pressed", String(!meter.hidden));
+  };
+  for (const k of Object.keys(presets) as Quality[])
+    el("quality-" + k).onclick = () => {
+      if (k === quality) return;
+      quality = k;
+      try {
+        localStorage.setItem("quality", k);
+      } catch {}
+      const shadow = presets[k].shadow;
+      renderer.shadowMap.enabled = !!shadow;
+      sun.shadow.map?.dispose();
+      sun.shadow.map = null;
+      sun.shadow.mapSize.setScalar(shadow || 1024);
+      renderer.shadowMap.needsUpdate = true;
+      for (const btn of views.querySelectorAll("#quality button"))
+        btn.setAttribute("aria-pressed", String(btn.id === "quality-" + k));
+      resize();
+    };
   el("closeViews").onclick = () => views.close();
   el("photo").onclick = () => {
     views.close();

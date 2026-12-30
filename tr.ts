@@ -412,3 +412,13 @@ export const backups = {
   save: "Şimdi yedekle",
   auto: "Otomatik yedek alınamadı. Kayıtlar menüsünden bir kopya indir.",
 };
+export const graphicsText = {
+  title: "Grafik kalitesi",
+  low: "Düşük",
+  medium: "Orta",
+  high: "Yüksek",
+  monitor: "Performans göstergesi",
+  idle: "Beklemede",
+  tri: "üçgen",
+  heap: "JS belleği",
+};

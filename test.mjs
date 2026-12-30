@@ -868,3 +868,26 @@ test("Yedekler beş kayıtla sınırlıdır, yer yetersizse son yedek korunur",(
  assert.equal(snapshots()[0].save.city.day,7)
  }finally{if(old)Object.defineProperty(globalThis,"localStorage",old);else delete globalThis.localStorage}
 })
+
+import {region,viewport,presets} from "./graphics.ts"
+test("Kamera dönüşünde görünür kareler bölge sınırlarında kaybolmaz",()=>{
+ assert.equal(region(-.51),-1)
+ assert.equal(region(-.5),0)
+ assert.equal(region(7.5),1)
+ for(const angle of [0,.5,Math.PI/2,3.83]){
+ const view=viewport(-12,3,17,8,angle)
+ const ids=new Set(view.regions())
+ assert(!ids.has('100,100'))
+ for(let a=-16;a<=16;a+=2)for(let b=-10;b<=10;b+=2){
+ const x=-12+a*Math.cos(angle)+b*Math.sin(angle)
+ const z=3-a*Math.sin(angle)+b*Math.cos(angle)
+ assert(view.includes(x,z))
+ assert(ids.has(region(x)+','+region(z)))
+ }
+ }
+})
+test("Kalite profilleri yakın görünümde ayrıntıları korur",()=>{
+ assert.equal(presets.low.shadow,0)
+ assert(presets.high.shadow>presets.medium.shadow)
+ for(const p of Object.values(presets))assert(p.lod>.65&&p.lod<3)
+})

@@ -17,6 +17,7 @@ import { service, home, building } from "./config.ts";
 import * as T from "three";
 import { adjacent, key, type Board, type Point } from "./city.ts";
 import { tile } from "./world.ts";
+const smallCrown = new T.DodecahedronGeometry(0.5, 0);
 const crown = new T.DodecahedronGeometry(0.5, 1);
 const forms = {
   orb: crown,
@@ -46,7 +47,13 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
   let roads: T.Mesh | undefined;
   const lettering = ghost ? null : shopSigns(scene);
   const meshes: T.InstancedMesh[] = [];
-  return (board: Board, points?: Point[], bad = false, cuts: Cuts = []) => {
+  return (
+    board: Board,
+    points?: Point[],
+    bad = false,
+    cuts: Cuts = [],
+    simple = false,
+  ) => {
     if (roads) {
       scene.remove(roads);
       roads.geometry.dispose();
@@ -94,6 +101,7 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
         .makeRotationY((turn * Math.PI) / 2)
         .setPosition(origin.x, piece?.kind === "bridge" ? 0 : pad, origin.z);
       const shape: Shape = (kind, x, y, z, w, h, d, c, rx = 0, rz = 0) => {
+        if (simple && (kind === "ring" || Math.max(w, h, d) < 0.18)) return;
         const m = new T.Matrix4()
           .makeRotationFromEuler(new T.Euler(rx, 0, rz))
           .scale(new T.Vector3(w, h, d))
@@ -118,6 +126,13 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
         slant = 0,
         yaw = 0,
       ) {
+        if (
+          simple &&
+          piece &&
+          building(piece.kind) &&
+          Math.max(w * h, h * d, w * d) < 0.009
+        )
+          return;
         const m = new T.Matrix4()
           .makeRotationY(yaw)
           .multiply(new T.Matrix4().makeRotationZ(slant))
@@ -172,7 +187,7 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
             piece.kind === "university")
         ) {
           landmark(piece.kind, box, shape);
-          lettering?.add(piece.kind, root, true);
+          if (!simple) lettering?.add(piece.kind, root, true);
           continue;
         }
         root.scale(new T.Vector3(width, 1, depth));
@@ -302,13 +317,13 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
         }
       } else if (service(piece.kind) || shop(piece.kind)) {
         const h = commercial(piece.kind, box);
-        details(piece.kind, h, box, shape);
+        if (!simple) details(piece.kind, h, box, shape);
         if (
           !["pool", "garden", "fire", "guard", "police", "rescue"].includes(
             piece.kind,
           )
         )
-          lettering?.add(piece.kind, root);
+          if (!simple) lettering?.add(piece.kind, root);
       } else if (home(piece.kind)) {
         const k = piece.kind,
           [count, w, d, id] = houseStyles[k];
@@ -352,6 +367,55 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
           "#8e6448",
           "#684e46",
         ][id % 6];
+        if (simple) {
+          const height = floors * 0.335 + 0.07;
+          box(0, height / 2, 0, w, height, d, wall);
+          for (const side of [-1, 1]) {
+            for (let floor = 0; floor < floors; floor++) {
+              const y = 0.25 + floor * 0.335;
+              for (const sign of [-1, 1])
+                box(
+                  sign * w * 0.29,
+                  y,
+                  side * (d / 2 + 0.006),
+                  0.14,
+                  0.16,
+                  0.02,
+                  "#405f6b",
+                );
+              box(
+                side * (w / 2 + 0.005),
+                y,
+                0,
+                0.018,
+                0.14,
+                d * 0.52,
+                "#547681",
+              );
+            }
+          }
+          box(0, 0.17, d / 2 + 0.014, 0.125, 0.27, 0.025, "#715043");
+          if (flats) box(0, height, 0, w + 0.07, 0.08, d + 0.07, roof);
+          else {
+            const half = w / 2 + 0.05,
+              rise = 0.24,
+              pitch = Math.atan2(rise, half);
+            for (const side of [-1, 1])
+              box(
+                (side * half) / 2,
+                height + rise / 2,
+                0,
+                Math.hypot(half, rise) + 0.02,
+                0.065,
+                d + 0.12,
+                roof,
+                -side * pitch,
+              );
+            box(0, height + 0.045, 0, w * 0.64, 0.12, d, wall);
+            box(-0.18, height + 0.19, -0.12, 0.095, 0.3, 0.105, "#aa6549");
+          }
+          continue;
+        }
         if (["cabin", "chalet", "stone"].includes(k))
           for (let i = 0; i < 5 * count; i++) {
             box(0, 0.12 + i * 0.064, d / 2 + 0.004, w, 0.014, 0.016, "#78553c");
@@ -537,6 +601,7 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
     }
     lettering?.finish();
     batch(cube, pieces);
-    for (const k of Object.keys(extra) as Form[]) batch(forms[k], extra[k]);
+    for (const k of Object.keys(extra) as Form[])
+      batch(simple && k === "orb" ? smallCrown : forms[k], extra[k]);
   };
 }

@@ -1,0 +1,66 @@
+import type { Scene } from "three";
+import type { Board, Piece } from "./city";
+import { region, type viewport } from "./graphics";
+import type { Cuts } from "./world";
+import { layer } from "./buildings";
+
+// Geometry is local, but frontage, junctions and bridge ends use the full board.
+export function districts(scene: Scene) {
+  type Batch = ReturnType<typeof layer>;
+  const active = new Map<string, Batch>(),
+    spare: Batch[] = [];
+  const index = new Map<string, Piece[]>();
+  let board: Board = {},
+    cuts: Cuts = [],
+    simple = false;
+  const dirty = new Set<string>();
+  function reset(next: Board, terrain: Cuts) {
+    index.clear();
+    if (cuts !== terrain) for (const id of active.keys()) dirty.add(id);
+    for (const p of Object.values(next)) {
+      const id = region(p.x) + "," + region(p.z);
+      if (!index.has(id)) index.set(id, []);
+      index.get(id)!.push(p);
+    }
+    for (const id of new Set([...Object.keys(board), ...Object.keys(next)])) {
+      const old = board[id],
+        now = next[id];
+      if (old === now) continue;
+      const p = old ?? now;
+      if (old?.kind === "bridge" || now?.kind === "bridge") {
+        for (const id of active.keys()) dirty.add(id);
+        break;
+      }
+      for (let i = region(p.x - 1); i <= region(p.x + 1); i++)
+        for (let j = region(p.z - 1); j <= region(p.z + 1); j++)
+          dirty.add(i + "," + j);
+    }
+    board = next;
+    cuts = terrain;
+  }
+  function display(view: ReturnType<typeof viewport>, lod: boolean) {
+    const visible = new Set(view.regions().filter((id) => index.has(id)));
+    let changed = false;
+    for (const [id, draw] of active)
+      if (!visible.has(id)) {
+        draw({});
+        active.delete(id);
+        spare.push(draw);
+        changed = true;
+      }
+    for (const id of visible) {
+      let draw = active.get(id);
+      if (draw && simple === lod && !dirty.has(id)) continue;
+      if (!draw) {
+        draw = spare.pop() ?? layer(scene);
+        active.set(id, draw);
+      }
+      draw(board, index.get(id), false, cuts, lod);
+      changed = true;
+    }
+    simple = lod;
+    dirty.clear();
+    return changed;
+  }
+  return { reset, display };
+}

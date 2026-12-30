@@ -194,10 +194,19 @@ export function channel(db: Database, uid: string, code: string) {
         watch();
         return;
       }
+      // A rejected optimistic write may leave a cached null at this path.
+      // Give the winning event time to arrive and stagger competing retries.
+      await new Promise((resolve) =>
+        setTimeout(
+          resolve,
+          20 + Math.random() * Math.min(160, 30 * (tries + 1)),
+        ),
+      );
+      if (n !== expected) continue;
       const winner = await get(order(expected));
       if (n === expected && winner.exists())
         replay({ ["e" + expected]: winner.val() });
-      if (tries === 3 && n !== expected) await refresh();
+      if (n === expected || tries === 3) await refresh();
       watch();
       if (n === expected) throw Error("rules");
     }

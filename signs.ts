@@ -2,7 +2,7 @@ import * as T from "three";
 import { config, type Lot } from "./config.ts";
 import { ui } from "./tr.ts";
 // All storefront lettering shares a single texture and draw call.
-export function shopSigns(scene: T.Scene) {
+function atlas() {
   const labels = [
     ...Object.keys(config.services),
     ...Object.keys(config.shops),
@@ -35,7 +35,15 @@ export function shopSigns(scene: T.Scene) {
     transparent: true,
     depthWrite: false,
   });
-  const mesh = new T.Mesh(new T.BufferGeometry(), mat);
+  return mat;
+}
+let shared: T.MeshBasicMaterial | undefined;
+export function shopSigns(scene: T.Scene) {
+  const labels = [
+    ...Object.keys(config.services),
+    ...Object.keys(config.shops),
+  ] as Lot[];
+  const mesh = new T.Mesh(new T.BufferGeometry(), (shared ??= atlas()));
   scene.add(mesh);
   let points: number[] = [],
     uv: number[] = [];

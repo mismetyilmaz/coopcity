@@ -1,0 +1,44 @@
+export const presets = {
+  low: { ratio: 0.85, shadow: 0, lod: 1.15, interval: 32 },
+  medium: { ratio: 1.25, shadow: 1024, lod: 0.85, interval: 15 },
+  high: { ratio: 1.6, shadow: 2048, lod: 0.68, interval: 15 },
+};
+export type Quality = keyof typeof presets;
+export const regionSize = 8;
+export const region = (v: number) => Math.floor((v + 0.5) / regionSize);
+export function viewport(
+  x: number,
+  z: number,
+  w: number,
+  h: number,
+  angle: number,
+) {
+  const a = Math.cos(angle),
+    b = Math.sin(angle),
+    u = Math.abs(a),
+    v = Math.abs(b);
+  const depth = h / 0.747;
+  const dx = w * u + depth * v,
+    dz = w * v + depth * u;
+  function includes(px: number, pz: number, r = 0) {
+    const d = px - x,
+      e = pz - z,
+      pad = r * (u + v);
+    return (
+      Math.abs(d * a - e * b) <= w + pad &&
+      Math.abs(d * b + e * a) <= depth + pad
+    );
+  }
+  // Additional margin covers roofs, shadows and plots anchored at a corner.
+  function regions() {
+    const result: string[] = [];
+    const margin = 7,
+      s = regionSize;
+    for (let i = region(x - dx - margin); i <= region(x + dx + margin); i++)
+      for (let j = region(z - dz - margin); j <= region(z + dz + margin); j++)
+        if (includes((i + 0.5) * s - 0.5, (j + 0.5) * s - 0.5, s / 2 + margin))
+          result.push(i + "," + j);
+    return result;
+  }
+  return { includes, regions };
+}
