@@ -174,6 +174,7 @@ const list = (Object.keys(lots) as Lot[])
   .sort((a, b) => lots[a].unlock - lots[b].unlock || price(a) - price(b));
 let group: "homes" | "public" | "shops" = "homes";
 let sub: keyof typeof groups = "education";
+let widening = false;
 let road: Road = "street";
 const publicGroups = ["education", "health", "safety", "culture"] as const;
 const shopGroups = ["retail", "food", "other", "production"] as const;
@@ -296,20 +297,36 @@ function catalogue() {
     };
 }
 let zFirst: boolean | undefined;
-function roadMenu() {
+let upgradeTab = false;
+function roadMenu(upgrade = false) {
+  upgradeTab = upgrade;
   panel.dataset.view = "roads";
-  const keys = Object.keys(roads) as Road[];
-  panel.innerHTML = `<div class="heading">${tabs.roads}<button id="hideMenu" aria-label="${tr.close}">×</button></div><div class="goal">${tabs.drag}</div><div class="roadChoices">${keys
+  const differences = (k: Road) =>
+    Object.values(roads)
+      .filter((r) => r.one === roads[k].one && r.lanes < roads[k].lanes)
+      .map((r) => roads[k].cost - r.cost)
+      .sort((a, b) => a - b);
+  const keys = (Object.keys(roads) as Road[]).filter(
+    (k) => !upgrade || differences(k).length,
+  );
+  panel.innerHTML = `<div class="heading">${tabs.roads}<button id="hideMenu" aria-label="${tr.close}">×</button></div><div class="tabs"><button id="newRoad" aria-pressed="${!upgrade}">${tabs.newRoad}</button><button id="widen" aria-pressed="${upgrade}">${tabs.widen}</button></div><div class="goal">${upgrade ? tabs.widenHint : tabs.drag}</div><div class="roadChoices">${keys
     .map((k) => {
       const r = roads[k];
-      return `<button id="way-${k}"><b>${Array.from({ length: r.lanes }, (_, i) => (!r.one && i < r.lanes / 2 ? "←" : "→")).join("")}</b>${tabs[k]}<em>${r.cost} 🪙</em></button>`;
+      return `<button id="way-${k}"><b>${Array.from({ length: r.lanes }, (_, i) => (!r.one && i < r.lanes / 2 ? "←" : "→")).join("")}</b>${tabs[k]}<em>${upgrade ? differences(k).join(" / ") : r.cost} 🪙</em></button>`;
     })
     .join(
       "",
     )}<button id="grade">⛰ ${tabs.grade}<em>${config.grade} 🪙</em></button></div><p>${tabs.terrain}</p>`;
   el("hideMenu").onclick = () => panel.close();
+  el("newRoad").onclick = () => roadMenu();
+  el("widen").onclick = () => roadMenu(true);
+  if (upgrade) {
+    el("grade").hidden = true;
+    panel.querySelector("p")!.hidden = true;
+  }
   for (const k of keys)
     el("way-" + k).onclick = () => {
+      widening = upgrade;
       road = k;
       turn = 0;
       panel.close();
@@ -710,7 +727,7 @@ function renderPanel() {
   if (mode === "supply") return supplyPanel();
   if (mode === "families") return familyPanel();
   if (mode === "decor") return decorPanel();
-  if (mode === "roads") return roadMenu();
+  if (mode === "roads") return roadMenu(upgradeTab);
   if (mode === "catalog") return catalogue();
   panel.dataset.view = "budget";
 
@@ -768,6 +785,7 @@ function renderPanel() {
 }
 function openPanel(which: typeof mode) {
   mode = which;
+  upgradeTab = false;
   if (mode === "catalog") {
     query = "";
     filterBy = "all";
@@ -933,7 +951,8 @@ function refresh() {
   el("multi").hidden = tool !== "remove";
   el("multi").textContent = batch ? edits.single : edits.batch;
   el("undo").disabled = !city.last || city.cash + city.last.cost < 0;
-  el("turn").hidden = !(tool === "road" && roads[road].one) && tool !== "decor";
+  el("turn").hidden =
+    !(tool === "road" && !widening && roads[road].one) && tool !== "decor";
   el("cancel").hidden = tool === "move";
   el("ok").hidden = !draft || (!touch && !batch);
   if (batch) {
@@ -988,7 +1007,9 @@ function refresh() {
     tip = moving
       ? edits.move + " · " + ui[tool] + " · 0 🪙"
       : tool === "road"
-        ? tabs[road] + " · " + roads[road].cost + " 🪙"
+        ? widening
+          ? tabs.widen + " · " + tabs[road]
+          : tabs[road] + " · " + roads[road].cost + " 🪙"
         : tool === "move"
           ? ""
           : (building(tool)
@@ -1040,11 +1061,13 @@ function refresh() {
       (r.error === "locked" && building(draft.type)
         ? " · " + threshold(city, draft.type) + " 👥"
         : "")
-    : (draft.decor
-        ? garden[draft.decor]
-        : draft.sculpt
-          ? garden[draft.sculpt]
-          : ui[tool]) +
+    : (draft.widen
+        ? tabs.widen + " · " + tabs[road]
+        : draft.decor
+          ? garden[draft.decor]
+          : draft.sculpt
+            ? garden[draft.sculpt]
+            : ui[tool]) +
       (building(tool) ? " · " + sizeText(tool) : "") +
       " · " +
       (r.cost < 0 ? "+" : "−") +
@@ -1233,6 +1256,7 @@ function propose(e: PointerEvent) {
           at: anchor ?? p,
           end: p,
           road,
+          widen: tool === "road" && widening,
           turn,
           round: true,
           zFirst,
@@ -1459,7 +1483,7 @@ window.onkeydown = (e) => {
   if (e.code === "Escape") choose("move");
   if (
     e.code === "KeyR" &&
-    (tool === "decor" || (tool === "road" && roads[road].one))
+    (tool === "decor" || (tool === "road" && !widening && roads[road].one))
   )
     spin();
 };

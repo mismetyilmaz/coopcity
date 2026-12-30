@@ -18,7 +18,7 @@ import {
 } from "./plots.ts";
 import { price, roads, type Road } from "./config.ts";
 import { extend, rename, type Rename, type Axis } from "./names.ts";
-import { frontage, entrance, fixed, key, adjacent } from "./network.ts";
+import { frontage, entrance, joined, fixed, key, adjacent } from "./network.ts";
 export { key, adjacent } from "./network.ts";
 import { motorway, tile, type Cuts } from "./world.ts";
 import { budget, advance } from "./economy.ts";
@@ -35,6 +35,7 @@ export type Build = {
   at: Point;
   end?: Point;
   zFirst?: boolean;
+  widen?: boolean;
   road?: Road;
   round?: boolean;
   turn: number;
@@ -230,7 +231,7 @@ function stamp(c: Build, cuts: Cuts): Stamp {
       : 0;
   return { x, z, sculpt: c.sculpt, target };
 }
-function basePlan(city: City, c: Build) {
+function basePlan(city: City, c: Build, owner?: string) {
   const { type } = c,
     at = type === "remove" ? anchor(city.board, c.at) : c.at,
     end = c.end ?? at;
@@ -243,6 +244,12 @@ function basePlan(city: City, c: Build) {
   const result = (
     error:
       | ""
+      | "roadOnly"
+      | "roadOwner"
+      | "roadDirection"
+      | "roadNarrow"
+      | "roadGap"
+      | "roadSame"
       | "entry"
       | "motorway"
       | "bounds"
@@ -391,6 +398,27 @@ function basePlan(city: City, c: Build) {
     return first!;
   }
   if (type === "road") cells = line(at, end, c.zFirst);
+  if (type === "road" && c.widen) {
+    if (!c.road) return result("roadOnly");
+    const target = roads[c.road];
+    let previous: Piece | undefined;
+    for (const p of cells) {
+      const id = key(p),
+        old = city.board[id];
+      if (fixed(p)) return result("entry");
+      if (old?.kind !== "road") return result("roadOnly");
+      if (old.owner && old.owner !== owner) return result("roadOwner");
+      if (previous && !joined(previous, old)) return result("roadGap");
+      previous = old;
+      const current = roads[old.road ?? "street"];
+      if (target.one !== current.one) return result("roadDirection");
+      if (target.lanes < current.lanes) return result("roadNarrow");
+      if (target.lanes === current.lanes) continue;
+      cost += target.cost - current.cost;
+      board[id] = { ...old, road: c.road };
+    }
+    return result(!cost ? "roadSame" : cost > city.cash ? "funds" : "");
+  }
   if (type !== "remove" && cells.some((p) => used[key(p)]?.plot))
     return result("occupied");
   if (
@@ -625,7 +653,7 @@ export function plan(
     }
     return { cells, cost, board, error: "" };
   }
-  if (!c.from) return basePlan(city, c);
+  if (!c.from) return basePlan(city, c, owner);
   const id = key(anchor(city.board, c.from)),
     src = city.board[id];
   if (

@@ -276,6 +276,26 @@ try {
     }),
   );
   end55();
+  const way = {
+    type: "road",
+    turn: 0,
+    at: { x: 11, z: 3 },
+    end: { x: 12, z: 3 },
+    road: "street",
+  };
+  const upgrade = {
+    type: "play",
+    cmd: { ...way, road: "boulevard", widen: true },
+  };
+  await resumed.send({ type: "play", cmd: way });
+  await assert.rejects((await joinAgain(players[9])).send(upgrade));
+  await resumed.send(upgrade);
+  const reload = await joinAgain(players[8]);
+  const close56 = reload.listen((r) => (snapshot = r), console.error);
+  assert.equal(snapshot.city.board["11,3"].road, "boulevard");
+  await reload.send({ type: "play", cmd: { type: "undo" } });
+  close56();
+  console.log("PASS widening, ownership, replay, undo");
   console.log("PASS neighborhood race, replay, ownership");
   console.log(
     "PASS civic contribution race, replay, duplicate sale acceptance",

@@ -1,6 +1,6 @@
 # Çiykent • Söğüt Vadisi
 
-Sürüm 5.5. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
+Sürüm 5.6a. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
 
 ## Ana menü
 
@@ -375,3 +375,18 @@ Doğrulama için npm test ve yerel Firebase emülatörlerinde node emulator-test
 Mahalle karşılaştırmasında nüfus, mutluluk, işsizlik, günlük net gelir ve eğitim ile sağlık hizmetlerine ulaşan nüfusun yüzdesi gösterilir. Birden fazla kare kaplayan binalar ön cephedeki yerleştirme karesine göre tek mahalleye sayılır. Günlük gelir, bölgedeki vergilerden bakım giderleri çıkarılarak hesaplanır. Sınırlar mülkiyeti ve bütçeleri değiştirmez. Çevrimiçi şehirde yalnızca mahalleyi kuran oyuncu sınırlarını ve adını düzenleyebilir. Tek kişilik oyuna aktarılan mahalleleri yerel oyuncu yönetir.
 
 Arayüz testi için üretim derlemesini 4181 portunda sunup ayrı terminalde `node ward-test.mjs` çalıştır.
+
+## 5.6a • Yerinde yol genişletme
+
+**Yol → Genişlet** sekmesinden hedef şerit sayısını seç. Tek bir yol karesine dokun veya bağlantılı bir kesimin üzerinde sürükle. Masaüstünde fareyi bıraktığında, dokunmatik ekranda **Onayla** düğmesine bastığında seçim uygulanır. **Geri al** son değişikliği ve ücretini geri verir.
+
+| Mevcut yol | Hedef | Kare başına altın |
+| --- | --- | ---: |
+| Tek yön 1 | Tek yön 2 | 8 |
+| Çift yön 1 + 1 | Çift yön 2 + 2 | 14 |
+| Çift yön 1 + 1 | Çift yön 3 + 3 | 26 |
+| Çift yön 2 + 2 | Çift yön 3 + 3 | 12 |
+
+Hedef genişlikteki kareler ücretsiz geçilir. Mevcut yönler, bağlantılar ve sokak isimleri korunur. Yol aynı kareler içinde genişler. Köprüler, sabit giriş yolları, bağlantısız kesimler ve başkasının yolu seçime dahilse işlem iptal edilir. Çevrimiçi oyunda tüm oyuncular güncel sürümü açmalı.
+
+Üretim derlemesini 127.0.0.1 üzerinde 4181 portunda sunarken `node widen-test.mjs` ile üç ekran boyutunda genişletme ve geri alma akışını dene.

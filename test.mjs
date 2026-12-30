@@ -1054,3 +1054,55 @@ test("Mahalle yedeği çevrimiçi sahibini taşımaz ve hatalı sınırı redded
  const bad=JSON.parse(raw);bad.city.wards[0].cells.push("4,0")
  assert.throws(()=>restore(JSON.stringify(bad)))
 })
+
+const wider = {
+  type: "road",
+  at: { x: 13, z: 0 },
+  end: { x: 11, z: 0 },
+  road: "boulevard",
+  turn: 0,
+  widen: true,
+};
+const corridor = (road = "street") =>
+  execute(fresh(21), { ...wider, widen: false, road }, "local");
+test("Genişletme fiyat farkı, ad, bağlantılar ve geri alma", () => {
+  const c = corridor(),
+    p = c.board["12,0"];
+  p.names = { x: "Fidan" };
+  const d = execute(c, wider, "local");
+  assert.equal(c.cash - d.cash, 42);
+  assert.deepEqual(d.board["12,0"], { ...p, road: "boulevard" });
+  assert.equal(plan(d, wider).error, "roadSame");
+  assert.equal(plan(d, { ...wider, road: "express" }).cost, 36);
+  assert.equal(plan(d, { ...wider, road: "street" }).error, "roadNarrow");
+  const u = execute(d, { type: "undo" }, "local");
+  assert.deepEqual(u.board, c.board);
+  assert.equal(u.cash, c.cash);
+});
+test("Tek yön ve şerit yönü korunur", () => {
+  const c = corridor("lane");
+  assert.equal(plan(c, wider).error, "roadDirection");
+  const d = execute(c, { ...wider, road: "avenue" }, "local");
+  assert.equal(c.cash - d.cash, 24);
+  assert.equal(c.board["12,0"].dir, d.board["12,0"].dir);
+});
+test("Kopuk, boş, sabit, köprülü veya bütçeyi aşan seçim iptal edilir", () => {
+  const c = corridor();
+  assert.equal(plan({ ...c, cash: 41 }, wider).error, "funds");
+  assert.equal(plan(c, { ...wider, end: { x: 14, z: 0 } }).error, "entry");
+  assert.equal(plan(c, { ...wider, end: { x: 10, z: 0 } }).error, "roadOnly");
+  c.board["12,0"].ports = [];
+  assert.equal(plan(c, wider).error, "roadGap");
+  c.board["12,0"].kind = "bridge";
+  assert.equal(plan(c, wider).error, "roadOnly");
+  assert.ok(execute(c, wider, "local") === c);
+});
+test("Karışık şerit sayısında yalnızca değişen karelerden ücret alınır", () => {
+  const c = corridor();
+  const d = execute(c, { ...wider, end: wider.at }, "local");
+  assert.equal(plan(d, wider).cost, 28);
+  assert.equal(plan(d, { ...wider, road: "express" }).cost, 64);
+  d.board["11,0"].owner = "other";
+  assert.equal(plan(d, wider, "local").error, "roadOwner");
+  assert.ok(execute(d, wider, "local") === d);
+});

@@ -160,6 +160,7 @@ function play(r: Room, uid: string, cmd: Command) {
         at: point(cmd.at),
         end: cmd.end ? point(cmd.end) : undefined,
         turn: cmd.turn,
+        widen: cmd.type === "road" && cmd.widen === true,
         road: cmd.road,
         zFirst: !!cmd.zFirst,
         round: cmd.round !== false,
