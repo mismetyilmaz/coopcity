@@ -24,3 +24,5 @@ Müzik ve işlem sesleri sound.ts içinde özgün nota dizileri ve Web Audio API
 4.6 sürümünde çatı heykelleri, işletme simgeleri, üniversite avlusu, hastane araçları ve AVM kubbesi Three.js geometrileriyle kod içinde üretildi. Tabelalar sistem yazı tipiyle ortak bir Canvas dokusuna çiziliyor.
 
 5.1 dekor modelleri ve arazi fırçaları proje içinde kodla üretildi. Menü simgeleri sistem emoji yazı tipini kullanır.
+
+5.2 durağı, kamyon ve ev ayrıntıları Three.js geometrileri ile kodda oluşturuldu. Sakin adları örnek veri olarak yazıldı.

@@ -19,6 +19,17 @@ export function ornament(k: Decor, b: Box, s: Shape, seed: number) {
     s("orb", x, y, z, w, w, w, c);
   const sides = [-1, 1];
   switch (k) {
+    case "stop":
+      b(0,.035,0,.9,.07,.48,stone)
+      for(const x of [-.32,.32])pole(x,-.13,.68,.045)
+      b(0,.36,-.14,.62,.42,.03,"#9dcacb")
+      b(0,.7,0,.8,.065,.45,"#218679")
+      b(0,.21,.04,.61,.055,.16,honey)
+      for(const x of [-.24,.24])b(x,.13,.04,.045,.18,.08,iron)
+      pole(.4,.17,.74,.026)
+      b(.4,.69,.17,.13,.15,.045,blue)
+      b(.4,.69,.198,.085,.063,.02,white)
+      return
     case "forest":
     case "cherry":
     case "pine":

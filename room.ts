@@ -183,7 +183,8 @@ function play(r: Room, uid: string, cmd: Command) {
     }
   }
   r.players[uid].cash = next.cash;
-  r.city = { ...next, cash: 0 };
+  // Ownership replaces pieces after planning. Drop caches keyed by the draft board.
+  r.city = { ...next, board: { ...next.board }, cash: 0 };
   r.rev++;
 }
 // Replay authenticated events with their recorded timestamps.
@@ -230,6 +231,7 @@ export function apply(
             r.city.seed !== undefined,
             !!r.city.districts,
             !!r.city.legacyRadius,
+            !!r.city.jobs,
           ).net,
       );
     r.city = { ...advance(r.city), cash: 0 };

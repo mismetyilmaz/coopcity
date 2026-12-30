@@ -105,6 +105,8 @@ export function restore(raw: string): Save {
     );
     valid(
       int(p.turn, 0, 3) &&
+        (p.family === undefined || int(p.family, 0, 4294967295)) &&
+        (p.arrived === undefined || int(p.arrived)) &&
         int(p.level, 1, 3) &&
         int(p.progress) &&
         p.owner === undefined,

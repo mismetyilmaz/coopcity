@@ -1,4 +1,11 @@
-import { decorCost, landCost, type Decor, type Sculpt } from "./config.ts";
+import { identity } from "./families.ts";
+import {
+  home,
+  decorCost,
+  landCost,
+  type Decor,
+  type Sculpt,
+} from "./config.ts";
 import { elevation, type Stamp } from "./world.ts";
 import {
   anchor,
@@ -33,6 +40,8 @@ export type Build = {
   turn: number;
 };
 export type Piece = Point & {
+  family?: number;
+  arrived?: number;
   decor?: Decor;
   plot?: Plot;
   ports?: string[];
@@ -92,6 +101,7 @@ type Change = {
   owner: string;
 };
 export type City = {
+  jobs?: boolean;
   legacyRadius?: boolean;
   multiLot?: boolean;
   routes?: boolean;
@@ -626,6 +636,9 @@ export function plan(
     const dest = r.board[key(c.at)];
     r.board[key(c.at)] = {
       ...dest,
+      ...(home(src.kind)
+        ? { family: identity(src, city.seed), arrived: src.arrived }
+        : {}),
       paid: src.paid,
       owner: src.owner,
       names: src.names,
@@ -764,6 +777,14 @@ function perform(
     };
   }
   const { board, cost, error } = plan(city, c, owner);
+  if (!error && home(c.type) && !c.from) {
+    const house = board[key(c.at)];
+    house.family = identity(
+      house,
+      (city.seed ?? 0) ^ Math.imul(city.day, 65537),
+    );
+    house.arrived = city.day;
+  }
   if (c.type === "grade" && !error)
     return {
       ...city,

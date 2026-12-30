@@ -261,6 +261,7 @@ export const decorCost = {
   flowers: 10,
   bush: 10,
   forest: 12,
+  stop: 65,
   bench: 20,
   lamp: 28,
   bin: 12,
@@ -291,3 +292,5 @@ export const landCost = {
 export type Decor = keyof typeof decorCost;
 export type Sculpt = keyof typeof landCost;
 export const beauty = { radius: 3, points: 2, max: 8 };
+
+export const workforce = { mood: 5, income: 0.08, jobsPerTile: 2 };

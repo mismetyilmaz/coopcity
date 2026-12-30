@@ -3,7 +3,8 @@ import * as T from "three";
 import type { Board, Piece } from "./city.ts";
 import { connected, key } from "./network.ts";
 import { links, exits, roadHeight } from "./streets.ts";
-import { roads } from "./config.ts";
+import type { Outing } from "./routine.ts";
+import { config, roads } from "./config.ts";
 import type { Cuts } from "./world.ts";
 type Trip = {
   from: Piece;
@@ -12,12 +13,14 @@ type Trip = {
   walk: boolean;
   side: number;
   style: number;
+  kind?: Outing["kind"];
+  waiting?: boolean;
 };
 export function streetLife(scene: T.Scene) {
   const models = new T.InstancedMesh(
     new T.BoxGeometry(),
     new T.MeshStandardMaterial(),
-    1800,
+    2800,
   );
   models.frustumCulled = false;
   models.count = 0;
@@ -28,7 +31,19 @@ export function streetLife(scene: T.Scene) {
   const moving = new T.Matrix4(),
     work = new T.Matrix4(),
     color = new T.Color();
-  function reset(b: Board, c: Cuts) {
+  const departures = new WeakMap<Piece, number>();
+  let plans: Outing[] = [],
+    epoch = 0,
+    lastDay = -1;
+  function reset(b: Board, c: Cuts, outings: Outing[], day: number) {
+    plans = outings;
+    for (const a of plans)
+      if (a.house && !departures.has(a.house))
+        departures.set(a.house, performance.now());
+    if (lastDay !== day) {
+      epoch = performance.now();
+      lastDay = day;
+    }
     board = b;
     cuts = c;
     const reached = connected(b);
@@ -91,10 +106,39 @@ export function streetLife(scene: T.Scene) {
     const dt = Math.min(0.18, (now - last) / 1000);
     last = now;
     n = 0;
-    for (const trip of trips) {
+    const phase = Math.min(
+      1,
+      Math.max(0, (now - epoch) / (config.daySeconds * 1000)),
+    );
+    const scheduled: Trip[] = [];
+    plans.forEach(({ path, kind, side, house }, i) => {
+      const evening = kind === "social",
+        truck = kind === "truck";
+      const start = (evening ? 0.61 : 0) + (i % 5) * 0.018;
+      const progress =
+        truck && house
+          ? (now - departures.get(house)!) / Math.min(14000, path.length * 800)
+          : (phase - start) / (evening ? 0.21 : kind === "stop" ? 0.19 : 0.33);
+      if (progress < 0 || progress > (truck ? 1 : kind === "stop" ? 2.5 : 1.4))
+        return;
+      const n = path.length - 1,
+        pos = Math.min(1, progress) * n;
+      const j = Math.min(n - 1, Math.floor(pos));
+      scheduled.push({
+        from: path[j],
+        to: path[j + 1],
+        walk: !truck,
+        style: i,
+        side,
+        kind,
+        t: pos - j,
+        waiting: progress >= 1,
+      });
+    });
+    for (const trip of [...trips, ...scheduled]) {
       const { walk, style } = trip;
-      trip.t += dt * (walk ? 0.31 : 0.99 + (style % 4) * 0.11);
-      if (trip.t >= 1) {
+      if (!trip.kind) trip.t += dt * (walk ? 0.31 : 0.99 + (style % 4) * 0.11);
+      if (!trip.kind && trip.t >= 1) {
         const from = trip.to,
           choices = walk ? links(board, from) : exits(board, from);
         const ahead = choices.filter((q) => q !== trip.from);
@@ -125,7 +169,9 @@ export function streetLife(scene: T.Scene) {
             ? 0
             : trip.side * 0.14
           : 0.13;
-      const fade = Math.min(1, 0.48 + Math.min(t, 1 - t) * 3);
+      const fade = trip.waiting
+        ? 1
+        : Math.min(1, 0.48 + Math.min(t, 1 - t) * 3);
       const x = from.x + dx * t - dz * side * fade,
         z = from.z + dz * t + dx * side * fade;
       const h =
@@ -150,7 +196,11 @@ export function streetLife(scene: T.Scene) {
         "#9c6789",
       ][style % 6];
       if (walk) {
-        const stride = Math.sin(now * 0.008 + style) * 0.48;
+        if (trip.kind === "student") {
+          moving.scale(new T.Vector3(0.81, 0.81, 0.81));
+          cube(-0.04, 0.14, 0, 0.046, 0.09, 0.084, "#eeac37");
+        }
+        const stride = trip.waiting ? 0 : Math.sin(now * 0.008 + style) * 0.48;
         cube(0, 0.132, 0, 0.055, 0.087, 0.078, paint);
         cube(0, 0.201, 0, 0.057, 0.061, 0.056, "#e2a276");
         cube(-0.008, 0.23, 0, 0.068, 0.026, 0.064, "#573928");
@@ -160,6 +210,11 @@ export function streetLife(scene: T.Scene) {
         }
       } else {
         car(paint);
+        if (trip.kind === "truck") {
+          cube(-0.065, 0.175, 0, 0.29, 0.226, 0.207, "#ffedcc");
+          cube(-0.065, 0.19, 0, 0.293, 0.048, 0.21, "#398770");
+          cube(0.143, 0.14, 0, 0.13, 0.087, 0.18, "#388877");
+        }
       }
     }
     freewayCars(now, (p, d, style) => {

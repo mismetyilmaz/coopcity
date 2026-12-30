@@ -5,6 +5,9 @@ import type { Cuts } from "./world";
 import { layer } from "./buildings";
 
 // Geometry is local, but frontage, junctions and bridge ends use the full board.
+function happyStage(n: number) {
+  return n >= 70 ? 2 : n >= 50 ? 1 : 0;
+}
 export function districts(scene: Scene) {
   type Batch = ReturnType<typeof layer>;
   const active = new Map<string, Batch>(),
@@ -14,7 +17,16 @@ export function districts(scene: Scene) {
     cuts: Cuts = [],
     simple = false;
   const dirty = new Set<string>();
-  function reset(next: Board, terrain: Cuts) {
+  let moods = new Map<Piece, { happy: number }>();
+  function reset(
+    next: Board,
+    terrain: Cuts,
+    homes: Map<Piece, { happy: number }>,
+  ) {
+    for (const [p, h] of homes)
+      if (happyStage(h.happy) !== happyStage(moods.get(p)?.happy ?? 0))
+        dirty.add(region(p.x) + "," + region(p.z));
+    moods = homes;
     index.clear();
     if (cuts !== terrain) for (const id of active.keys()) dirty.add(id);
     for (const p of Object.values(next)) {
@@ -55,7 +67,7 @@ export function districts(scene: Scene) {
         draw = spare.pop() ?? layer(scene);
         active.set(id, draw);
       }
-      draw(board, index.get(id), false, cuts, lod);
+      draw(board, index.get(id), false, cuts, lod, moods);
       changed = true;
     }
     simple = lod;

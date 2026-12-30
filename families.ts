@@ -1,0 +1,111 @@
+import type { Board, Piece } from "./city.ts";
+import { config, home, shop, service, workforce } from "./config.ts";
+import { key } from "./network.ts";
+import { squares } from "./plots.ts";
+
+export function identity(p: Piece, seed = 0) {
+  return (
+    p.family ??
+    (Math.imul(p.x, 73856093) ^ Math.imul(p.z, 19349663) ^ seed) >>> 0
+  );
+}
+export const population = (p: Piece) =>
+  home(p.kind)
+    ? Math.round(config.homes[p.kind].people * config.levels[p.level - 1])
+    : 0;
+export const capacity = (p: Piece) =>
+  (shop(p.kind) || service(p.kind)) && p.kind !== "fund"
+    ? squares(p).length * workforce.jobsPerTile
+    : 0;
+export const adults = (n: number) => 2 * Math.floor(n / 4) + Math.min(n % 4, 2);
+function allocate(all: Piece[]) {
+  const employers = new Map<Piece, number>(),
+    jobs = new Map<Piece, Piece[]>();
+  let slots = 0,
+    workers = 0,
+    employed = 0;
+  const homes: Piece[] = [],
+    places: Piece[] = [];
+  for (const p of all) {
+    if (home(p.kind)) homes.push(p);
+    if (capacity(p)) {
+      places.push(p);
+      slots += capacity(p);
+      employers.set(p, 0);
+    }
+  }
+  // Stable order across undo, exports and event replay. Give each home a first job before filling second jobs.
+  const order = (a: Piece, b: Piece) => a.x - b.x || a.z - b.z;
+  homes.sort(order);
+  places.sort(order);
+  let max = 0,
+    index = 0;
+  for (const p of homes) {
+    const n = adults(population(p));
+    workers += n;
+    max = Math.max(max, n);
+    jobs.set(p, []);
+  }
+  for (let round = 0; round < max && employed < slots; round++)
+    for (const p of homes) {
+      const target = places[index];
+      if (!target) break;
+      if (round >= adults(population(p))) continue;
+      jobs.get(p)!.push(target);
+      const used = employers.get(target)! + 1;
+      employers.set(target, used);
+      employed++;
+      if (used === capacity(target)) index++;
+    }
+  return { slots, workers, employed, jobs, employers };
+}
+const cache = new WeakMap<Board, ReturnType<typeof allocate>>();
+export function employment(board: Board, all: Piece[]) {
+  let result = cache.get(board);
+  if (!result) {
+    result = allocate(all);
+    cache.set(board, result);
+  }
+  return result;
+}
+export function residents(
+  p: Piece,
+  seed: number,
+  jobs: Piece[],
+  covered: Set<string>,
+) {
+  const id = identity(p, seed);
+  let adult = 0;
+  return Array.from({ length: population(p) }, (_, i) => {
+    const child = i % 4 >= 2,
+      school = (["school", "middle", "high", "university"] as const)[
+        (id + i) % 4
+      ];
+    const job = child ? undefined : jobs[adult++];
+    const diploma =
+      job &&
+      [
+        "school",
+        "middle",
+        "high",
+        "university",
+        "hospital",
+        "clinic",
+        "dental",
+        "vet",
+        "pharmacy",
+      ].includes(job.kind)
+        ? "university"
+        : school;
+    return {
+      family: Math.floor(i / 4),
+      surname: (id + Math.floor(i / 4) * 7) % 16,
+      name: (Math.floor(id / 17) + i * 5) % 24,
+      child,
+      school: diploma,
+      attends: child && covered.has(school),
+      job,
+      workplace: job && key(job),
+    };
+  });
+}

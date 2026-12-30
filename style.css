@@ -1417,3 +1417,22 @@ output.editable:has(#editTools) > div:first-child {
     gap: 1px;
   }
 }
+#familyBtn {background:#216f55;color:#fff;min-height:44px;font-size:13px;padding:0 12px}
+output:has(#familyBtn){max-height:42dvh;overflow:auto}
+#panel[data-view="families"]{width:min(430px,94vw);text-align:left}
+#panel[data-view="families"] h3{margin:14px 0 6px;color:#22644a}
+.citizen{display:flex;align-items:center;justify-content:space-between;padding:10px 6px;border-bottom:1px solid #e3dfcb;gap:10px}
+.citizen small{text-align:right;color:#486950}
+.houseNeeds{white-space:pre-line;font-size:13px;line-height:1.55}
+output.editable:has(#familyBtn) #editTools{grid-column:2;grid-row:2;justify-content:center}
+output.editable:has(#familyBtn) #familyBtn{grid-column:1/-1;grid-row:3}
+@media (max-height:510px) and (min-width:600px){
+ output.editable:has(#familyBtn){grid-template-columns:auto auto 1fr;max-height:48dvh;width:min(355px,52vw)}
+ output.editable:has(#familyBtn) #familyBtn{grid-column:3;grid-row:2}
+}
+@media (max-height:510px) and (min-width:600px){
+ body:has(#move[aria-pressed="true"]) output.editable:has(#familyBtn){
+  left:auto;right:78px;transform:none;max-width:calc(100vw - 180px);width:365px;
+ }
+ #familyBtn{white-space:nowrap}
+}

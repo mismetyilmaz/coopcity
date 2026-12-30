@@ -54,6 +54,7 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
     bad = false,
     cuts: Cuts = [],
     simple = false,
+    moods?: ReadonlyMap<Point, { happy: number }>,
   ) => {
     if (roads) {
       scene.remove(roads);
@@ -434,6 +435,36 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
           box(0, 0.35, d / 2 + 0.007, 0.046, 0.69, 0.02, "#ffead2");
         const h = floors * 0.335 + 0.07;
         dwelling(k, h, w, d, box, shape);
+        const happiness = moods?.get(piece)?.happy ?? 0;
+        if (!simple && happiness >= 50) {
+          for (const s of [-1, 1]) {
+            box(s * 0.31, 0.09, 0.405, 0.22, 0.09, 0.095, "#43865a");
+            for (let j = -1; j <= 1; j++)
+              box(
+                s * 0.31 + j * 0.068,
+                0.15,
+                0.405,
+                0.046,
+                0.046,
+                0.045,
+                j === 0 ? "#ffcc48" : "#ff7891",
+              );
+          }
+          if (happiness >= 70 && floors > 1) {
+            box(0, 0.422, d / 2 + 0.05, w * 0.73, 0.036, 0.145, "#fff0ca");
+            box(0, 0.532, d / 2 + 0.116, w * 0.73, 0.021, 0.018, "#36625c");
+            for (let j = -3; j <= 3; j++)
+              box(
+                j * w * 0.11,
+                0.478,
+                d / 2 + 0.116,
+                0.013,
+                0.118,
+                0.015,
+                "#36625c",
+              );
+          }
+        }
         box(0, 0.027, 0, 0.94, 0.05, 0.91, "#c8b99b");
         box(0, 0.075, 0, w + 0.04, 0.11, d + 0.04, "#a08b75");
         box(0, h / 2 + 0.05, 0, w, h - 0.1, d, wall);

@@ -1,6 +1,6 @@
 # Çiykent • Söğüt Vadisi
 
-Sürüm 5.1. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
+Sürüm 5.2. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
 
 ## Ana menü
 
@@ -306,3 +306,15 @@ Evin üç kare yakınındaki her farklı dekor türü mutluluğa 2 puan ekler. A
 Arazi sekmesinden yükseltme, alçaltma, düzleştirme, yumuşatma veya gölet seç. Merkez çevresinde 5×5 boş alan bırak. Göleti geçmek için iki kıyı arasında yol çiz.
 
 Çevrimiçi şehirlerde tüm oyuncular sayfayı yenilesin. Eski kayıtlar okunur. Yeni komutlar için Firebase kuralları değişmedi. Tarayıcı testi için üretim derlemesini 127.0.0.1 üzerinde 4181 portunda sun ve Chromium kurulu Linux ortamında node garden-test.mjs çalıştır.
+
+## 5.2 • Aileler ve istihdam
+
+Gez modunda bağlı bir eve dokun ve Aileler düğmesini kullan. Hane adları, sakinler, eğitim, meslek, okul erişimi ve eksik hizmetler burada görünür. Aile isimleri kayıt ve taşınma sırasında korunur. Dört kişilik bir hanede ilk iki kişi iş gücüne katılır. Yeni seviye ile nüfus arttıkça listeye sakinler eklenir.
+
+Üstteki gün ve nüfus çubuğuna dokunarak şehir genelindeki çalışan sayısını, iş kapasitesini ve işsizliği görebilirsin. Bağlı işyerleri ve ortak fon dışındaki kamu binaları kare başına iki kişiye iş sağlar. Her eve önce bir iş ayrılmaya çalışılır. Çalışabilecek herkes iş bulduğunda ev en fazla 5 ek mutluluk ve vergi hesabında 1,08 çarpanı kazanır. İşsizlik doğrudan para kaybettirmez. İstihdam şehir genelinde paylaşılır. Vergi ve giderler bina sahibine aittir. Ayarlar config.ts içindeki workforce bölümündedir.
+
+Mutluluk 50 olunca evin bahçesi çiçeklenir. 70 olunca çok katlı evlere balkon eklenir. Dekor → Sokak → Durak ile bekleme noktası oluşturabilirsin. Sabah iş ve okul, akşam park ve kafe yürüyüşleri için yol bağlantısı gerekir. Taşınma kamyonu eve ulaşan bir giriş rotası bulduğunda ilk gün görünür. Hareketi azalt ayarı animasyonları durdurur.
+
+Görsel yürüyüşler her gün en fazla 12 evden örneklenir ve rota araması başına 768 yol karesi taranır. Ekonomi tüm bağlı evleri hesaba katar. Duraklarda bekleme görseldir. Henüz otobüs seferi yoktur.
+
+Eski kayıtlar açılabilir. Çevrimiçi oyunda herkes sayfayı yenilemeli. Firebase kurallarında değişiklik gerekmez. Üretim derlemesini 127.0.0.1 üzerinde 4181 portunda sunup node family-test.mjs ile masaüstü ve mobil panel testlerini çalıştırabilirsin.

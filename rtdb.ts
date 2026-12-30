@@ -35,7 +35,7 @@ function upgraded(room: Room) {
 export function step(before: Room | undefined, e: Event) {
   const { action, title, seq, v: protocol, seed } = JSON.parse(e.body);
   // Landscape commands use the same ledger rules but require the new renderer and simulation.
-  const version = protocol === 11 ? 10 : protocol;
+  const version = protocol === 12 || protocol === 11 ? 10 : protocol;
   if (
     !Number.isFinite(e.time) ||
     !Number.isSafeInteger(e.n) ||
@@ -72,6 +72,7 @@ export function step(before: Room | undefined, e: Event) {
       first.players[e.uid].cash = config.previousCash;
     first.city.legacyRadius = v !== 8;
     first.city.singleUndo = version !== 9 && version !== 10;
+    first.city.jobs = protocol === 12;
     first.strictLedger = version === 10;
     return first;
   }
@@ -92,6 +93,7 @@ export function step(before: Room | undefined, e: Event) {
   if (version === 10) r.strictLedger = true;
   if ((version === 9 || version === 10) && r.city.singleUndo)
     r.city = { ...r.city, singleUndo: false };
+  if (protocol === 12 && !r.city.jobs) r.city = { ...r.city, jobs: true };
   const changed = apply(r, e.uid, action, e.time, seq);
   // Keep the original allocation when replaying historical joins.
   if (
@@ -167,7 +169,7 @@ export function channel(db: Database, uid: string, code: string) {
           action,
           title,
           seq,
-          v: 11,
+          v: 12,
           seed:
             n === 0
               ? crypto.getRandomValues(new Uint32Array(1))[0] || 1

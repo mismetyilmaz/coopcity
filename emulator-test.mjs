@@ -13,6 +13,7 @@ import {
   remove,
   update,
 } from "firebase/database";
+import { budget } from "./economy.ts";
 import { channel } from "./rtdb.ts";
 const apps = [],
   code = crypto.randomUUID().replaceAll("-", "").slice(0, 18);
@@ -135,6 +136,33 @@ try {
   for (let i = 0; i < 100 && state.log.at(-1)?.text !== "Merhaba"; i++)
     await new Promise((resolve) => setTimeout(resolve, 30));
   assert.equal(state.log.at(-1)?.text, "Merhaba");
+  assert.equal(state.city.jobs, true);
+  const id = state.city.board["14,1"].family;
+  assert(Number.isInteger(id));
+  await fresh.send({
+    type: "play",
+    cmd: { type: "market", at: { x: 14, z: -2 }, turn: 0 },
+  });
+  const visitor52 = channel(winner.db, winner.uid, code);
+  await visitor52.enter("back");
+  const off52 = visitor52.listen(({ city }) => {
+    const house = city.board["14,1"];
+    assert.equal(house.family, id);
+    const b = budget(
+      city.board,
+      city.rate,
+      winner.uid,
+      false,
+      true,
+      true,
+      false,
+      city.jobs,
+    );
+    assert.equal(b.labor.jobs.get(house)[0].owner, loser.uid);
+    assert.equal(b.houses.get(house).work, 5);
+  }, console.error);
+  off52();
+  console.log("PASS employment and family replay");
   stop();
   console.log(
     "PASS rules, membership, placement race, ownership, transfer race, replay",

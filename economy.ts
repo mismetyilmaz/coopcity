@@ -1,4 +1,5 @@
-import { beauty } from "./config.ts";
+import { employment, adults, population } from "./families.ts";
+import { workforce, beauty } from "./config.ts";
 import { occupied } from "./plots.ts";
 const cache = new WeakMap<Board, Map<Piece, number>>();
 function surroundings(board: Board) {
@@ -39,10 +40,12 @@ export function budget(
   adjust = true,
   districts = true,
   legacyRadius = false,
+  jobs = false,
 ) {
   const active = connected(board);
   const routes = legacyRadius ? undefined : served(board, active);
   const all = Object.values(board).filter((p) => active.has(key(p)));
+  const labor = employment(board, all);
   const nearby = all.flatMap((p) =>
     service(p.kind) ? [{ ...p, ...c.services[p.kind] }] : [],
   );
@@ -58,6 +61,7 @@ export function budget(
     {
       covered: Set<string>;
       shopMood: number;
+      work: number;
       beauty: number;
       bonus: number;
       happy: number;
@@ -101,17 +105,23 @@ export function budget(
     const shopMood = Math.min(c.commerce.max, local.size * c.commerce.points);
     const covered = new Set([...types.keys(), ...local]);
     const bonusDecor = surroundings(board).get(p) ?? 0;
+    const share = jobs
+      ? (labor.jobs.get(p)?.length ?? 0) / adults(population(p))
+      : 0;
+    const work = Math.round(share * workforce.mood);
     const happy = Math.min(
       100,
       (legacy ? 60 + bonus : c.baseMood + Math.round(c.moodPerBonus * bonus)) +
         c.rates[rate].mood +
         shopMood +
-        bonusDecor,
+        bonusDecor +
+        work,
     );
     const def = c.homes[p.kind],
       factor = c.levels[p.level - 1];
     const tax =
       def.tax *
+      (1 + share * workforce.income) *
       factor *
       (1 + bonus / 100) *
       c.rates[rate].factor *
@@ -121,6 +131,7 @@ export function budget(
     people += residents;
     totalMood += happy;
     houses.set(p, {
+      work,
       beauty: bonusDecor,
       covered,
       shopMood,
@@ -132,6 +143,7 @@ export function budget(
   }
   return {
     active,
+    labor,
     houses,
     people,
     fees,
@@ -149,6 +161,7 @@ export function advance(city: City): City {
     city.seed !== undefined,
     !!city.districts,
     !!city.legacyRadius,
+    !!city.jobs,
   );
   const board = { ...city.board };
   for (const [id, p] of Object.entries(board)) {

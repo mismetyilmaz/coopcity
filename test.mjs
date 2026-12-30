@@ -929,3 +929,42 @@ test("Tepe alçalır, yumuşar ve düzleştirilir",()=>{
  assert.equal(h(run(changed,{type:"undo"})),h(hill))
  }
 })
+
+import {identity,residents,adults} from "./families.ts"
+import {routine} from "./routine.ts"
+const town52=()=>run({...fresh(21),jobs:true,cash:12000,peak:50},cmd("road",14,0,{x:3,z:0}))
+const eco52=(s,owner)=>budget(s.board,s.rate,owner,false,true,true,false,true)
+test("Aile adı taşınma, gün ve kayıt sonrası korunur",()=>{
+ const s=run(town52(),cmd("house",8,1)),a=s.board["8,1"]
+ const moved=run(s,{...cmd("house",10,1),from:{x:8,z:1}})
+ const saved=restore(portable({city:day(moved),title:"Ada",camera:start})).city
+ const b=saved.board["10,1"]
+ assert.equal(identity(a),identity(b))
+ assert.deepEqual(residents(a,s.seed,[],new Set()),residents(b,saved.seed,[],new Set()))
+ assert.equal(adults(6),4)
+})
+test("Ortak istihdam, iki ev arasında paylaşılan kapasite ve kişisel vergi",()=>{
+ const s=run(run(town52(),cmd("house",8,1)),cmd("house",7,1))
+ const m=execute(s,cmd("market",9,1),"b")
+ for(const p of Object.values(m.board))if(p.kind==="house"||p.kind==="market")p.owner=p.kind==="house"?"a":"b"
+ const b=eco52(m),j=b.labor
+ assert.equal(j.employed,2)
+ assert.equal(j.workers,4)
+ assert.equal(j.slots,2)
+ for(const [p,h] of b.houses){assert.equal(j.jobs.get(p).length,1);assert.equal(h.work,3)}
+ assert.equal(eco52(m,"b").gross,16)
+ assert.equal(eco52(m,"a").gross,b.gross-16)
+ assert.equal(day(m).cash,m.cash+b.net)
+ assert.equal(eco52(execute(m,{type:"undo"},"b")).labor.employed,0)
+})
+test("Sabah iş ve okul, akşam park, ilk gün taşınma",()=>{
+ let s=run(town52(),cmd("road",14,-1,{x:13,z:0}))
+ s=run(s,plant("stop",6,-1))
+ for(const [k,x] of [["house",8],["market",9],["park",7],["school",5]])s=run(s,cmd(k,x,1))
+ const p=s.board["8,1"]
+ s={...s,board:{...s.board,"8,1":{...p,family:2}}}
+ const plans=routine(s.board,eco52(s),1,21)
+ for(const k of ["worker","student","social","truck","stop"])assert(plans.some(a=>a.kind===k),k)
+ for(const a of plans)for(let i=1;i<a.path.length;i++)assert.equal(Math.abs(a.path[i].x-a.path[i-1].x)+Math.abs(a.path[i].z-a.path[i-1].z),1)
+ assert(!routine(s.board,eco52(s),2,21).some(a=>a.kind==="truck"))
+})
