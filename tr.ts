@@ -369,3 +369,18 @@ export const mapText = {
   happy: "Ev başına %",
   owner: "Yapı sahibi",
 };
+export const shortcuts = {
+  search: "Tüm yapılarda ara",
+  stars: "Favoriler",
+  recent: "Son seçilenler",
+  empty: "Eşleşen yapı yok",
+  star: "Favori",
+  camera: "Kamera ve fotoğraf",
+  save: "Konumu kaydet",
+  remove: "Sil",
+  slot: "Manzara",
+  photo: "Fotoğraf modu",
+  download: "PNG indir",
+  exit: "Çık",
+  failed: "Tarayıcı kaydedemedi",
+};

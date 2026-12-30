@@ -1,6 +1,6 @@
 # Çiykent • Söğüt Vadisi
 
-Sürüm 5.0a. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
+Sürüm 5.0b. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
 
 ## Ana menü
 
@@ -242,3 +242,11 @@ world.ts saf arazi sorgusunu ve yerel komutları, terrain.ts örneklenmiş 3B mo
 Sağdaki üst üste duran katlar simgesinden bir görünüm seç. Alt açıklamaya dokunarak normal görünüme dön. Sağlık, eğitim ve ticarette ◆ etkin hizmet sağlayıcıyı, ✓ erişimi, × eksik bağlantı veya hizmeti gösterir. Günlük gelir, her yapının yuvarlanmış vergisini ya da eksi işaretiyle bakım giderini gösterir. Toplam kasada yuvarlama tüm gelirler toplandıktan sonra yapılır. Nüfus her evdeki kişi sayısıdır. Mülkiyet çevrimiçi oyunda oyuncu adı ve rengini kullanır.
 
 Üretim derlemesini 127.0.0.1:4174 üzerinde sunup Chromium yüklü Linux ortamında `node layers-test.mjs` ile üç ekran boyutunu dene. [Geliştirme planı](ROADMAP.md)
+
+## 5.0b • Katalog ve kamera
+
+Yapılar panelinde tüm kategorilerde ara. Yıldız ile kilitli yapıları da favorilere alabilirsin. Son seçilenler en son seçtiğin sekiz farklı yapı türünü gösterir. Bu listeler aynı tarayıcıdaki şehirler arasında paylaşılır.
+
+Sağdaki kamera simgesinden şehir başına üç manzara saklayabilirsin. Bir manzara konumu, açıyı ve yakınlaştırmayı içerir. Kayıtlar bu tarayıcıda tutulur. Fotoğraf modunda kamerayı hareket ettir, PNG indir düğmesiyle arayüzsüz görüntüyü al. Çık veya Esc ile oyuna dön. Simülasyon çekim boyunca sürer.
+
+Üretim derlemesini 127.0.0.1:4175 üzerinde sunup Chromium kurulu Linux ortamında `node shortcuts-test.mjs` ile dene.

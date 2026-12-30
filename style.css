@@ -1099,3 +1099,129 @@ header strong {
     height: 42px;
   }
 }
+.quick,
+#views > div,
+#photoTools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 9px;
+}
+.quick input {
+  min-width: 0;
+  flex: 1;
+  border: 1px solid #b3cbb4;
+  background: white;
+  border-radius: 16px;
+  color: #16452e;
+  padding: 0 9px;
+  height: 44px;
+  font: 16px system-ui;
+}
+.quick button,
+#views button,
+#photoTools button {
+  width: auto;
+  font-size: 13px;
+  padding: 0 10px;
+  height: 44px;
+  background: #e2efd9;
+  color: #214a36;
+}
+.quick button[aria-pressed="true"],
+#views #photo,
+#snap {
+  color: #fffbee;
+  background: #207459;
+}
+.lotCard {
+  position: relative;
+}
+.lotCard button:first-child {
+  width: 100%;
+  height: 100%;
+}
+#panel .lotCard button:first-child div {
+  padding-inline: 24px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+#panel .lots button.star {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-height: 40px;
+  width: 38px;
+  height: 40px;
+  justify-content: start;
+  align-items: end;
+  background: none;
+  color: #527065;
+  font: 22px/1 system-ui;
+  padding: 4px 5px;
+}
+#panel .lots button.star[aria-pressed="true"] {
+  color: #ac5a00;
+}
+#panel[data-view="catalog"] .lots {
+  max-height: calc(81dvh - 220px);
+}
+#views {
+  width: 310px;
+  max-width: 86vw;
+  padding: 14px;
+}
+#views > div button {
+  flex: 1;
+}
+#views button.remove {
+  background: #ffe4d1;
+  color: #8d3915;
+}
+#views button:disabled {
+  opacity: 0.5;
+}
+#views #photo {
+  width: 100%;
+  margin-bottom: 16px;
+}
+#views #closeViews {
+  flex: none;
+  width: 44px;
+}
+#photoTools,
+body.photo > :not(canvas):not(#photoTools) {
+  display: none !important;
+}
+body.photo #photoTools {
+  display: flex !important;
+  position: fixed;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+}
+@media (max-width: 500px) {
+  .quick {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .quick input {
+    grid-column: span 2;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  #panel[data-view="catalog"] .lots {
+    max-height: calc(81dvh - 270px);
+  }
+}
+@media (max-height: 480px) {
+  nav #cameraMenu,
+  nav #layers,
+  nav #home,
+  nav #plus,
+  nav #minus {
+    height: 40px;
+    min-height: 40px;
+  }
+}

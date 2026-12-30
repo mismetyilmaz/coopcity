@@ -139,5 +139,5 @@ export function land(scene: T.Scene, buy: (side: Side, size: number) => void) {
       button.style.top = top + "px";
     }
   }
-  return { update, draw, modal };
+  return { update, draw, modal, group };
 }

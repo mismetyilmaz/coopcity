@@ -1,3 +1,5 @@
+import { shortcuts as sc } from "./tr";
+import { fold, readList, updateList } from "./shortcuts";
 import { badge, type View } from "./layers";
 import { maps, mapText } from "./tr";
 import { range, walk } from "./reach";
@@ -82,7 +84,7 @@ const life = streetLife(scene);
 highway(scene);
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 let lastLife = 0;
-const { focus, clearLots } = landscape(scene);
+const { focus, clearLots, setGrid } = landscape(scene);
 const marker = new T.Mesh(
   new T.BoxGeometry(1, 0.045, 1),
   new T.MeshBasicMaterial({ color: 0xfff5a1, transparent: true, opacity: 0.8 }),
@@ -140,18 +142,61 @@ let sub: keyof typeof groups = "education";
 let road: Road = "street";
 const publicGroups = ["education", "health", "safety", "culture"] as const;
 const shopGroups = ["retail", "food", "other"] as const;
+let stars = readList("stars5"),
+  recent = readList("recent5");
+let filterBy = "all",
+  query = "";
+function rememberLot(k: Lot, star = false) {
+  const next = updateList(star ? stars : recent, k, star);
+  if (star) stars = next;
+  else recent = next;
+  try {
+    localStorage.setItem(star ? "stars5" : "recent5", JSON.stringify(next));
+  } catch {
+    window.alert(sc.failed);
+  }
+}
 function catalogue() {
   const sections =
     group === "homes" ? [] : group === "public" ? publicGroups : shopGroups;
-  const items = list
+  const items = (
+    filterBy === "recent" ? recent : filterBy === "stars" ? stars : list
+  )
     .filter((k) => k !== "fund" || coop.active)
-    .filter((k) => (group === "homes" ? home(k) : groups[sub].includes(k)));
+    .filter((k) =>
+      fold(query)
+        ? fold(ui[k]).includes(fold(query))
+        : filterBy !== "all" ||
+          (group === "homes" ? home(k) : groups[sub].includes(k)),
+    );
   const emojis = ["🏡", "🏠", "🏘️", "🏢", "🏛️"];
   panel.dataset.view = "catalog";
   const top = ["homes", "public", "shops"] as const;
-  panel.innerHTML = `<div class="heading">${eco.catalog}<button id="hideMenu" aria-label="${tr.close}">×</button></div>
- <div class="tabs">${top.map((k) => `<button id="cat-${k}" aria-pressed="${k === group}">${tabs[k]}</button>`).join("")}</div>
- <div class="tabs subs">${sections.map((k) => `<button id="sub-${k}" aria-pressed="${k === sub}">${tabs[k]}</button>`).join("")}</div>
+  const search = panel.querySelector<HTMLInputElement>("#findLot");
+  const typing = search && document.activeElement === search;
+  const oldScroll = panel.querySelector(".lots")?.scrollTop || 0;
+  if (!search)
+    panel.innerHTML = `<div class="heading">${eco.catalog}<button id="hideMenu" aria-label="${tr.close}">×</button></div>
+ <div class="quick"><input type="search" id="findLot" aria-label="${sc.search}" placeholder="${sc.search}"><button id="stars">★ ${sc.stars}</button><button id="recent">↺ ${sc.recent}</button></div><div id="results"></div>`;
+  const input = panel.querySelector<HTMLInputElement>("#findLot")!;
+  if (!typing) input.value = query;
+  input.oninput = () => {
+    query = input.value;
+    filterBy = "all";
+    catalogue();
+  };
+  for (const k of ["stars", "recent"]) {
+    el(k).setAttribute("aria-pressed", String(filterBy === k));
+    el(k).onclick = () => {
+      filterBy = filterBy === k ? "all" : k;
+      query = "";
+      input.value = "";
+      catalogue();
+    };
+  }
+  el("results").innerHTML = `
+ <div class="tabs">${top.map((k) => `<button id="cat-${k}" aria-pressed="${k === group && filterBy === "all" && !query}">${tabs[k]}</button>`).join("")}</div>
+ <div class="tabs subs">${(query || filterBy !== "all" ? [] : sections).map((k) => `<button id="sub-${k}" aria-pressed="${k === sub}">${tabs[k]}</button>`).join("")}</div>
  <div class="lots">${items
    .map((k, i) => {
      const data = lots[k],
@@ -180,23 +225,36 @@ function catalogue() {
                  range(k) +
                  " " +
                  eco.radius);
-     return `<button id="lot-${k}" ${locked ? "disabled" : ""}><div>${home(k) ? emojis[i % 5] : shop(k) ? "🏪" : "🏛️"} ${ui[k]}</div><em>${sizeText(k)} · ${price(k)} 🪙 ${locked ? " · 🔒 " + required + " 👥" : ""}</em><em>${detail}</em></button>`;
+     return `<div class="lotCard"><button id="lot-${k}" ${locked ? "disabled" : ""}><div>${home(k) ? emojis[i % 5] : shop(k) ? "🏪" : "🏛️"} ${ui[k]}</div><em>${sizeText(k)} · ${price(k)} 🪙 ${locked ? " · 🔒 " + required + " 👥" : ""}</em><em>${detail}</em></button><button class="star" id="star-${k}" aria-label="${sc.star} · ${ui[k]}" aria-pressed="${stars.includes(k)}">${stars.includes(k) ? "★" : "☆"}</button></div>`;
    })
    .join("")}</div>`;
+  const box = panel.querySelector<HTMLElement>(".lots")!;
+  if (!items.length) box.textContent = sc.empty;
+  if (!typing) box.scrollTop = oldScroll;
+  for (const k of items)
+    el("star-" + k).onclick = () => {
+      rememberLot(k, true);
+      catalogue();
+    };
   el("hideMenu").onclick = () => panel.close();
   for (const k of top)
     el("cat-" + k).onclick = () => {
+      filterBy = "all";
+      query = "";
+      input.value = "";
       group = k;
       sub = k === "public" ? "education" : "retail";
       catalogue();
     };
-  for (const k of sections)
-    el("sub-" + k).onclick = () => {
-      sub = k;
-      catalogue();
-    };
+  if (!query && filterBy === "all")
+    for (const k of sections)
+      el("sub-" + k).onclick = () => {
+        sub = k;
+        catalogue();
+      };
   for (const k of items)
     el("lot-" + k).onclick = () => {
+      rememberLot(k);
       panel.close();
       choose(k);
     };
@@ -465,6 +523,11 @@ function renderPanel() {
 }
 function openPanel(which: typeof mode) {
   mode = which;
+  if (mode === "catalog") {
+    query = "";
+    filterBy = "all";
+    panel.replaceChildren();
+  }
   renderPanel();
   panel.showModal();
 }
@@ -845,6 +908,10 @@ window.onkeydown = (e) => {
   }
   if (coop.panel.open || dialog.open || panel.open || namesUI.modal.open)
     return;
+  if (photo && e.code === "Escape") {
+    setPhoto(false);
+    return;
+  }
   keys.add(e.code);
   if (e.code === "Escape") choose("move");
   if (e.code === "KeyR" && tool === "road" && roads[road].one) spin();
@@ -955,6 +1022,10 @@ canvas.onpointerup = (e) => {
     if (draft && !touch) commit(draft);
     return;
   }
+  if (photo) {
+    tap = null;
+    return;
+  }
   if (!tap) return;
   tap = null;
   const selected = pick(e);
@@ -995,3 +1066,86 @@ function rebuild() {
   life.update(performance.now());
   renderer.shadowMap.needsUpdate = true;
 }
+
+let photo = false;
+const cameraBtn = document.createElement("button");
+cameraBtn.id = "cameraMenu";
+cameraBtn.title = sc.camera;
+cameraBtn.setAttribute("aria-label", sc.camera);
+cameraBtn.innerHTML =
+  '<svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"><path d="M2 7H7L9 4H15L17 7H22V20H2Z"/><circle cx="12" cy="13" r="4"/></svg>';
+mapBtn.after(cameraBtn);
+const views = document.createElement("dialog");
+views.id = "views";
+const controls = document.createElement("div");
+controls.id = "photoTools";
+controls.innerHTML = `<button id="snap">${sc.download}</button><button id="leavePhoto">${sc.exit} ×</button>`;
+document.body.append(views, controls);
+function setPhoto(on: boolean) {
+  photo = on;
+  if (on) choose("move");
+  document.body.classList.toggle("photo", on);
+  parcel.group.visible = !on;
+  setGrid(!on);
+  draw();
+}
+el("leavePhoto").onclick = () => setPhoto(false);
+el("snap").onclick = () => {
+  draw();
+  canvas.toBlob((blob) => {
+    if (!blob) return window.alert(sc.failed);
+    const a = document.createElement("a");
+    a.download = "Ciykent-" + Date.now() + ".png";
+    a.href = URL.createObjectURL(blob);
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  });
+};
+function showViews() {
+  const key =
+    "views5-" +
+    (coop.active
+      ? new URL(location.href).searchParams.get("city")
+      : "solo-" + city.seed);
+  views.innerHTML = `<div class="heading">${sc.camera}<button id="closeViews">×</button></div><button id="photo">${sc.photo}</button>`;
+  el("closeViews").onclick = () => views.close();
+  el("photo").onclick = () => {
+    views.close();
+    setPhoto(true);
+  };
+  for (let i = 1; i <= 3; i++) {
+    const id = key + "-" + i;
+    let saved: typeof start | undefined;
+    try {
+      saved = JSON.parse(localStorage.getItem(id) || "null");
+    } catch {}
+    const ready =
+      saved &&
+      [saved.x, saved.z, saved.angle, saved.scale].every(Number.isFinite) &&
+      saved.scale > 0;
+    const row = document.createElement("div");
+    row.innerHTML = `<button id="view${i}" ${ready ? "" : "disabled"}>${sc.slot} ${i}</button><button id="save${i}" ${ready ? 'class="remove"' : ""}>${ready ? sc.remove : sc.save}</button>`;
+    views.append(row);
+    if (ready)
+      el("view" + i).onclick = () => {
+        views.close();
+        const { x, z, angle, scale } = saved!;
+        state = { ...start, x, z, angle, scale };
+        choose("move");
+        draw();
+        saveGame();
+      };
+    el("save" + i).onclick = () => {
+      const { x, z, angle, scale } = state;
+      try {
+        if (ready) localStorage.removeItem(id);
+        else localStorage.setItem(id, JSON.stringify({ x, z, angle, scale }));
+      } catch {
+        window.alert(sc.failed);
+      }
+      showViews();
+    };
+  }
+  if (!views.open) views.showModal();
+}
+cameraBtn.onclick = showViews;

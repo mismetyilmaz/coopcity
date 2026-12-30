@@ -286,6 +286,7 @@ function chunk(
 
   return {
     clearLots,
+    grid,
     dispose() {
       scene.remove(earth, water, grid, ...forest);
       for (const m of forest) m.dispose();
@@ -329,6 +330,7 @@ export function landscape(scene: T.Scene) {
         keep.add(id);
         if (chunks.has(id)) continue;
         const m = chunk(scene, i, j, cuts, map);
+        m.grid.visible = showGrid;
         m.clearLots(occupied, cuts);
         chunks.set(id, m);
         changed = true;
@@ -340,5 +342,13 @@ export function landscape(scene: T.Scene) {
       }
     return changed;
   }
-  return { clearLots, focus };
+  let showGrid = true;
+  return {
+    clearLots,
+    focus,
+    setGrid(value: boolean) {
+      showGrid = value;
+      for (const m of chunks.values()) m.grid.visible = value;
+    },
+  };
 }

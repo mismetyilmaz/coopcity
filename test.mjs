@@ -792,3 +792,15 @@ test('Katmanlar evin erişimini, nüfusunu, vergisini ve bağlantı kaybını ya
  b.houses.clear()
  assert.deepEqual(['road','money','health'].map(get),['×','0','×'])
 })
+
+import {fold,updateList} from "./shortcuts.ts"
+test("Türkçe arama ve klavye alternatifleri",()=>{
+ assert.equal(fold("  SAĞLIK OCAĞI "),fold("saglik ocagi"))
+ assert.equal(fold("İlkokul"),fold("ILKOKUL"))
+})
+test("Favori açılıp kapanır ve son sekiz seçim tekrarsız kalır",()=>{
+ assert.deepEqual(updateList(updateList([],"park",true),"park",true),[])
+ const items=["house","clinic","park","school","market","mall","fire","high"]
+ assert.deepEqual(updateList(items,"clinic",false).slice(0,3),["clinic","house","park"])
+ assert.deepEqual(updateList(items,"library",false),["library",...items.slice(0,7)])
+})
