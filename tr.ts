@@ -384,3 +384,15 @@ export const shortcuts = {
   exit: "Çık",
   failed: "Tarayıcı kaydedemedi",
 };
+export const edits = {
+  move: "Taşı",
+  copy: "Kopyala",
+  batch: "Çoklu seç",
+  single: "Tekli",
+  select: "Yıkılacak yapıları seç",
+  refund: "seçim · İade",
+  limit: "Seçim sınırı",
+  blocked: "Geri alınamadı. Bağlantıyı, alanı ve bütçeyi kontrol et.",
+  locked: "Nüfus gerekiyor",
+  undo: "Geri al",
+};

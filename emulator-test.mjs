@@ -73,6 +73,21 @@ try {
   assert.equal(results.filter((r) => r.status === "fulfilled").length, 1);
   const [winner, loser] = results[0].status === "fulfilled" ? [a, b] : [b, a];
   await assert.rejects(play(loser, "remove"), /owner/);
+  const from = { x: 14, z: 1 },
+    at = { x: 13, z: 0 };
+  const move = { type: "play", cmd: { type: "house", from, at, turn: 0 } };
+  await assert.rejects(loser.session.send(move), /owner/);
+  await winner.session.send(move);
+  await play(winner, "house");
+  await winner.session.send({
+    type: "play",
+    cmd: { type: "remove", at, batch: [at, from], turn: 0 },
+  });
+  const retry = channel(winner.db, winner.uid, code);
+  await retry.enter("back");
+  for (let i = 0; i < 3; i++)
+    await retry.send({ type: "play", cmd: { type: "undo" } });
+  winner.session = retry;
   await play(winner, "fund", 13, 0);
   const twin = channel(winner.db, winner.uid, code);
   await twin.enter("back");

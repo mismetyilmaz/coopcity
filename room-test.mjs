@@ -290,3 +290,37 @@ test("4.6 kaydındaki günler korunur ve 4.7 gününde yol ağı kullanılır", 
   assert.equal(r.players.a.cash, 1911);
   assert.equal(r.players.b.cash, 1852);
 });
+test("Taşıma ve toplu yıkım başkasının malına dokunamaz, bağımsız geri alma kasaları korur",()=>{
+ const r=room()
+ play(r,"a","house")
+ play(r,"b","house",13,0)
+ const a={x:14,z:1},b={x:13,z:0}
+ const cmd=(id,action)=>send(r,id,{type:'play',cmd:action})
+ assert.throws(()=>cmd('b',{type:'house',at:{x:14,z:-2},turn:0,from:a}),/owner/)
+ assert.throws(()=>cmd('a',{type:'remove',at:a,batch:[a,b],turn:0}),/owner/)
+ assert.ok(r.city.board['14,1']&&r.city.board['13,0'])
+ play(r,'a','undo')
+ assert.equal(r.players.a.cash,2000)
+ assert.equal(r.players.b.cash,1900)
+ assert.ok(!r.city.board['14,1']&&r.city.board['13,0'])
+ play(r,'b','undo')
+ assert.equal(r.players.b.cash,2000)
+})
+test('Başka oyuncunun tek erişim yolunu geri alamaz',()=>{
+ const r=room()
+ play(r,'a','road',13,0)
+ play(r,'b','house',13,1)
+ assert.throws(()=>play(r,'a','undo'),/rejected/)
+ play(r,'b','undo')
+ play(r,'a','undo')
+ assert.ok(!r.city.board['13,0'])
+})
+test('Başkasının sonradan doldurduğu arsa geri almayla ezilmez',()=>{
+ const r=room()
+ play(r,'a','house')
+ play(r,'a','remove')
+ play(r,'b','house')
+ assert.throws(()=>play(r,'a','undo'),/owner/)
+ assert.equal(r.city.board['14,1'].owner,'b')
+ assert.equal(r.players.a.cash,1950)
+})

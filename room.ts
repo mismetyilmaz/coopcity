@@ -1,6 +1,13 @@
 import { anchor } from "./plots.ts";
 import { config, building } from "./config.ts";
-import { execute, initial, key, type City, type Point } from "./city.ts";
+import {
+  batchLimit,
+  execute,
+  initial,
+  key,
+  type City,
+  type Point,
+} from "./city.ts";
 import { budget, advance } from "./economy.ts";
 import { normalizeName } from "./names.ts";
 export type Player = { name: string; cash: number; seq: number };
@@ -48,7 +55,12 @@ export function view(r: Room, uid: string): City {
   return {
     ...r.city,
     cash: r.players[uid].cash,
-    last: r.city.last?.owner === uid ? r.city.last : undefined,
+    last:
+      r.city.history
+        ?.slice()
+        .reverse()
+        .find((h) => h.owner === uid) ??
+      (r.city.last?.owner === uid ? r.city.last : undefined),
   };
 }
 export function funded(c: City) {
@@ -86,6 +98,18 @@ function play(r: Room, uid: string, cmd: Command) {
       break;
     case "rename":
     case "remove": {
+      if (cmd.type === "remove" && cmd.batch) {
+        check(
+          !c.singleUndo &&
+            Array.isArray(cmd.batch) &&
+            cmd.batch.length > 0 &&
+            cmd.batch.length <= batchLimit,
+        );
+        const batch = cmd.batch.map((p) => anchor(c.board, point(p)));
+        for (const p of batch) check(c.board[key(p)]?.owner === uid, "owner");
+        action = { type: "remove", at: batch[0], batch, turn: 0 };
+        break;
+      }
       const at = anchor(c.board, point(cmd.at)),
         p = c.board[key(at)];
       check(p?.owner === uid, "owner");
@@ -101,7 +125,15 @@ function play(r: Room, uid: string, cmd: Command) {
       );
       check(Number.isInteger(cmd.turn) && cmd.turn >= 0 && cmd.turn < 4);
       check(cmd.road === undefined || typeof cmd.road === "string");
+      if (cmd.from) {
+        check(!c.singleUndo && building(cmd.type));
+        check(
+          c.board[key(anchor(c.board, point(cmd.from)))]?.owner === uid,
+          "owner",
+        );
+      }
       action = {
+        from: cmd.from ? point(cmd.from) : undefined,
         type: cmd.type,
         at: point(cmd.at),
         end: cmd.end ? point(cmd.end) : undefined,

@@ -1,6 +1,6 @@
 # Çiykent • Söğüt Vadisi
 
-Sürüm 5.0b. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
+Sürüm 5.0c. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
 
 ## Ana menü
 
@@ -250,3 +250,13 @@ Yapılar panelinde tüm kategorilerde ara. Yıldız ile kilitli yapıları da fa
 Sağdaki kamera simgesinden şehir başına üç manzara saklayabilirsin. Bir manzara konumu, açıyı ve yakınlaştırmayı içerir. Kayıtlar bu tarayıcıda tutulur. Fotoğraf modunda kamerayı hareket ettir, PNG indir düğmesiyle arayüzsüz görüntüyü al. Çık veya Esc ile oyuna dön. Simülasyon çekim boyunca sürer.
 
 Üretim derlemesini 127.0.0.1:4175 üzerinde sunup Chromium kurulu Linux ortamında `node shortcuts-test.mjs` ile dene.
+
+## 5.0c • Yapı düzenleme
+
+Gez modunda kendi binanı seç. Taşı adı, seviyeyi ve gelişimi korur, ücret almaz. Kopyala aynı türü normal bedelle yeniden inşa etmeye hazırlar. Nüfus eşiği, yol, zemin ve boş alan denetimi geçerlidir. Kopya ilk seviyede ve isimsiz başlar.
+
+Yık menüsünde **Çoklu seç** ile en fazla 24 hedefe dokun. Tekrar dokunarak seçimden çıkar. Bir köprü için tek noktayı seçmek yeterlidir. Toplam iade önizlemesini kontrol edip Onayla'ya bas. Geçersiz seçim tüm işlemi durdurur. Tekli yıkım masaüstünde doğrudan uygulanır.
+
+Geri al son 20 kişisel düzenlemeyi sırayla tersine çevirir. Toplu yıkım bir adımdır. İadeyi geri ödeyecek para, boş alan ve yapıların yol erişimi kontrol edilir. Bir başkası aynı kareyi düzenlerse çakışan işlem ve öncesi geçmişten düşer. Günler, sohbet ve para transferleri geçmişe girmez. Geçmiş yeni kayıtlarla tarayıcıda, çevrimiçi şehirlerde komutlardan yeniden oluşturulur. Eski olaylar kendi sürüm kurallarıyla okunur. Tüm katılımcılar 5.0c için sayfayı yenilemeli. Firebase kurallarında değişiklik yoktur.
+
+Üretim derlemesini 127.0.0.1:4176 üzerinde sunup `node edits-test.mjs` ile üç ekran boyutunda taşıma, kopyalama, toplu iade ve geri alma akışını dene.

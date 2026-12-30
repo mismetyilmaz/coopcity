@@ -64,7 +64,7 @@ test("Sadece kendi son işlemini geri alır, iade tam tersine çevrilir", () => 
   const restored = run(s, { type: "undo" });
   assert.equal(restored.cash, block.cash);
   assert.deepEqual(restored.board, block.board);
-  assert.equal(run(restored, { type: "undo" }), restored);
+  assert.equal(run(restored, { type: "undo" }).board["0,1"],undefined);
 });
 test("Köprü yalnızca su üzerinde ve iki kıyı arasında tek parça", () => {
   assert.equal(run(initial, cmd("bridge", 0, 0)), initial);
@@ -803,4 +803,38 @@ test("Favori açılıp kapanır ve son sekiz seçim tekrarsız kalır",()=>{
  const items=["house","clinic","park","school","market","mall","fire","high"]
  assert.deepEqual(updateList(items,"clinic",false).slice(0,3),["clinic","house","park"])
  assert.deepEqual(updateList(items,"library",false),["library",...items.slice(0,7)])
+})
+test("Taşınan evin adı ve seviyesi korunur, kopyası normal ücretlidir",()=>{
+ const s=structuredClone(block)
+ Object.assign(s.board["0,1"],{names:{x:"Ada"},level:2,progress:1})
+ const t=run(s,{...cmd("house",1,1),from:{x:0,z:1}})
+ assert.equal(t.cash,s.cash)
+ assert.ok(!t.board["0,1"])
+ assert.equal(t.board["1,1"].names.x,"Ada")
+ assert.equal(t.board["1,1"].level,2)
+ const u=run(t,cmd("house",0,1))
+ assert.equal(u.cash,s.cash-100)
+ assert.equal(u.board["0,1"].level,1)
+ assert.equal(u.board["0,1"].names,undefined)
+ const back=run(run(JSON.parse(JSON.stringify(u)),{type:'undo'}),{type:'undo'})
+ assert.deepEqual(back.board,s.board)
+})
+test("Toplu yıkım atomik, önizleme ve iade eşit",()=>{
+ const s=run(block,cmd("house",1,1))
+ const a={x:0,z:1},b={x:1,z:1}
+ const remove={...cmd('remove',0,1),batch:[a,b]}
+ assert.equal(plan(s,remove).cost,-100)
+ const t=run(s,remove)
+ assert.equal(t.cash,s.cash+100)
+ assert.deepEqual(run(t,{type:'undo'}).board,s.board)
+ for(const batch of [[a,a],[a,{x:14,z:0}],[a,{x:2,z:1}],[]])assert.equal(run(s,{...remove,batch}),s)
+})
+test('Son yirmi işlemi saklar ve gün geçişi geçmişe girmez',()=>{
+ let s=initial
+ for(let i=0;i<22;i++)s=run(s,{type:'rate',rate:i%2?'normal':'high'})
+ s=run(s,{type:'day'})
+ assert.equal(s.history.length,20)
+ for(let i=0;i<20;i++)s=run(s,{type:'undo'})
+ assert.equal(s.last,undefined)
+ assert.equal(s.day,initial.day+1)
 })

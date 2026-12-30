@@ -1225,3 +1225,33 @@ body.photo #photoTools {
     min-height: 40px;
   }
 }
+#editTools {
+  display: flex;
+  gap: 5px;
+}
+#editTools button {
+  font-size: 13px;
+  padding: 0 10px;
+  background: #e1efd8;
+  min-height: 44px;
+}
+#editTools button:disabled {
+  opacity: 0.52;
+}
+output.editable:has(#editTools) {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 5px;
+  padding: 9px 12px;
+}
+output.editable:has(#editTools) > div:first-child {
+  grid-column: 1/-1;
+}
+#actions #multi {
+  background: #ffdf94;
+}
+@media (max-width: 420px) {
+  #actions button {
+    padding: 0 10px;
+  }
+}

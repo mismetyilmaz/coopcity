@@ -33,7 +33,8 @@ function upgraded(room: Room) {
       };
 }
 export function step(before: Room | undefined, e: Event) {
-  const { action, title, seq, v, seed } = JSON.parse(e.body);
+  const { action, title, seq, v: version, seed } = JSON.parse(e.body);
+  const v = version === 9 ? 8 : version;
   if (e.join !== (action.type === "join")) throw Error("invalid");
   if (!before) {
     if (!e.join || e.n !== 0) throw Error("code");
@@ -51,6 +52,7 @@ export function step(before: Room | undefined, e: Event) {
     if (!first.city.legacy && v !== 6 && v !== 7 && v !== 8)
       first.players[e.uid].cash = config.previousCash;
     first.city.legacyRadius = v !== 8;
+    first.city.singleUndo = version !== 9;
     return first;
   }
   // The city reducer returns immutable boards. Copy only the mutable wallet and log data.
@@ -67,6 +69,8 @@ export function step(before: Room | undefined, e: Event) {
   if (v === 7 && !r.city.multiLot) r.city = { ...r.city, multiLot: true };
   if (v === 8 && (!r.city.multiLot || r.city.legacyRadius))
     r.city = { ...r.city, multiLot: true, legacyRadius: false };
+  if (version === 9 && r.city.singleUndo)
+    r.city = { ...r.city, singleUndo: false };
   const changed = apply(r, e.uid, action, e.time, seq);
   // Keep the original allocation when replaying historical joins.
   if (
@@ -121,7 +125,7 @@ export function channel(db: Database, uid: string, code: string) {
           action,
           title,
           seq,
-          v: 8,
+          v: 9,
           seed:
             n === 0
               ? crypto.getRandomValues(new Uint32Array(1))[0] || 1

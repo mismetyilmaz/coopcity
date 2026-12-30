@@ -1,3 +1,5 @@
+import { edits } from "./tr";
+import { batchLimit } from "./city";
 import { shortcuts as sc } from "./tr";
 import { fold, readList, updateList } from "./shortcuts";
 import { badge, type View } from "./layers";
@@ -115,6 +117,7 @@ let city = fresh(),
   draft: Build | null = null,
   touch = false,
   tip = "";
+let moving: Point | undefined, batch: Point[] | undefined;
 const buttons = {
   move: '<path d="M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4"/>',
   road: '<path d="M7 3L3 21M17 3l4 18M12 4v3m0 4v3m0 4v3"/>',
@@ -126,7 +129,7 @@ const buttons = {
 type Button = keyof typeof buttons;
 document.body.insertAdjacentHTML(
   "beforeend",
-  `<section>${(Object.keys(buttons) as Button[]).map((k) => `<button id="${k}"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${buttons[k]}</svg>${ui[k]}</button>`).join("")}</section><div id="actions"><button id="turn">↻ ${ui.turn}</button><button id="cancel">${ui.cancel}</button><button id="ok">${ui.ok}</button></div>`,
+  `<section>${(Object.keys(buttons) as Button[]).map((k) => `<button id="${k}"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${buttons[k]}</svg>${ui[k]}</button>`).join("")}</section><div id="actions"><button id="multi" hidden></button><button id="turn">↻ ${ui.turn}</button><button id="cancel">${ui.cancel}</button><button id="ok">${ui.ok}</button></div>`,
 );
 const el = (id: string) => document.getElementById(id) as HTMLButtonElement;
 const play = sound(el("audio"));
@@ -628,14 +631,42 @@ function refresh() {
       "aria-pressed",
       String(k === tool || (k === "catalog" && building(tool))),
     );
+  el("undo").title =
+    edits.undo +
+    " · " +
+    (city.history?.filter((h) => h.owner === (coop.uid || "local")).length ??
+      Number(!!city.last));
+  el("multi").hidden = tool !== "remove";
+  el("multi").textContent = batch ? edits.single : edits.batch;
   el("undo").disabled = !city.last || city.cash + city.last.cost < 0;
   el("turn").hidden = !(tool === "road" && roads[road].one);
   el("cancel").hidden = tool === "move";
-  el("ok").hidden = !draft || !touch;
+  el("ok").hidden = !draft || (!touch && !batch);
+  if (batch) {
+    if (!batch.length) {
+      tip = edits.select;
+      preview({});
+      el("ok").hidden = true;
+      return;
+    }
+    const r = plan(
+      city,
+      { type: "remove", batch, turn: 0, at: batch[0] },
+      coop.uid || "local",
+    );
+    el("ok").hidden = false;
+    el("ok").disabled = !!r.error;
+    tip = r.error
+      ? ui[r.error]
+      : batch.length + " " + edits.refund + " +" + Math.abs(r.cost) + " 🪙";
+    preview(city.board, r.cells, true, ground(city));
+    return;
+  }
   if (!draft) {
     preview({});
-    tip =
-      tool === "road"
+    tip = moving
+      ? edits.move + " · " + ui[tool] + " · 0 🪙"
+      : tool === "road"
         ? tabs[road] + " · " + roads[road].cost + " 🪙"
         : tool === "move"
           ? ""
@@ -655,7 +686,7 @@ function refresh() {
     preview(city.board, [draft.at], true, ground(city));
     return;
   }
-  const r = plan(city, draft);
+  const r = plan(city, draft, coop.uid || "local");
   if (building(draft.type) && (!r.error || r.error === "funds"))
     suggested = r.board[key(draft.at)];
   el("ok").disabled = !!r.error;
@@ -697,6 +728,8 @@ function refresh() {
 }
 function choose(k: Tool | "move") {
   if (k !== "move" && view !== "off") selectMap("off");
+  moving = undefined;
+  batch = undefined;
   tool = k;
   el("turn").textContent =
     tool === "road" ? ["→", "↓", "←", "↑"][turn] : "↻ " + ui.turn;
@@ -709,7 +742,13 @@ function commit(cmd: Parameters<typeof execute>[1]) {
     if (cmd.type !== "day") {
       void coop.play(cmd).then((ok) => {
         play(ok ? cmd.type : "error");
+        if (!ok && cmd.type === "undo") {
+          tip = edits.blocked;
+          dirty = true;
+        }
         if (ok) {
+          if (("from" in cmd && cmd.from) || ("batch" in cmd && cmd.batch))
+            choose("move");
           draft = null;
           refresh();
         }
@@ -720,6 +759,10 @@ function commit(cmd: Parameters<typeof execute>[1]) {
   const next = execute(city, cmd, "local");
   play(next === city ? "error" : cmd.type);
   if (next === city) {
+    if (cmd.type === "undo") {
+      tip = edits.blocked;
+      dirty = true;
+    }
     output.animate(
       [
         { transform: "translateX(-53%)" },
@@ -736,6 +779,8 @@ function commit(cmd: Parameters<typeof execute>[1]) {
       (k) => next.board[k].level !== city.board[k].level,
     );
   city = next;
+  if (("from" in cmd && cmd.from) || ("batch" in cmd && cmd.batch))
+    choose("move");
   saveGame();
   hud();
   if (changed) rebuild();
@@ -762,7 +807,16 @@ for (const k of Object.keys(buttons) as Button[])
 el("online").addEventListener("click", saveGame);
 el("turn").onclick = spin;
 el("cancel").onclick = () => choose("move");
+el("multi").onclick = () => {
+  batch = batch ? undefined : [];
+  draft = null;
+  refresh();
+};
 el("ok").onclick = () => {
+  if (batch) {
+    if (batch.length) commit({ type: "remove", at: batch[0], turn: 0, batch });
+    return;
+  }
   if (draft) commit(draft);
 };
 refresh();
@@ -779,11 +833,36 @@ function propose(e: PointerEvent) {
     zFirst = Math.abs(p.z - anchor.z) > Math.abs(p.x - anchor.x);
   draft =
     p && tool !== "move"
-      ? { type: tool, at: anchor ?? p, end: p, road, turn, round: true, zFirst }
+      ? {
+          type: tool,
+          from: moving,
+          at: anchor ?? p,
+          end: p,
+          road,
+          turn,
+          round: true,
+          zFirst,
+        }
       : null;
   refresh();
 }
 
+const editTools = document.createElement("div");
+editTools.id = "editTools";
+editTools.innerHTML = `<button id="moveLot">${edits.move}</button><button id="copyLot">${edits.copy}</button>`;
+editTools.onclick = (e) => {
+  const p = state.selected;
+  if (!p) return;
+  const item = city.board[key(p)];
+  if (!item || !building(item.kind) || (coop.active && item.owner !== coop.uid))
+    return;
+  const relocate = e.target === el("moveLot");
+  if (!relocate && e.target !== el("copyLot")) return;
+  choose(item.kind);
+  if (relocate) moving = { x: p.x, z: p.z };
+  else rememberLot(item.kind);
+  refresh();
+};
 function draw() {
   const { x, z, angle, scale, selected: t } = state;
   unit =
@@ -847,6 +926,13 @@ function draw() {
       ? city.board[key(t)]
       : undefined,
   );
+  if (t && item && building(item.kind) && !foreign && tool === "move") {
+    if (!output.contains(editTools)) output.append(editTools);
+    el("copyLot").disabled = threshold(city, item.kind) > city.peak;
+    el("copyLot").title = el("copyLot").disabled
+      ? edits.locked + " " + threshold(city, item.kind)
+      : price(item.kind) + " 🪙";
+  } else editTools.remove();
   renderer.render(scene, camera);
   const placed: { x: number; y: number; w: number }[] = [];
   for (const { node, point, height } of labels) {
@@ -980,7 +1066,8 @@ canvas.onpointermove = (e) => {
   if (coop.active && coop.ready()) coop.signal(pick(e), tool);
   const prev = pointers.get(e.pointerId);
   if (!prev) {
-    if (tool !== "move" && e.pointerType === "mouse" && !e.buttons) propose(e);
+    if (!batch && tool !== "move" && e.pointerType === "mouse" && !e.buttons)
+      propose(e);
     return;
   }
   if (anchor) {
@@ -1016,6 +1103,33 @@ canvas.onpointercancel = (e) => {
 };
 canvas.onpointerup = (e) => {
   pointers.delete(e.pointerId);
+  if (batch) {
+    if (!tap) return;
+    tap = null;
+    const p = pick(e);
+    if (!p) return;
+    const i = batch.findIndex((q) => key(q) === key(p));
+    const piece = city.board[key(p)];
+    if (i >= 0) batch.splice(i, 1);
+    else if (
+      !piece ||
+      fixed(p) ||
+      (coop.active && piece.owner !== coop.uid) ||
+      batch.length >= batchLimit
+    ) {
+      tip = !piece
+        ? ui.empty
+        : fixed(p)
+          ? ui.entry
+          : batch.length >= batchLimit
+            ? edits.limit + " " + batchLimit
+            : onlineText.errors.owner;
+      dirty = true;
+      return;
+    } else batch.push(p);
+    refresh();
+    return;
+  }
   if (anchor || (tap && tool !== "move")) {
     propose(e);
     anchor = tap = null;

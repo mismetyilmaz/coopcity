@@ -18,6 +18,8 @@ export type Point = { x: number; z: number };
 export type Kind = "road" | "bridge" | Lot;
 export type Tool = Kind | "remove" | "grade";
 export type Build = {
+  from?: Point;
+  batch?: Point[];
   type: Tool;
   at: Point;
   end?: Point;
@@ -74,6 +76,8 @@ export function offer(c: City, side: Side) {
   );
 }
 type Change = {
+  ids?: string[];
+  moved?: [string, string];
   sides?: ReturnType<typeof square>;
   before: Board;
   cuts?: Point[];
@@ -98,6 +102,8 @@ export type City = {
   purchased: number;
   rate: Rate;
   last?: Change;
+  history?: Change[];
+  singleUndo?: boolean;
 };
 export const initial: City = {
   sides: square(14),
@@ -177,7 +183,7 @@ export function threshold(city: City, k: Lot) {
       )
   );
 }
-export function plan(city: City, c: Build) {
+function basePlan(city: City, c: Build) {
   const { type } = c,
     at = type === "remove" ? anchor(city.board, c.at) : c.at,
     end = c.end ?? at;
@@ -215,7 +221,7 @@ export function plan(city: City, c: Build) {
   }
   if (type === "road" && c.road !== undefined && !Object.hasOwn(roads, c.road))
     return result("bounds");
-  if (building(type) && city.peak < threshold(city, type))
+  if (!c.from && building(type) && city.peak < threshold(city, type))
     return result("locked");
   if (!inside(city, at) || !inside(city, end)) return result("area");
   if (city.multiLot && building(type) && sizes[type].some((n) => n > 1)) {
@@ -458,7 +464,75 @@ export const territory = (city: City) =>
   Math.max(city.purchased, zone(city.peak));
 export const expansion = (city: City) =>
   config.zones.find((z) => z.size > territory(city));
-export function execute(
+export const batchLimit = 24;
+export function plan(
+  city: City,
+  c: Build,
+  owner?: string,
+): ReturnType<typeof basePlan> {
+  const bad = (cells: Point[]) => ({
+    cells,
+    cost: 0,
+    error: "empty" as const,
+    board: city.board,
+  });
+  if (c.batch) {
+    if (
+      c.type !== "remove" ||
+      !c.batch.length ||
+      c.batch.length > batchLimit ||
+      c.from
+    )
+      return bad([]);
+    const points = c.batch.map((p) => anchor(city.board, p));
+    const priority = (p: Point) => Number(city.board[key(p)]?.kind === "road");
+    points.sort((a, b) => priority(a) - priority(b));
+    let board = city.board,
+      cost = 0;
+    const cells: Point[] = [];
+    for (const at of points) {
+      const r = basePlan({ ...city, board }, { type: "remove", at, turn: 0 });
+      if (r.error) return { ...r, cells: points };
+      if (
+        r.cells.some(
+          (q) => board[key(q)].owner && board[key(q)].owner !== owner,
+        )
+      )
+        return bad(points);
+      cells.push(...r.cells);
+      cost += r.cost;
+      board = r.board;
+    }
+    return { cells, cost, board, error: "" };
+  }
+  if (!c.from) return basePlan(city, c);
+  const id = key(anchor(city.board, c.from)),
+    src = city.board[id];
+  if (
+    !src ||
+    !building(c.type) ||
+    src.kind !== c.type ||
+    (src.owner && src.owner !== owner)
+  )
+    return bad([c.at]);
+  if (id === key(c.at)) return { ...bad([c.at]), error: "same" };
+  const board = { ...city.board };
+  delete board[id];
+  const r = basePlan({ ...city, board, cash: Infinity }, c);
+  if (!r.error) {
+    const dest = r.board[key(c.at)];
+    r.board[key(c.at)] = {
+      ...dest,
+      paid: src.paid,
+      owner: src.owner,
+      names: src.names,
+      level: src.level,
+      progress: src.progress,
+    };
+  }
+  return { ...r, cost: 0 };
+}
+function perform(
   city: City,
   c:
     | Rename
@@ -515,14 +589,49 @@ export function execute(
     const last = city.last;
     if (!last || last.owner !== owner || city.cash + last.cost < 0) return city;
     // Retain daily progression of buildings that survived the action.
-    const board = { ...last.before };
-    for (const id in board)
+    const board = last.ids ? { ...city.board } : { ...last.before };
+    for (const id of last.ids ?? []) delete board[id];
+    Object.assign(board, last.before);
+    for (const id in last.before)
       if (city.board[id])
         board[id] = {
           ...board[id],
           level: city.board[id].level,
           progress: city.board[id].progress,
         };
+    if (last.moved) {
+      const [from, to] = last.moved;
+      const dst = city.board[to];
+      if (!dst || !board[from]) return city;
+      board[from] = {
+        ...board[from],
+        level: dst.level,
+        progress: dst.progress,
+      };
+    }
+    if (last.ids) {
+      const space = {
+        ...city,
+        sides: last.sides ?? city.sides,
+        purchased: last.purchased ?? city.purchased,
+      };
+      const used = new Set<string>();
+      for (const p of Object.values(board)) {
+        const cells = squares(p);
+        for (const q of cells) {
+          if (used.has(key(q)) || (!fixed(q) && !inside(space, q))) return city;
+          used.add(key(q));
+        }
+        if (
+          building(p.kind) &&
+          !cells.some((q) =>
+            adjacent(q).some((n) => board[key(n)]?.kind === "road"),
+          )
+        )
+          return city;
+      }
+      if (last.sides && city.cuts.some((q) => !inside(space, q))) return city;
+    }
     return {
       ...city,
       board,
@@ -534,7 +643,7 @@ export function execute(
       cash: city.cash + last.cost,
     };
   }
-  const { board, cost, error } = plan(city, c);
+  const { board, cost, error } = plan(city, c, owner);
   if (c.type === "grade" && !error)
     return {
       ...city,
@@ -551,4 +660,57 @@ export function execute(
         cash: city.cash - cost,
         last: { before: city.board, cost, owner },
       };
+}
+
+// Store inverse patches only. A foreign edit of the same cells forms an
+// undo barrier, while independent edits remain reversible in either order.
+export function execute(
+  city: City,
+  c: Parameters<typeof perform>[1],
+  owner: string,
+): City {
+  const next = perform(city, c, owner);
+  if (next === city || city.singleUndo || c.type === "day") return next;
+  const history = city.history ?? [];
+  if (c.type === "undo") {
+    const index = history.map((h) => h.owner).lastIndexOf(owner);
+    const rest = history.filter((_, i) => i !== index);
+    return {
+      ...next,
+      history: rest,
+      last: rest
+        .slice()
+        .reverse()
+        .find((h) => h.owner === owner),
+    };
+  }
+  if (!next.last) return next;
+  const before: Board = {},
+    changed = new Set<string>();
+  for (const id in city.board)
+    if (city.board[id] !== next.board[id]) {
+      before[id] = city.board[id];
+      changed.add(id);
+    }
+  for (const id in next.board) if (!city.board[id]) changed.add(id);
+  const last: Change = { ...next.last, before, ids: [...changed] };
+  if ("from" in c && c.from)
+    last.moved = [key(anchor(city.board, c.from)), key(c.at)];
+  const rest: Change[] = [];
+  const blocked = new Set<string>();
+  let n = 0;
+  for (let i = history.length - 1; i >= 0; i--) {
+    const h = history[i];
+    if (h.owner === owner) {
+      if (++n >= 20) continue;
+    } else if (
+      h.ids?.some((id) => changed.has(id)) ||
+      (h.sides && last.sides) ||
+      (h.cuts && last.cuts) ||
+      (h.purchased && last.purchased)
+    )
+      blocked.add(h.owner);
+    if (!blocked.has(h.owner)) rest.push(h);
+  }
+  return { ...next, last, history: [...rest.reverse(), last] };
 }
