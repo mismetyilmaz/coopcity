@@ -1,10 +1,10 @@
 import * as T from "three";
-import { config, type Lot } from "./config.ts";
+import { joint,config, type Lot } from "./config.ts";
 import { ui } from "./tr.ts";
 // All storefront lettering shares a single texture and draw call.
 function atlas() {
   const labels = [
-    ...Object.keys(config.services),
+    ...Object.keys(config.services).filter(k=>!joint(k)),
     ...Object.keys(config.shops),
   ] as Lot[];
   const c = document.createElement("canvas");
@@ -40,7 +40,7 @@ function atlas() {
 let shared: T.MeshBasicMaterial | undefined;
 export function shopSigns(scene: T.Scene) {
   const labels = [
-    ...Object.keys(config.services),
+    ...Object.keys(config.services).filter(k=>!joint(k)),
     ...Object.keys(config.shops),
   ] as Lot[];
   const mesh = new T.Mesh(new T.BufferGeometry(), (shared ??= atlas()));

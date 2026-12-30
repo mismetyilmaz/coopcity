@@ -1445,3 +1445,15 @@ output.editable:has(#familyBtn) #familyBtn{grid-column:1/-1;grid-row:3}
 .supplyLine span{display:inline}
 #panel progress{width:100%;height:12px;accent-color:#28795c;margin:2px 0 8px}
 @media(max-width:440px){#panel .subs{display:grid;grid-template-columns:repeat(2,1fr)}}
+#jointMenu{background:#e7efdd;padding:10px;border-radius:16px;margin:10px auto}
+#jointMenu summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center;gap:8px}
+#jointMenu summary::before{content:"＋"}
+#jointMenu[open] summary::before{content:"−"}
+#council article{background:#fffbee;border-radius:14px;margin:8px 0;padding:12px;overflow-wrap:anywhere}
+#council article h3{margin-top:2px}
+#council article p{margin:7px 0;font-size:13px;line-height:1.45}
+#council .civicGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#coop #council button{white-space:pre-line;min-height:44px;height:auto;padding:8px;max-width:100%;margin:3px 2px;background:#d9e9d1;color:#225140}
+#coop #council :is(#give,#support,[id^=accept-]){background:#1e7056;color:white}
+#council progress{width:100%;accent-color:#268260}
+#council input,#council select{margin:4px 0;box-sizing:border-box}

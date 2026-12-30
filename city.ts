@@ -40,6 +40,8 @@ export type Build = {
   turn: number;
 };
 export type Piece = Point & {
+  shared?: boolean;
+  contracts?: string[];
   family?: number;
   arrived?: number;
   decor?: Decor;

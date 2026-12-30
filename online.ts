@@ -1,3 +1,6 @@
+import { civicView } from "./cooperation";
+import { civicText as civic } from "./tr";
+import type { Project } from "./config";
 import { download } from "./archive";
 import { backups } from "./tr";
 import { start } from "./world";
@@ -11,8 +14,10 @@ import type { connect } from "./firebase-client";
 
 export function online(
   update: (city: City, geometry: boolean) => void,
-  choose: (s: "fund" | "move") => void,
+  choose: (s: "fund" | "move" | Project) => void,
   redraw: () => void,
+  selected: () => Point | null,
+  focus: (p: Point) => void,
   solo: (title: string, save?: Save) => void,
 ) {
   const panel = document.createElement("dialog"),
@@ -142,6 +147,33 @@ export function online(
             }
             if (added.length && !panel.open) note(line(r, msg));
           }
+          const deal = r.council?.deals.at(-1);
+          if (
+            !first &&
+            deal?.buyer === uid &&
+            deal.id !== room?.council?.deals.at(-1)?.id
+          )
+            note(
+              civic.newDeal +
+                " · " +
+                r.players[deal.seller].name +
+                " · " +
+                deal.amount +
+                " 🪙",
+            );
+          const notification = r.council?.projects.at(-1);
+          if (
+            !first &&
+            notification &&
+            !panel.open &&
+            (notification.id !== room?.council?.projects.at(-1)?.id ||
+              notification.state !== room?.council?.projects.at(-1)?.state)
+          )
+            note(
+              notification.state === "open"
+                ? civic.proposed
+                : civic[notification.state],
+            );
           room = r;
           if (first) {
             remember(code, r.title);
@@ -211,17 +243,33 @@ export function online(
       badge.hidden = true;
     }
   }
+  let renderCouncil: ReturnType<typeof civicView> | undefined;
   function dashboard() {
     panel.innerHTML =
       header +
       `<div class="account"><div class="pair"><input id="invite" readonly><button id="copy">${t.copy}</button></div>
  <h3>${t.players}</h3><div id="players"></div>
+ <details id="jointMenu"><summary>${civic.title} · ${civic.landTitle}</summary><div id="council"></div></details>
  <h3>🏛 ${t.fund}</h3><div id="needFund"><p>${t.price}</p><button id="buildFund">${t.build} · ${config.fund} 🪙</button></div>
  <form id="transfer" class="pair"><select id="recipient" aria-label="${t.partner}"></select><input id="amount" type="number" min="1" step="1" required placeholder="${t.money}"><button>${t.pay}</button></form>
  </div><div class="conversation"><h3>${t.chat}</h3><div id="messages" aria-live="polite"></div>
  <form class="pair" id="chat"><input id="message" maxlength="240" required placeholder="${t.write}"><button>${t.send}</button></form>
  <div class="pair"><button id="ping">${t.ping}</button>${["👋", "💚", "👏"].map((e, i) => '<button id="emo' + i + '">' + e + "</button>").join("")}</div>
  </div><div class="account"><p>${t.saved}</p><button id="soloCopy">${backups.online}</button><button id="leave">${t.leave}</button></div>`;
+    renderCouncil = civicView(
+      get("council"),
+      uid,
+      act,
+      (k) => {
+        panel.close();
+        choose(k);
+      },
+      (p) => {
+        panel.close();
+        choose("move");
+        focus(p);
+      },
+    );
     get("heading").textContent = room!.title;
     get("soloCopy").onclick = () =>
       download({ title: room!.title, city: view(room!, uid), camera: start });
@@ -293,6 +341,7 @@ export function online(
       if (id !== uid) select.add(new Option(p.name, id));
     }
     select.value = old;
+    renderCouncil?.(r, selected());
     get("needFund").hidden = funded(r.city);
     get("transfer").hidden = !get("needFund").hidden;
     get("messages").replaceChildren(
@@ -326,6 +375,26 @@ export function online(
     if (room) note(t.offline);
   });
   return {
+    get council() {
+      return room?.council;
+    },
+    async propose(kind: Project, at: Point) {
+      if (
+        !(await act({
+          type: "civic",
+          op: "propose",
+          kind,
+          at: { x: at.x, z: at.z },
+        }))
+      )
+        return false;
+      tab(false);
+      panel.showModal();
+      paint();
+      get("jointMenu").setAttribute("open", "");
+      get("jointMenu").scrollIntoView();
+      return true;
+    },
     ready: () => Date.now() - last >= 1200,
     chat() {
       if (!room) {

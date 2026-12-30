@@ -13,6 +13,7 @@ import {
   remove,
   update,
 } from "firebase/database";
+import { site } from "./council.ts";
 import { budget } from "./economy.ts";
 import { channel } from "./rtdb.ts";
 const apps = [],
@@ -190,6 +191,63 @@ try {
   }, console.error);
   off52();
   console.log("PASS employment and family replay");
+  const joinAgain = async (p) => {
+    const session = channel(p.db, p.uid, code);
+    await session.enter("return");
+    return session;
+  };
+  const send54 = async (p, action) =>
+    (await joinAgain(p)).send({ type: "civic", ...action });
+  const at54 = Array.from({ length: 38 }, (_, i) => ({ x: i - 25, z: 4 })).find(
+    (at) => !site(state.city, "bridge", at).error,
+  );
+  assert(at54);
+  await send54(players[2], { op: "propose", kind: "bridge", at: at54 });
+  for (const p of players.slice(3, 8))
+    await send54(p, { op: "vote", id: 1, yes: true });
+  await send54(players[2], { op: "give", id: 1, amount: 1400 });
+  const racers = await Promise.all(players.slice(3, 5).map(joinAgain));
+  const last = await Promise.allSettled(
+    racers.map((s) =>
+      s.send({ type: "civic", op: "give", id: 1, amount: 1000 }),
+    ),
+  );
+  assert.equal(last.filter((x) => x.status === "fulfilled").length, 1);
+  const observer = await joinAgain(players[8]);
+  let snapshot;
+  const done = observer.listen((r) => (snapshot = r), console.error);
+  assert.equal(snapshot.council.projects[0].state, "built");
+  assert.equal(snapshot.city.board[at54.x + "," + at54.z].shared, true);
+  assert.equal(
+    Object.values(snapshot.council.projects[0].paid).reduce((s, x) => s + x, 0),
+    2400,
+  );
+  done();
+  await send54(players[5], { op: "claim", at: { x: 11, z: 4 } });
+  await send54(players[5], {
+    op: "offer",
+    at: { x: 11, z: 4 },
+    mode: "land",
+    amount: 120,
+    buyer: players[6].uid,
+  });
+  const twins = await Promise.all([
+    joinAgain(players[6]),
+    joinAgain(players[6]),
+  ]);
+  const accepted = await Promise.allSettled(
+    twins.map((s) => s.send({ type: "civic", op: "accept", id: 2 })),
+  );
+  assert.equal(accepted.filter((x) => x.status === "fulfilled").length, 1);
+  const after = await joinAgain(players[7]);
+  const end54 = after.listen((r) => (snapshot = r), console.error);
+  assert.equal(snapshot.players[players[6].uid].cash, 1880);
+  assert.equal(snapshot.players[players[5].uid].cash, 2020);
+  assert.equal(snapshot.council.plots["11,4"], players[6].uid);
+  end54();
+  console.log(
+    "PASS civic contribution race, replay, duplicate sale acceptance",
+  );
   stop();
   console.log(
     "PASS rules, membership, placement race, ownership, transfer race, replay",

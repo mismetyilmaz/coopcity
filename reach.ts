@@ -50,6 +50,18 @@ export function served(board: Board, active: ReadonlySet<string>) {
   const used = occupied(board);
   for (const p of Object.values(board)) {
     if (!range(p.kind) || !active.has(key(p))) continue;
+    if (p.contracts?.length)
+      for (const h of Object.values(board)) {
+        if (
+          !home(h.kind) ||
+          !h.owner ||
+          !p.contracts.includes(h.owner) ||
+          !active.has(key(h))
+        )
+          continue;
+        if (!result.has(key(h))) result.set(key(h), new Set());
+        result.get(key(h))!.add(p.kind);
+      }
     if (!groups.has(p.kind)) groups.set(p.kind, []);
     groups.get(p.kind)!.push(p);
   }

@@ -362,3 +362,80 @@ test("Ortak üretimin gelirleri tesis ve mağaza sahibine ayrı yansır",()=>{
  assert.equal(r.players.a.cash,startA+a.net)
  assert.equal(r.players.b.cash,startB+b.net)
 })
+
+import {projects, projectPrice} from "./config.ts"
+import {site,tally} from "./council.ts"
+const civic=(r,id,op,args={})=>send(r,id,{type:"civic",op,...args})
+const civicRoom=()=>{
+ const r=room()
+ r.city={...new53(21),jobs:true,production:true}
+ return r
+}
+for(const kind of projects)test("Ortak proje · "+kind,()=>{
+ const r=civicRoom(),at=kind==="bridge"?{x:-2,z:0}:{x:14,z:1}
+ r.players.a.cash=6000
+ if(kind!=="bridge")assert.throws(()=>play(r,"a",kind),/rejected/)
+ civic(r,"a","propose",{kind,at})
+ assert.throws(()=>civic(r,"a","give",{id:1,amount:1}))
+ civic(r,"a","vote",{id:1,yes:true})
+ assert.equal(tally(r.council.projects[0]).yes,1)
+ civic(r,"b","vote",{id:1,yes:true})
+ civic(r,"a","give",{id:1,amount:projectPrice(kind)-100})
+ assert.throws(()=>civic(r,"b","give",{id:1,amount:101}))
+ civic(r,"b","give",{id:1,amount:100})
+ assert.equal(r.players.a.cash+r.players.b.cash,8000-projectPrice(kind))
+ assert.equal(r.council.projects[0].state,"built")
+ assert(r.city.board[at.x+","+at.z].shared)
+ assert.throws(()=>civic(r,"a","withdraw",{id:1}))
+ assert.throws(()=>play(r,"b","remove",at.x,at.z))
+})
+test("Proje alanı, para çekme, iptal ve ikinci iade koruması",()=>{
+ const r=civicRoom()
+ civic(r,"a","propose",{kind:"plaza",at:{x:14,z:1}})
+ assert.throws(()=>play(r,"b","house"))
+ civic(r,"b","vote",{id:1,yes:true})
+ civic(r,"a","give",{id:1,amount:600})
+ civic(r,"a","withdraw",{id:1})
+ assert.throws(()=>civic(r,"a","withdraw",{id:1}))
+ civic(r,"b","give",{id:1,amount:1100})
+ civic(r,"a","cancel",{id:1})
+ assert.equal(r.players.b.cash,2000)
+ assert.throws(()=>civic(r,"a","cancel",{id:1}))
+ play(r,"b","house")
+})
+test("Arsa ve yapı satışında onay, sahiplik, not, mükerrer ödeme ve geri alma",()=>{
+ const r=civicRoom(),at={x:14,z:1}
+ civic(r,"a","note",{at,text:"Bahçe"})
+ civic(r,"a","claim",{at})
+ assert.throws(()=>play(r,"b","house"),/owner/)
+ civic(r,"a","offer",{at,buyer:"b",mode:"land",amount:250})
+ assert.throws(()=>civic(r,"a","accept",{id:1}))
+ civic(r,"b","accept",{id:1})
+ assert.equal(r.players.a.cash,2150)
+ assert.throws(()=>civic(r,"b","accept",{id:1}))
+ play(r,"b","house")
+ civic(r,"b","offer",{at,buyer:"a",mode:"sale",amount:300})
+ civic(r,"a","accept",{id:2})
+ assert.equal(r.players.a.cash,1850)
+ assert.equal(r.council.plots["14,1"],"a")
+ assert.equal(r.city.board["14,1"].owner,"a")
+ assert.throws(()=>play(r,"b","remove"),/owner/)
+ assert.throws(()=>send(r,"b",{type:"play",cmd:{type:"undo"}}))
+ assert.equal(r.council.notes[0].text,"Bahçe")
+})
+test("Hizmet anlaşması tek tahsilatla uzak eve erişir ve bırakılabilir",()=>{
+ const r=civicRoom(),at={x:14,z:-2}
+ play(r,"a","park",14,-2)
+ play(r,"b","house")
+ const covered=()=>finances53(r.city.board,r.city.rate).houses.get(r.city.board["14,1"]).covered.has("park")
+ assert(!covered())
+ civic(r,"a","offer",{at,buyer:"b",mode:"access",amount:120})
+ civic(r,"b","accept",{id:1})
+ assert(covered())
+ assert.throws(()=>civic(r,"b","accept",{id:1}))
+ assert.throws(()=>play(r,"a","remove",14,-2))
+ assert.equal(r.players.a.cash,1720)
+ civic(r,"b","release",{id:1})
+ assert(!covered())
+ play(r,"a","remove",14,-2)
+})

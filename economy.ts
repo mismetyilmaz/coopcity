@@ -198,7 +198,7 @@ export function needs(covered: Set<string>) {
     groups.filter((g) => !g.some((k) => covered.has(k))).map((g) => g[0]);
   return {
     public: missing<keyof typeof c.services>([
-      ["park", "garden", "sports", "pool"],
+      ["park", "garden", "sports", "pool", "plaza", "commons", "stadium"],
       ["school", "nursery", "middle", "high", "university", "library"],
       ["clinic", "hospital", "dental", "ambulance"],
       ["fire", "police", "guard", "rescue"],

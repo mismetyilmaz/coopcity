@@ -1,3 +1,6 @@
+import { joint, projectPrice } from "./config";
+import { site } from "./council";
+import { civicText as civic } from "./tr";
 import { landscapeText as garden } from "./tr";
 import { decorCost, landCost, type Decor, type Sculpt } from "./config";
 import { paintable, coastal } from "./city";
@@ -164,9 +167,9 @@ const money = document.querySelector("small")!;
 document
   .querySelector("dialog p")!
   .append(" " + ui.instructions + " " + naming.hint);
-const list = (Object.keys(lots) as Lot[]).sort(
-  (a, b) => lots[a].unlock - lots[b].unlock || price(a) - price(b),
-);
+const list = (Object.keys(lots) as Lot[])
+  .filter((k) => !joint(k))
+  .sort((a, b) => lots[a].unlock - lots[b].unlock || price(a) - price(b));
 let group: "homes" | "public" | "shops" = "homes";
 let sub: keyof typeof groups = "education";
 let road: Road = "street";
@@ -192,7 +195,7 @@ function catalogue() {
   const items = (
     filterBy === "recent" ? recent : filterBy === "stars" ? stars : list
   )
-    .filter((k) => k !== "fund" || coop.active)
+    .filter((k) => !joint(k) && (k !== "fund" || coop.active))
     .filter((k) =>
       fold(query)
         ? fold(ui[k]).includes(fold(query))
@@ -445,6 +448,11 @@ const coop = online(
     hud();
     dirty = true;
   },
+  () => state.selected ?? null,
+  (p) => {
+    state = { ...state, x: p.x, z: p.z };
+    send({ type: "select", ...p });
+  },
   (title, save) => {
     soloName = title;
     city = save
@@ -523,6 +531,21 @@ function hud() {
   );
   pins.replaceChildren();
   labels = [];
+  for (const n of coop.council?.notes ?? [])
+    label(n.at, "📌 " + n.text, 0.82, true);
+  for (const p of coop.council?.projects ?? [])
+    if (p.state === "open")
+      label(
+        p.at,
+        "🏗 " + (p.kind === "bridge" ? civic.bridge : ui[p.kind]),
+        1,
+        true,
+      );
+  if (view === "owner")
+    for (const [id, u] of Object.entries(coop.council?.plots ?? {})) {
+      const [x, z] = id.split(",").map(Number);
+      label({ x, z }, civic.plot + " · " + coop.owner(u), 0.15, true);
+    }
   for (const mark of coop.marks.values()) {
     label(mark.point, mark.text, 0.6, true);
     labels.at(-1)!.node.style.background = mark.color;
@@ -920,6 +943,16 @@ function refresh() {
       tip = garden[sculpt] + " · " + landCost[sculpt] + " 🪙";
       return;
     }
+    if (coop.active && joint(tool)) {
+      tip =
+        civic.prompt +
+        " · " +
+        (tool === "bridge" ? civic.bridge : ui[tool]) +
+        " · " +
+        projectPrice(tool) +
+        " 🪙";
+      return;
+    }
     tip = moving
       ? edits.move + " · " + ui[tool] + " · 0 🪙"
       : tool === "road"
@@ -942,7 +975,31 @@ function refresh() {
     preview(city.board, [draft.at], true, ground(city));
     return;
   }
-  const r = plan(city, draft, coop.uid || "local");
+  const r =
+    coop.active && joint(draft.type)
+      ? site(city, draft.type, draft.at)
+      : plan(city, draft, coop.uid || "local");
+  if (coop.active && !r.error && coop.council) {
+    const shared = coop.council,
+      open = shared.projects.find((p) => p.state === "open");
+    const reserved = new Set(open?.site.split("|") ?? []);
+    if (
+      r.cells.some((p) => {
+        const landlord = shared.plots[key(p)];
+        return (
+          reserved.has(key(p)) ||
+          (landlord &&
+            (landlord !== coop.uid || joint(draft!.type)) &&
+            !city.board[key(p)])
+        );
+      })
+    ) {
+      tip = civic.reserved;
+      el("ok").disabled = true;
+      preview({}, r.cells, true, ground(city));
+      return;
+    }
+  }
   if (building(draft.type) && (!r.error || r.error === "funds"))
     suggested = r.board[key(draft.at)];
   el("ok").disabled = !!r.error;
@@ -960,6 +1017,14 @@ function refresh() {
       " · " +
       (r.cost < 0 ? "+" : "−") +
       Math.abs(r.cost) +
+      " 🪙";
+  if (coop.active && joint(draft.type) && !r.error)
+    tip =
+      civic.prompt +
+      " · " +
+      (draft.type === "bridge" ? civic.bridge : ui[draft.type]) +
+      " · " +
+      r.cost +
       " 🪙";
   if (draft.decor || draft.sculpt) {
     if (r.error === "flat") tip = garden.dry;
@@ -1007,6 +1072,13 @@ function choose(k: Tool | "move") {
 }
 function commit(cmd: Parameters<typeof execute>[1]) {
   if (coop.active) {
+    if ("at" in cmd && joint(cmd.type)) {
+      void coop.propose(cmd.type, cmd.at).then((ok) => {
+        play(ok ? "fund" : "error");
+        if (ok) choose("move");
+      });
+      return;
+    }
     if (cmd.type !== "day") {
       void coop.play(cmd).then((ok) => {
         play(ok ? cmd.type : "error");
@@ -1239,7 +1311,7 @@ function draw() {
         ].join(" · ")
       : tr.hint);
   const item = t ? city.board[key(t)] : undefined;
-  const owner = coop.owner(item?.owner);
+  const owner = item?.shared ? civic.public : coop.owner(item?.owner);
   const foreign = coop.active && item?.owner !== coop.uid;
   const name =
     foreign && item ? Object.values(item.names ?? {}).join(" · ") : "";

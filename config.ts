@@ -17,7 +17,17 @@ export const config = {
     restaurant: 20,
   },
   repeat: { shop: 20, service: 32 },
+  plaza: 1200,
+  commons: 1800,
+  stadium: 3200,
+  station: 3600,
+  airport: 4800,
   walkRange: {
+    plaza: 24,
+    commons: 36,
+    stadium: 48,
+    station: 56,
+    airport: 80,
     park: 12,
     guard: 23,
     clinic: 16,
@@ -209,6 +219,11 @@ export const config = {
     flats: { tax: 80, people: 20, unlock: 32 },
   },
   services: {
+    plaza: { unlock: 0, bonus: 10, fee: 0, radius: 24 },
+    commons: { unlock: 0, bonus: 16, fee: 0, radius: 36 },
+    stadium: { unlock: 0, bonus: 20, fee: 0, radius: 48 },
+    station: { unlock: 0, bonus: 21, fee: 0, radius: 56 },
+    airport: { unlock: 0, bonus: 24, fee: 0, radius: 80 },
     middle: { fee: 34, bonus: 21, radius: 5, unlock: 18 },
     high: { fee: 40, bonus: 22, radius: 6, unlock: 26 },
     university: { fee: 60, bonus: 28, radius: 8, unlock: 52 },
@@ -277,7 +292,7 @@ export const roads = {
 export type Road = keyof typeof roads;
 
 export function price(k: Lot | "road" | "bridge" | "grade", legacy = false) {
-  return !legacy && service(k) && k !== "fund"
+  return !legacy && !joint(k) && service(k) && k !== "fund"
     ? Math.round(config[k] * config.publicMultiplier)
     : config[k];
 }
@@ -338,3 +353,17 @@ export const tradeRules = {
   rawBonus: 0.15,
   baseStaff: 0.25,
 };
+
+export const projects = [
+  "plaza",
+  "commons",
+  "stadium",
+  "station",
+  "airport",
+  "bridge",
+] as const;
+export type Project = (typeof projects)[number];
+export const joint = (k: string): k is Project =>
+  (projects as readonly string[]).includes(k);
+export const plotCost = 100;
+export const projectPrice = (k: Project) => (k === "bridge" ? 2400 : config[k]);

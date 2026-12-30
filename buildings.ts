@@ -1,3 +1,5 @@
+import { joint } from "./config.ts";
+import { monument } from "./monuments.ts";
 import { ornament } from "./decorations.ts";
 import { center, sizes, squares } from "./plots.ts";
 import {
@@ -199,6 +201,10 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
           if (!simple) lettering?.add(piece.kind, root, true);
           continue;
         }
+        if (joint(piece.kind)) {
+          monument(piece.kind, box, shape);
+          continue;
+        }
         root.scale(new T.Vector3(width, 1, depth));
       }
       if (piece.kind === "road") {
@@ -229,7 +235,8 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
         const left = along(-1),
           length = left + 1 + along(1),
           inset = length === 1 ? 0.2 : 0.5;
-        const red = "#bc4938",
+        if (piece.shared) root.scale(new T.Vector3(1, 1.5, 1.1));
+        const red = piece.shared ? "#217a7a" : "#bc4938",
           cream = "#ffebbd",
           steel = "#384954";
         box(0, 0.005, 0, 1, 0.09, 0.86, steel);
@@ -270,6 +277,11 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
             box(x, -0.16, z, 0.2, 0.38, 0.19, "#a7957d");
             box(x, 0.59, z, 0.11, 1.26, 0.1, red);
             box(x, 1.24, z, 0.13, 0.05, 0.12, cream);
+          }
+          if (piece.shared) {
+            box(x, 1.32, 0, 0.16, 0.08, 1.02, "#edb745");
+            for (const a of [-1, 1])
+              box(x, 1.413, 0.4 * a, 0.095, 0.144, 0.095, "#fff0ac");
           }
           for (const y of [0.88, 1.11]) box(x, y, 0, 0.1, 0.075, 0.8, red);
         }

@@ -26,7 +26,10 @@ const point = (p: Point) =>
 export function portable(save: Save) {
   const { history, last, singleUndo, ...city } = save.city;
   const board = Object.fromEntries(
-    Object.entries(city.board).map(([id, { owner, ...piece }]) => [id, piece]),
+    Object.entries(city.board).map(([id, { owner, contracts, ...piece }]) => [
+      id,
+      piece,
+    ]),
   );
   return JSON.stringify({
     format: "ciykent",

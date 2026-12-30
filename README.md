@@ -1,6 +1,6 @@
 # Çiykent • Söğüt Vadisi
 
-Sürüm 5.3. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
+Sürüm 5.4. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
 
 ## Ana menü
 
@@ -340,3 +340,30 @@ Her üretim tesisi dört kişi çalıştırır. Her çalışan günde sekiz biri
 Yerel ham madde işleyicinin gelirini %30’a kadar artırır. Yerel ürün satışı mağazaya en fazla %30, o ürünün yerel ham maddesi ise ayrıca en fazla %15 katkı sağlar. Gelir yapı sahibine gider. Fiyatlar ve çarpanlar config.ts içinde bulunur.
 
 Çevrimiçi şehirlerde herkes sayfayı yenilemeli. Eski komutlar kaydedildikleri sürümün ekonomisiyle tekrar oynatılır. Yeni kurala geçmek için Firebase değişikliği gerekmez. Tarayıcı kontrolü için üretim derlemesini 127.0.0.1 adresinde 4181 portunda sun ve node trade-test.mjs çalıştır.
+
+## 5.4 • İş birliği
+
+Çevrimiçi şehirde sol üstteki Çevrimiçi düğmesinden Ortak projeler bölümünü aç. Bir proje seç ve haritadaki konumunu belirle. Kara projeleri yol kenarına yerleştirilir. Büyük asma köprü için suya dokun. Köprü doğu ve batı kıyıları arasına kurulur. Yaklaşım yollarını ayrıca bağla.
+
+| Proje | Bedel | Boyut | Yol erişimi | Vergi bonusu |
+|---|---:|---|---:|---:|
+| Şehir meydanı | 1.200 | 3×3 | 24 | %10 |
+| Büyük park | 1.800 | 4×3 | 36 | %16 |
+| Büyük asma köprü | 2.400 | Su genişliği | Yol bağlantısı | — |
+| Stadyum | 3.200 | 4×4 | 48 | %20 |
+| Tren garı | 3.600 | 5×3 | 56 | %21 |
+| Havalimanı | 4.800 | 6×4 | 80 | %24 |
+
+Bir defada bir proje açıktır. Öneri anında odada kayıtlı oyuncuların yarısından fazlasının evet oyu gerekir. Çevrimdışı üyeler de bu sayıya dahildir. Öneren kişi evet oyu ile başlar. Yer oylama ve finansman sırasında ayrılır. Onaydan sonra herkes katkıda bulunabilir. Proje bitmeden katkını geri çekebilirsin. Öneren kişi veya şehir kurucusu iptal ettiğinde katkılar sahiplerine döner. Tam bedel toplandığında yapı otomatik kurulur ve ortak mülk olarak kalır. Tamamlanan ortak yapılar yıkılamaz veya satılamaz. Gar ve havalimanı bu aşamada hizmet ve iş sağlar. Tren ve uçak seferleri henüz yoktur.
+
+### Notlar, arsa ve teklifler
+
+Gez modunda bir kare seçip aynı menüyü aç. En fazla 12 konuma 40 karakterlik not bırakabilirsin. Boş metin kendi notunu siler. Göster düğmesi kamerayı konuma taşır.
+
+Boş bir kara karesi 100 para karşılığında özel arsa olur. Özel arsalar mülkiyet katmanında görünür. Satış için boş özel arsayı veya kendi binanı seç, alıcı ve fiyat belirle. Açık teklifi iki taraf da kapatabilir. Alıcı kabul ettiğinde mülk ve bedel aynı işlemde el değiştirir. Bina altındaki özel arsa da devredilir. Mülk devrini geri alma ile iptal edemezsin.
+
+Yola bağlı kamu binasının sahibi tek seferlik ücretle hizmet anlaşması önerebilir. Kabul eden oyuncunun bağlı evleri bu hizmetten mesafe sınırı olmadan yararlanır. Aynı hizmet iki kez sayılmaz. Bina bağlantısı kesilirse hizmet de kesilir. Aktif anlaşma varken bina taşınamaz, satılamaz ve yıkılamaz. Alıcı anlaşmadan iadesiz vazgeçebilir.
+
+Oda kayıtlarını kullanan tüm oyuncular sayfayı yenilemeli. Mevcut Firebase kuralları değişmedi. Ortak katkılar, teklifler ve notlar oda olaylarından yeniden oluşturulur. Tek kişilik kopyada üyelik ve anlaşma kayıtları bulunmaz. RTDB kayıt sırasını ve üyeliği doğrular. Oyun kuralları istemcilerde aynı sırayla uygulanır. Güvenilir sunucu doğrulaması bulunmaz.
+
+Doğrulama için npm test ve yerel Firebase emülatörlerinde node emulator-test.mjs çalıştır. Üretim derlemesini 127.0.0.1 üzerinde 4181 portunda sun. node civic-test.mjs iki tarayıcı oturumunu demo-ciykent emülatörüne bağlar. node monument-test.mjs örnek proje görünümünü oluşturur.

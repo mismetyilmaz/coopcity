@@ -1,4 +1,5 @@
-import { decorCost, landCost } from "./config.ts";
+import { council, guard, type Council, type CivicAction } from "./council.ts";
+import { joint, decorCost, landCost } from "./config.ts";
 import { anchor } from "./plots.ts";
 import { config, building } from "./config.ts";
 import {
@@ -13,6 +14,7 @@ import { budget, advance } from "./economy.ts";
 import { normalizeName } from "./names.ts";
 export type Player = { name: string; cash: number; seq: number };
 export type Room = {
+  council?: Council;
   strictLedger?: boolean;
   title: string;
   host: string;
@@ -24,6 +26,7 @@ export type Room = {
 };
 export type Command = Parameters<typeof execute>[1];
 export type Action =
+  | CivicAction
   | { type: "join"; name: string }
   | { type: "tick" }
   | { type: "chat"; text: string }
@@ -84,6 +87,7 @@ function point(p: Point) {
 function play(r: Room, uid: string, cmd: Command) {
   const c = view(r, uid);
   check(cmd && typeof cmd.type === "string" && cmd.type !== "day");
+  check(!joint(cmd.type) || cmd.type === "bridge", "rejected");
   let action: Command;
   switch (cmd.type) {
     case "undo":
@@ -182,6 +186,7 @@ function play(r: Room, uid: string, cmd: Command) {
       }
     }
   }
+  guard(r, uid, next, action);
   r.players[uid].cash = next.cash;
   // Ownership replaces pieces after planning. Drop caches keyed by the draft board.
   r.city = { ...next, board: { ...next.board }, cash: 0 };
@@ -242,7 +247,8 @@ export function apply(
   }
   if (a.type === "tick" || a.type === "join") return changed;
 
-  if (a.type === "chat") {
+  if (a.type === "civic") council(r, uid, a);
+  else if (a.type === "chat") {
     check(
       typeof a.text === "string" && a.text.trim() && a.text.length <= 240,
       "invalid",

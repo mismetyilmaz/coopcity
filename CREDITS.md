@@ -28,3 +28,5 @@ Müzik ve işlem sesleri sound.ts içinde özgün nota dizileri ve Web Audio API
 5.2 durağı, kamyon ve ev ayrıntıları Three.js geometrileri ile kodda oluşturuldu. Sakin adları örnek veri olarak yazıldı.
 
 5.3 tarım ve işleme tesislerinin tamamı workshop.ts içinde geometrik şekillerle oluşturuldu. Harici model veya doku kullanılmadı.
+
+5.4 ortak yapıları monuments.ts ve buildings.ts içinde Three.js geometrileriyle üretildi.
