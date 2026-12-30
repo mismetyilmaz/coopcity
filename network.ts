@@ -1,7 +1,7 @@
 import { occupied } from "./plots.ts";
 import type { Board, Point, Piece } from "./city.ts";
 import { limit } from "./world.ts";
-import { building } from "./config.ts";
+import { building, carFree } from "./config.ts";
 export const entry = { x: 14, z: -1 };
 export function entrance(): Board {
   const road: Board = {};
@@ -59,7 +59,7 @@ export function neighbors(board: Board, p: Piece) {
       }
   return ns;
 }
-export function connected(board: Board) {
+export function connected(board: Board, motors = false) {
   const queue = [{ x: limit, z: entry.z }];
   const used = occupied(board);
   const reached = new Set<string>();
@@ -74,6 +74,7 @@ export function connected(board: Board) {
     for (const n of neighbors(board, board[key(p)])) {
       const id = key(used[key(n)] ?? n),
         next = board[id]?.kind;
+      if (motors && carFree(board[id]?.road)) continue;
       if (!next || next === "decor" || reached.has(id)) continue;
       if (
         kind === "road" &&

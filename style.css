@@ -1487,3 +1487,12 @@ body:has(#tunnelOverlay:not([hidden])) #pins {visibility:hidden}
 .roadChoices .alignments button{display:flex;flex-direction:column;gap:4px;padding:8px 2px;min-height:88px;height:auto;justify-content:center;background:#d9ebdb;color:#175842;line-height:1.15}
 .alignments small{color:#80551c}
 .roadChoices .alignments button:hover{background:#c3e2c7}
+.greenWays{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:3px 0}
+.roadChoices .greenWays button{height:auto;min-height:62px;justify-content:flex-start;gap:9px;padding:8px 9px;text-align:left;color:#235640;background:#e2efdb;line-height:1.15}
+.greenWays small{display:block;font-size:12px;margin-top:5px;color:#735422}
+.greenWays svg{flex:none}
+.roadChoices .greenWays .cycle{background:#d6eeef;color:#125967}
+.roadChoices .greenWays .walkway{background:#f6e4ce;color:#7e4f34}
+.roadChoices .greenWays button:hover{background:#c7e4cf}
+@media(max-width:470px){.roadChoices .greenWays button{gap:5px;font-size:13px;padding:7px 5px}.greenWays svg{width:21px}}
+.greenWays span{display:block}

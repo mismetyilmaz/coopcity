@@ -32,7 +32,16 @@ import { capacity, residents } from "./families";
 import { routine } from "./routine";
 import { streetLife } from "./life";
 import { surface, elevation } from "./world";
-import { price, roads, home, shop, type Road } from "./config";
+import {
+  price,
+  roads,
+  home,
+  shop,
+  type Road,
+  greenWays,
+  carFree,
+  upgradeCost,
+} from "./config";
 import { groups } from "./architecture";
 import { tabs } from "./tr";
 import { editor } from "./name-editor";
@@ -311,17 +320,45 @@ function roadMenu(upgrade = false, fly = false, tunnel = false) {
   upgradeTab = upgrade;
   panel.dataset.view = "roads";
   const differences = (k: Road) =>
-    Object.values(roads)
-      .filter((r) => r.one === roads[k].one && r.lanes < roads[k].lanes)
-      .map((r) => roads[k].cost - r.cost)
+    (Object.keys(roads) as Road[])
+      .map((from) => upgradeCost(from, k) ?? 0)
+      .filter((n) => n > 0)
       .sort((a, b) => a - b);
+  const icons = {
+    median:
+      '<path d="M5 21V3M2 6L5 3L8 6M19 3V21M16 18L19 21L22 18"/><rect x="11" y="2" width="2" height="20" rx="1"/>',
+    grove: '<path d="M6 15v6M18 15v6M3 21h18M6 3L1 15h10ZM18 3l-5 12h10Z"/>',
+    walkway:
+      '<circle cx="13" cy="4" r="2"/><path d="M6 11l5-4 4 4 4 1M11 7l-1 7 5 3 1 5M10 14l-5 8"/>',
+    cycle:
+      '<circle cx="5" cy="16" r="4"/><circle cx="19" cy="16" r="4"/><path d="M5 16l4-8 4 8H5M9 8h7l-3 8M19 16l-4-12h4M6 5h4"/>',
+  };
+  const prices = (k: Road) => {
+    const d = differences(k);
+    return upgrade
+      ? d.length > 1
+        ? d[0] + "–" + d.at(-1)
+        : d[0]
+      : roads[k].cost;
+  };
   const keys = (Object.keys(roads) as Road[]).filter(
     (k) => !upgrade || differences(k).length,
   );
-  panel.innerHTML = `<div class="heading">${tabs.roads}<button id="hideMenu" aria-label="${tr.close}">×</button></div><div class="tabs"><button id="newRoad" aria-pressed="${!upgrade && !fly && !tunnel}">${tabs.newRoad}</button><button id="widen" aria-pressed="${upgrade}">${tabs.widen}</button><button id="fly" aria-pressed="${fly}">${tabs.fly}</button><button id="tunnel" aria-pressed="${tunnel}">${tabs.tunnel}</button></div><div class="goal">${upgrade ? tabs.widenHint : tabs.drag}</div><div class="roadChoices">${keys
+  panel.innerHTML = `<div class="heading">${tabs.roads}<button id="hideMenu" aria-label="${tr.close}">×</button></div><div class="tabs"><button id="newRoad" aria-pressed="${!upgrade && !fly && !tunnel}">${tabs.newRoad}</button><button id="widen" aria-pressed="${upgrade}">${tabs.widen}</button><button id="fly" aria-pressed="${fly}">${tabs.fly}</button><button id="tunnel" aria-pressed="${tunnel}">${tabs.tunnel}</button></div><div class="goal">${upgrade ? tabs.widenHint : tabs.drag}</div><div class="roadChoices">${
+    !fly && !tunnel
+      ? `<div class="greenWays">${greenWays
+          .filter((k) => keys.includes(k))
+          .map(
+            (k) =>
+              `<button id="way-${k}" class="${k}"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${icons[k]}</svg><span>${tabs[k]}<small>${k === "median" ? "2 + 2 · " : k === "grove" ? "1 + 1 · " : ""}${prices(k)} 🪙</small></span></button>`,
+          )
+          .join("")}</div>`
+      : ""
+  }${keys
+    .filter((k) => !Object.hasOwn(icons, k))
     .map((k) => {
       const r = roads[k];
-      return `<button id="way-${k}"><b>${Array.from({ length: r.lanes }, (_, i) => (!r.one && i < r.lanes / 2 ? "←" : "→")).join("")}</b>${tabs[k]}<em>${upgrade ? differences(k).join(" / ") : r.cost} 🪙</em></button>`;
+      return `<button id="way-${k}"><b>${Array.from({ length: r.lanes }, (_, i) => (!r.one && i < r.lanes / 2 ? "←" : "→")).join("")}</b>${tabs[k]}<em>${prices(k)} 🪙</em></button>`;
     })
     .join(
       "",
@@ -1108,7 +1145,13 @@ function refresh() {
             ? (isBore(lift) ? tabs.tunnel : tabs.fly) + " · " + tabs[lift]
             : widening
               ? tabs.widen + " · " + tabs[road]
-              : tabs[road] + " · " + roads[road].cost + " 🪙"
+              : tabs[road] +
+                " · " +
+                roads[road].cost +
+                " 🪙" +
+                (carFree(road)
+                  ? " · " + (road === "cycle" ? tabs.rideHint : tabs.quietHint)
+                  : "")
         : tool === "move"
           ? ""
           : (building(tool)
@@ -1160,19 +1203,25 @@ function refresh() {
       (r.error === "locked" && building(draft.type)
         ? " · " + threshold(city, draft.type) + " 👥"
         : "")
-    : (draft.alignment
-        ? tabs[draft.alignment]
-        : draft.lift
-          ? (isBore(draft.lift) ? tabs.tunnel : tabs.fly) +
-            " · " +
-            tabs[draft.lift]
-          : draft.widen
-            ? tabs.widen + " · " + tabs[road]
-            : draft.decor
-              ? garden[draft.decor]
-              : draft.sculpt
-                ? garden[draft.sculpt]
-                : ui[tool]) +
+    : (draft.type === "road" &&
+      draft.road &&
+      !draft.widen &&
+      !draft.alignment &&
+      !draft.lift
+        ? tabs[draft.road]
+        : draft.alignment
+          ? tabs[draft.alignment]
+          : draft.lift
+            ? (isBore(draft.lift) ? tabs.tunnel : tabs.fly) +
+              " · " +
+              tabs[draft.lift]
+            : draft.widen
+              ? tabs.widen + " · " + tabs[road]
+              : draft.decor
+                ? garden[draft.decor]
+                : draft.sculpt
+                  ? garden[draft.sculpt]
+                  : ui[tool]) +
       (building(tool) ? " · " + sizeText(tool) : "") +
       " · " +
       (r.cost < 0 ? "+" : "−") +

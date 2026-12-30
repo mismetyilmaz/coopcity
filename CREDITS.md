@@ -36,3 +36,5 @@ Müzik ve işlem sesleri sound.ts içinde özgün nota dizileri ve Web Audio API
 5.6c tünel girişleri, ikaz lambaları ve havalandırma ızgaraları Three.js ile kodda üretildi. Yer altı hatları Canvas API, menü simgeleri SVG ile çizildi.
 
 5.6d serbest yol şeritleri, virajlar, yön okları, dönel kavşak ve menü simgeleri kodla üretildi. Kavşağın merkezinde oyunun özgün fıskiye modeli kullanıldı.
+
+5.6e • Bisikletler, sürücüler, refüj bitkileri, cadde ağaçları ve yol kaplamaları Three.js geometrileriyle kod içinde üretildi. Yol simgeleri özgün SVG çizimleridir.

@@ -326,7 +326,7 @@ test("Yokuşa yol ve bina yapılır, tesviye geri alınır", () => {
   assert.equal(elevation(9, 4, run(flat, { type: "undo" }).cuts), 1.5);
   assert.equal(run(initial, cmd("grade", -3, 0)), initial);
 });
-test("Beş yol türü ayrı fiyatlanır, yıkımda yarısı iade edilir", () => {
+test("Yol türleri ayrı fiyatlanır, yıkımda yarısı iade edilir", () => {
   for (const [road, r] of Object.entries(roads)) {
     const s = run(initial, { ...cmd("road", 0, 0, { x: 2, z: 0 }), road });
     assert.equal(s.cash, 2000 - r.cost * 3);
@@ -1405,4 +1405,107 @@ test("X kesişiminde ortak düğüm olmadan çapraz yol kurulamaz", () => {
   const c = execute(fresh(21), angled(6, 2, 7, 3, "free"), "local");
   assert.equal(plan(c, angled(7, 2, 6, 3, "free")).error, "traceSpace");
   assert.equal(plan(c, angled(0, 0, -10, 4, "arc")).error, "traceWater");
+});
+
+import { cycleExits, cycleColor, walkColor } from "./streets.ts";
+import { streetLife } from "./life.ts";
+const landscaped = (road, x, z, a, b) => ({
+  ...cmd("road", x, z, { x: a, z: b }),
+  road,
+});
+test("Araçsız bağlantı hizmet erişimi sağlar ama otomobil veya kamyon geçirmez", () => {
+  for (const road of ["cycle", "walkway"]) {
+    const c = execute(fresh(21), landscaped(road, 14, 0, 7, 0), "local");
+    const d = execute(c, landscaped("street", 7, 0, 4, 0), "local");
+    const board = d.board;
+    assert(roadNetwork(board).has("4,0"));
+    assert(!roadNetwork(board, true).has("4,0"));
+    assert.equal(
+      walk(board, [{ x: 13, z: 1 }], 12, roadNetwork(board)).get("4,0"),
+      9,
+    );
+    assert.equal(exits(board, board["9,0"]).length, 0);
+    assert(!exits(board, board["6,0"]).includes(board["7,0"]));
+    assert.equal(
+      plan(d, { ...landscaped("median", 7, 0, 10, 0), widen: true }).error,
+      "pathUpgrade",
+    );
+    assert.equal(
+      restore(portable({ city: d, camera: start, title: "Yeşil" })).city.board[
+        "9,0"
+      ].road,
+      road,
+    );
+  }
+});
+test("Ağaç ve refüj dönüşümlerinde yalnızca fark alınır ve geri verilir", () => {
+  for (const [source, target] of [
+    ["street", "grove"],
+    ["boulevard", "median"],
+    ["street", "median"],
+  ]) {
+    const c = execute(fresh(21), landscaped(source, 14, 0, 10, 0), "local");
+    const d = execute(
+      c,
+      { ...landscaped(target, 13, 0, 10, 0), widen: true },
+      "local",
+    );
+    assert.equal(
+      c.cash - d.cash,
+      4 * (roads[target].cost - roads[source].cost),
+    );
+    assert.equal(d.board["11,0"].road, target);
+    assert.deepEqual(d.board["11,0"].ports, c.board["11,0"].ports);
+    assert.deepEqual(execute(d, { type: "undo" }, "local").board, c.board);
+  }
+});
+test("Bisikletli ana yola sapmadan kavşaktan doğruca geçer", () => {
+  let c = execute(fresh(21), landscaped("grove", 14, 0, 5, 0), "local");
+  c = execute(c, landscaped("cycle", 9, -3, 9, 3), "local");
+  const b = c.board,
+    from = b["9,-1"],
+    junction = b["9,0"];
+  assert(cycleExits(b, from).includes(junction));
+  assert.deepEqual(cycleExits(b, junction, from), [b["9,1"]]);
+  assert.equal(exits(b, junction).length, 2);
+  assert(exits(b, junction).every((p) => p.road === "grove"));
+  const scene = new Scene(),
+    life = streetLife(scene);
+  life.reset(b, ground(c), [], 1);
+  life.update(100);
+  const wheels = scene.children.find(
+    (m) => m.geometry.type === "TorusGeometry",
+  );
+  assert(wheels.count >= 2);
+  const values = () =>
+    Array.from(wheels.instanceMatrix.array.slice(0, wheels.count * 16));
+  const before = values();
+  for (let i = 1; i <= 120; i++) life.update(100 + 100 * i);
+  assert.notDeepEqual(values(), before);
+  assert(values().every(Number.isFinite));
+  life.reset(fresh(21).board, [], [], 1);
+  life.update(12500);
+  assert.equal(wheels.count, 0);
+});
+test("Virajlı yürüyüş ve bisiklet güzergâhlarında kaplama devam eder", () => {
+  for (const [road, col] of [
+    ["walkway", walkColor],
+    ["cycle", cycleColor],
+  ]) {
+    const c = execute(fresh(21), landscaped(road, 14, 0, 8, 4), "local");
+    const colors = [];
+    pavement(c.board["8,0"], c.board, (x, y, z, w, h, d, color) =>
+      colors.push(color),
+    );
+    assert(colors.filter((color) => color === col).length >= 12);
+  }
+});
+import { motion as pathMotion } from "./streets.ts";
+test("Bisiklet virajda aynı teğetle çeyrek çemberi izler", () => {
+  const b = execute(fresh(21), landscaped("cycle", 14, 0, 8, 4), "local").board;
+  const p = b["8,0"];
+  const a = pathMotion(b, b["9,0"], p, 1),
+    z = pathMotion(b, p, b["8,1"], 0);
+  assert.deepEqual(a, z);
+  assert(Math.abs(Math.hypot(a.x - 8.5, a.z - 0.5) - 0.5) < 1e-8);
 });

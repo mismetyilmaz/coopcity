@@ -286,6 +286,10 @@ export const zone = (peak: number) =>
 export const shop = (k: string): k is keyof typeof config.shops =>
   Object.hasOwn(config.shops, k);
 export const roads = {
+  median: { cost: 32, lanes: 4, one: false, width: 0.92 },
+  grove: { cost: 18, lanes: 2, one: false, width: 0.56 },
+  walkway: { cost: 6, lanes: 0, one: false, width: 0.46 },
+  cycle: { cost: 8, lanes: 0, one: false, width: 0.56 },
   street: { cost: 10, lanes: 2, one: false, width: 0.64 },
   lane: { cost: 6, lanes: 1, one: true, width: 0.4 },
   avenue: { cost: 14, lanes: 2, one: true, width: 0.64 },
@@ -293,6 +297,21 @@ export const roads = {
   express: { cost: 36, lanes: 6, one: false, width: 0.94 },
 };
 export type Road = keyof typeof roads;
+export const carFree = (r?: Road) => r === "walkway" || r === "cycle";
+export const greenWays = ["median", "grove", "walkway", "cycle"] as const;
+export function upgradeCost(from: Road, to: Road) {
+  const a = roads[from],
+    b = roads[to];
+  if (
+    carFree(from) ||
+    carFree(to) ||
+    a.one !== b.one ||
+    a.lanes > b.lanes ||
+    b.cost < a.cost
+  )
+    return null;
+  return b.cost - a.cost;
+}
 
 export function price(k: Lot | "road" | "bridge" | "grade", legacy = false) {
   return !legacy && !joint(k) && service(k) && k !== "fund"

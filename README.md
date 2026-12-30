@@ -1,6 +1,6 @@
 # Çiykent • Söğüt Vadisi
 
-Sürüm 5.6d. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
+Sürüm 5.6e. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
 
 ## Ana menü
 
@@ -425,3 +425,20 @@ Hedef genişlikteki kareler ücretsiz geçilir. Mevcut yönler, bağlantılar ve
 - **Dönel kavşak** için 3×3 boş alanın veya kendine ait isimsiz 1 + 1 kavşağın ortasına dokun. Dört ana yönden yol bağlayabilirsin. Fıskiyenin çevresinde araçlar saat yönünün tersine ilerler. Yayalar iki yönde de yürür. Yeni kavşak 220 altındır. Dönüşümde kullanılan mevcut her yol karesi bedelden 10 altın düşürür. Yıkma aracı kavşağın tamamını kaldırır ve 110 altını iade eder.
 
 Mevcut şehirler önceki bağlantılarını korur. Kayıt dönüştürmek veya Firebase kurallarını değiştirmek gerekmez. Ortak şehre girmeden önce herkes güncel sayfayı yüklemeli. Üretim derlemesini 127.0.0.1 üzerinde 4181 portunda sunarken `node alignment-test.mjs` ile üç ekran boyutunda araçları ve geri almayı sınayabilirsin.
+
+## 5.6e • Bulvarlar ve araçsız yollar
+
+**Yol → Yeni yol** menüsünden dört yeni yol tipi seçebilirsin.
+
+| Yol | Kare başına bedel |
+| --- | ---: |
+| Refüjlü bulvar (2 + 2) | 32 |
+| Ağaçlı cadde (1 + 1) | 18 |
+| Bisiklet yolu | 8 |
+| Yaya yolu | 6 |
+
+**Genişlet** ile mevcut 1 + 1 yolu ağaçlı caddeye, 2 + 2 yolu refüjlü bulvara çevirmek kare başına 8 tutar.
+
+Yaya ve bisiklet yolları evlere ve hizmetlere erişim sağlar. Otomobiller ve kamyonlar bu yolları kullanamaz. Bisikletlileri görmek için şehir ağına bağlı, en az iki kare uzunluğunda bir bisiklet yolu çiz. Tek karelik bir kavşağın karşısında rota devam ediyorsa bisikletliler düz geçer.
+
+Tarayıcı testi için üretim derlemesini 127.0.0.1:4181 adresinde çalıştırıp ayrı terminalde `node ways-test.mjs` komutunu kullan. Test, /usr/bin/chromium ile masaüstünde ve iki mobil ekran yönünde menüyü, yol çizmeyi ve geri almayı sınar.

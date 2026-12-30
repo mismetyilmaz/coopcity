@@ -359,6 +359,27 @@ try {
   assert.equal(snapshot.city.board["9,-6"].decor, "fountain");
   assert.equal(snapshot.city.board["12,-9"].trace.z, -9.5);
   stopGraph();
+  const greenCmd = (road, z, widen = false) => ({
+    type: "play",
+    cmd: { ...way, at: { x: 5, z }, end: { x: 11, z }, road, widen },
+  });
+  const gardener = await joinAgain(players[7]);
+  await gardener.send(greenCmd("cycle", 12));
+  await gardener.send(greenCmd("walkway", 13));
+  await gardener.send(greenCmd("street", 14));
+  await assert.rejects(
+    (await joinAgain(players[1])).send(greenCmd("grove", 14, true)),
+  );
+  await gardener.send(greenCmd("grove", 14, true));
+  await gardener.send(greenCmd("median", 15));
+  const newView = await joinAgain(players[1]);
+  const finishWays = newView.listen((r) => (snapshot = r), console.error);
+  assert.deepEqual(
+    [12, 13, 14, 15].map((z) => snapshot.city.board["7," + z].road),
+    ["cycle", "walkway", "grove", "median"],
+  );
+  finishWays();
+  console.log("PASS urban paths, upgrade ownership and replay");
   console.log("PASS rotary race, ownership, diagonal replay");
   console.log("PASS tunnel, ownership, replay, refund, undo");
   console.log("PASS viaduct, replay, lower, undo and ownership");

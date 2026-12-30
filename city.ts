@@ -32,7 +32,7 @@ import {
   squares,
   type Plot,
 } from "./plots.ts";
-import { price, roads, type Road } from "./config.ts";
+import { price, roads, type Road, carFree, upgradeCost } from "./config.ts";
 import { extend, rename, type Rename, type Axis } from "./names.ts";
 import { frontage, entrance, joined, fixed, key, adjacent } from "./network.ts";
 export { key, adjacent } from "./network.ts";
@@ -281,6 +281,7 @@ function basePlan(city: City, c: Build, owner?: string) {
       | "liftPick"
       | "roadOnly"
       | "roadOwner"
+      | "pathUpgrade"
       | "roadDirection"
       | "roadNarrow"
       | "roadGap"
@@ -533,10 +534,12 @@ function basePlan(city: City, c: Build, owner?: string) {
       if (previous && !joined(previous, old)) return result("roadGap");
       previous = old;
       const current = roads[old.road ?? "street"];
+      if (carFree(old.road) || carFree(c.road)) return result("pathUpgrade");
       if (target.one !== current.one) return result("roadDirection");
-      if (target.lanes < current.lanes) return result("roadNarrow");
-      if (target.lanes === current.lanes) continue;
-      cost += target.cost - current.cost;
+      const priceGap = upgradeCost(old.road ?? "street", c.road);
+      if (priceGap === null) return result("roadNarrow");
+      if (!priceGap) continue;
+      cost += priceGap;
       board[id] = { ...old, road: c.road };
     }
     return result(!cost ? "roadSame" : cost > city.cash ? "funds" : "");

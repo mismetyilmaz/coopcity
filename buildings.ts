@@ -13,7 +13,13 @@ import {
 } from "./landmarks.ts";
 import { shopSigns } from "./signs.ts";
 import { commercial, houseStyles } from "./architecture.ts";
-import { pavement, asphaltColor } from "./streets.ts";
+import {
+  pavement,
+  asphaltColor,
+  cycleColor,
+  walkColor,
+  links,
+} from "./streets.ts";
 import { elevation, type Cuts } from "./world.ts";
 import { workshop } from "./workshop.ts";
 import { plant, shop } from "./config.ts";
@@ -177,7 +183,11 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
           box(0, 0.066, 0, 1, 0.006, 0.72, "#23ea89");
         else
           pavement(piece, board, (x, y, z, w, h, d, color, slant, yaw) => {
-            if (color === asphaltColor)
+            if (
+              color === asphaltColor ||
+              color === cycleColor ||
+              color === walkColor
+            )
               box(x, 0.057, z, w, 0.005, d, color, slant, yaw);
           });
         continue;
@@ -219,6 +229,45 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
       }
       if (piece.kind === "road") {
         pavement(piece, board, box);
+        if (!ghost && piece.road === "grove") {
+          const near = links(board, piece);
+          const horizontal = near.some((q) => q.x !== piece.x),
+            vertical = near.some((q) => q.z !== piece.z);
+          if (!(horizontal && vertical)) {
+            const alongZ =
+              vertical || (!horizontal && (piece.dir ?? 0) % 2 === 1);
+            for (const s of [-1, 1]) {
+              const x = alongZ ? 0.429 * s : 0,
+                z = alongZ ? 0 : 0.429 * s;
+              const dy = height(p.x + x, p.z + z) - base;
+              const leaf = ["#59985f", "#7da957", "#95b653", "#4f9270"][
+                Math.abs(p.x * 3 + p.z * 5 + s) % 4
+              ];
+              box(
+                x,
+                0.046,
+                z,
+                alongZ ? 0.124 : 0.32,
+                0.075,
+                alongZ ? 0.32 : 0.124,
+                "#789a51",
+              );
+              box(x, 0.194, z, 0.04, 0.31, 0.04, "#84552f");
+              shape("orb", x, dy + 0.398, z, 0.303, 0.368, 0.303, leaf);
+              if (!simple)
+                shape(
+                  "orb",
+                  x + 0.02,
+                  dy + 0.508,
+                  z,
+                  0.215,
+                  0.202,
+                  0.216,
+                  "#9bc866",
+                );
+            }
+          }
+        }
         if (deck) {
           const vertical = deck.start.x === deck.end.x;
           if (deck.tunnel) {

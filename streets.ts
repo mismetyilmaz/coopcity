@@ -1,6 +1,6 @@
 import { position, distance, sampleEdge, smoothPoint } from "./alignment.ts";
 import { rampLinks } from "./viaduct.ts";
-import { roads } from "./config.ts";
+import { roads, carFree, greenWays } from "./config.ts";
 import { key, joined, fixed, neighbors } from "./network.ts";
 import { elevation, type Cuts } from "./world.ts";
 import type { Board, Point, Piece } from "./city.ts";
@@ -10,6 +10,8 @@ export const directions = [
   [-1, 0],
   [0, -1],
 ];
+export const cycleColor = "#268f94",
+  walkColor = "#dbb68a";
 export const asphaltColor = "#535a60";
 export const roadHeight = (x: number, z: number, cuts: Cuts) =>
   Math.max(0, elevation(x, z, cuts)) + 0.057;
@@ -34,8 +36,37 @@ export function links(board: Board, p: Piece) {
     )
     .concat(rampLinks(board, p));
 }
+// A cycleway may continue straight through a single shared crossing.
+export function cycleExits(board: Board, p: Piece, previous?: Piece) {
+  const next = links(board, p);
+  if (p.road !== "cycle")
+    return previous
+      ? next.filter(
+          (q) =>
+            q.road === "cycle" &&
+            q.x === 2 * p.x - previous.x &&
+            q.z === 2 * p.z - previous.z,
+        )
+      : [];
+  return next.filter(
+    (q) =>
+      q.road === "cycle" ||
+      (!q.circle &&
+        !q.span &&
+        !q.trace &&
+        q.kind === "road" &&
+        links(board, q).some(
+          (r) =>
+            r.road === "cycle" &&
+            r.x === 2 * q.x - p.x &&
+            r.z === 2 * q.z - p.z,
+        )),
+  );
+}
 export function exits(board: Board, p: Piece) {
+  if (carFree(p.road)) return [];
   return links(board, p).filter((q) => {
+    if (carFree(q.road)) return false;
     if (p.circle && q.circle)
       return (
         (p.x - p.circle.x) * (q.z - p.circle.z) -
@@ -66,6 +97,38 @@ export type Box = (
 export function motion(board: Board, from: Piece, to: Piece, t: number) {
   const first = t < 0.5,
     p = first ? from : to;
+  if (
+    greenWays.some((k) => k === p.road) &&
+    p.round !== false &&
+    !p.trace &&
+    !p.deck &&
+    !p.circle
+  ) {
+    const near = links(board, p);
+    if (
+      near.length === 2 &&
+      near.every((q) => !q.trace) &&
+      near[0].x !== near[1].x &&
+      near[0].z !== near[1].z
+    ) {
+      const prev = first ? near.find((q) => q !== to)! : from,
+        next = first ? to : near.find((q) => q !== from)!;
+      // Follow the quarter circle between the two tile edges.
+      const theta = ((first ? t + 0.5 : t - 0.5) * Math.PI) / 2;
+      const a = prev.x - p.x,
+        b = prev.z - p.z,
+        c = next.x - p.x,
+        d = next.z - p.z;
+      const sin = Math.sin(theta),
+        cos = Math.cos(theta);
+      return {
+        x: p.x + 0.5 * (a * (1 - sin) + c * (1 - cos)),
+        z: p.z + 0.5 * (b * (1 - sin) + d * (1 - cos)),
+        dx: -a * cos + c * sin,
+        dz: -b * cos + d * sin,
+      };
+    }
+  }
   if (!p.circle && !p.deck && (from.trace || to.trace)) {
     const near = links(board, p);
     if (near.length === 2) {
@@ -199,7 +262,10 @@ export function pavement(p: Piece, board: Board, box: Box) {
     vertical = near.some((q) => p.z !== q.z);
   const axis = vertical && !horizontal ? 1 : horizontal ? 0 : (p.dir ?? 0) % 2;
   const crossing = horizontal && vertical;
-  const asphalt = asphaltColor,
+  const plaza = p.road === "walkway",
+    cycle = p.road === "cycle",
+    median = p.road === "median";
+  const asphalt = cycle ? cycleColor : plaza ? walkColor : asphaltColor,
     curb = "#c5beb0";
   function strip(
     a: number,
@@ -246,7 +312,13 @@ export function pavement(p: Piece, board: Board, box: Box) {
         arc(0.5 + sign * (w / 2 + 0.02), 0.04, 0.02, 0.099, curb);
         arc(0.5 + sign * (w / 2 - 0.026), 0.014, 0.048, 0.008, "#f3eee1");
       }
+      if (median) {
+        arc(0.5, 0.12, 0.057, 0.032, "#e4d9c0");
+        arc(0.5, 0.084, 0.077, 0.016, "#88ae5e");
+      }
+      if (cycle && i % 6 < 3) arc(0.5, 0.013, 0.049, 0.009, "#fffbed");
       for (let j = 1; j < spec.lanes; j++) {
+        if (median && j === 2) continue;
         const center = !spec.one && j * 2 === spec.lanes;
         if (center || i % 6 < 3)
           arc(
@@ -303,7 +375,41 @@ export function pavement(p: Piece, board: Board, box: Box) {
         curb,
       );
     }
+    if (median) {
+      strip(0, 0, 1, 0.115, 0.056, 0.03, "#e4d9c0");
+      strip(0, 0, 1, 0.084, 0.076, 0.018, "#83aa5c");
+      for (const s of [-1, 1]) {
+        strip(0.24 * s, 0, 0.29, 0.074, 0.097, 0.044, "#629453");
+        strip(
+          0.25 * s,
+          0,
+          0.06,
+          0.055,
+          0.127,
+          0.021,
+          s > 0 ? "#ffc653" : "#ff9680",
+        );
+      }
+    }
+    if (plaza) {
+      for (let i = 0; i < 4; i++)
+        strip(
+          -0.375 + i * 0.25,
+          0,
+          0.237,
+          w - 0.08,
+          0.047,
+          0.008,
+          i % 2 ? "#ebcfa4" : "#e4c096",
+        );
+      strip(0, 0, 1, 0.009, 0.052, 0.004, "#c9a37b");
+    }
+    if (cycle) {
+      for (const s of [-1, 1])
+        strip(0.25 * s, 0, 0.25, 0.014, 0.048, 0.008, "#fff9db");
+    }
     for (let lane = 1; lane < spec.lanes; lane++) {
+      if (median && lane === 2) continue;
       const off = w * (lane / spec.lanes - 0.5);
       if (!spec.one && off === 0)
         strip(0, 0, 1, 0.022, 0.048, 0.008, "#ffd588");

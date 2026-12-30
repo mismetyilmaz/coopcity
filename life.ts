@@ -4,7 +4,7 @@ import { freewayCars } from "./highway.ts";
 import * as T from "three";
 import type { Board, Piece } from "./city.ts";
 import { connected, key } from "./network.ts";
-import { links, exits, roadHeight, motion } from "./streets.ts";
+import { links, exits, cycleExits, roadHeight, motion } from "./streets.ts";
 import type { Outing } from "./routine.ts";
 import { config, roads } from "./config.ts";
 import type { Cuts } from "./world.ts";
@@ -12,6 +12,7 @@ type Trip = {
   from: Piece;
   to: Piece;
   t: number;
+  bike?: boolean;
   walk: boolean;
   side: number;
   style: number;
@@ -48,7 +49,8 @@ export function streetLife(scene: T.Scene) {
     }
     board = b;
     cuts = c;
-    const reached = connected(b);
+    const reached = connected(b),
+      drivable = connected(b, true);
     const paths = Object.values(b).filter(
       (p) => p.kind === "road" && reached.has(key(p)) && links(b, p).length,
     );
@@ -59,6 +61,7 @@ export function streetLife(scene: T.Scene) {
     for (const walk of [false, true]) {
       let i = 0;
       for (const p of central) {
+        if (!walk && !drivable.has(key(p))) continue;
         const options = walk ? links(board, p) : exits(board, p);
         if (!options.length || i++ % (walk ? 2 : 4)) continue;
         trips.push({
@@ -72,6 +75,22 @@ export function streetLife(scene: T.Scene) {
         if (trips.length >= (walk ? 64 : 24)) break;
       }
     }
+    let index = 0;
+    for (const p of central) {
+      if (p.road !== "cycle") continue;
+      const choices = cycleExits(b, p);
+      if (!choices.length || index++ % 4) continue;
+      trips.push({
+        from: p,
+        to: choices[0],
+        bike: true,
+        walk: false,
+        style: index,
+        side: 1,
+        t: 0.27,
+      });
+      if (index >= 61) break;
+    }
   }
   let n = 0;
   function cube(
@@ -84,6 +103,7 @@ export function streetLife(scene: T.Scene) {
     c: string,
     tilt = 0,
   ) {
+    if (n >= models.instanceMatrix.count) return;
     work
       .makeRotationZ(tilt)
       .scale(new T.Vector3(w, h, d))
@@ -103,11 +123,73 @@ export function streetLife(scene: T.Scene) {
       cube(-0.19, 0.071, 0.052 * s, 0.01, 0.024, 0.046, "#a51619");
     }
   }
+  const wheels = new T.InstancedMesh(
+    new T.TorusGeometry(0.051, 0.008, 5, 14),
+    new T.MeshStandardMaterial({ color: "#273440" }),
+    32,
+  );
+  wheels.count = 0;
+  wheels.frustumCulled = false;
+  scene.add(wheels);
+  function bicycle(paint: string, phase: number) {
+    const frame = "#ffc05a";
+    function rod(
+      x: number,
+      y: number,
+      a: number,
+      b: number,
+      z: number,
+      w: number,
+      c: string,
+    ) {
+      cube(
+        (x + a) / 2,
+        (y + b) / 2,
+        z,
+        Math.hypot(a - x, b - y),
+        w,
+        w,
+        c,
+        Math.atan2(b - y, a - x),
+      );
+    }
+    for (const side of [-1, 1]) {
+      const x = 0.096 * side;
+      wheels.setMatrixAt(
+        wheels.count++,
+        work.makeRotationZ(phase).setPosition(x, 0.059, 0).premultiply(moving),
+      );
+      cube(x, 0.059, 0, 0.091, 0.004, 0.004, "#d8e9df", phase);
+      cube(x, 0.059, 0, 0.091, 0.004, 0.004, "#d8e9df", phase + Math.PI / 2);
+      rod(x, 0.059, -0.013, 0.062, 0, 0.01, frame);
+    }
+    rod(-0.096, 0.059, -0.036, 0.143, 0, 0.011, frame);
+    rod(-0.036, 0.143, -0.013, 0.062, 0, 0.011, frame);
+    rod(-0.036, 0.129, 0.067, 0.132, 0, 0.012, frame);
+    rod(0.096, 0.059, 0.063, 0.176, 0, 0.012, "#344554");
+    cube(0.063, 0.176, 0, 0.021, 0.013, 0.096, "#344554");
+    cube(-0.034, 0.146, 0, 0.054, 0.013, 0.036, "#4b4143");
+    cube(-0.014, 0.199, 0, 0.069, 0.113, 0.082, paint, -0.34);
+    cube(0.015, 0.274, 0, 0.063, 0.064, 0.06, "#ffcf98");
+    cube(0.014, 0.303, 0, 0.087, 0.036, 0.076, "#fce6ae");
+    for (const side of [-1, 1]) {
+      const x = -0.01 + side * 0.031 * Math.cos(phase),
+        y = 0.071 + side * 0.031 * Math.sin(phase);
+      const kx = 0.021 + (y - 0.071) * 0.55,
+        ky = 0.125 + side * 0.016 * Math.sin(phase);
+      rod(-0.034, 0.165, kx, ky, 0.027 * side, 0.027, "#354868");
+      rod(kx, ky, x, y, 0.027 * side, 0.021, "#354868");
+      cube(x + 0.008, y, 0.027 * side, 0.035, 0.013, 0.023, "#fff6e5");
+      rod(0.008, 0.226, 0.063, 0.176, 0.038 * side, 0.02, paint);
+    }
+  }
+
   let last = 0;
   function update(now: number) {
     const dt = Math.min(0.18, (now - last) / 1000);
     last = now;
     n = 0;
+    wheels.count = 0;
     const phase = Math.min(
       1,
       Math.max(0, (now - epoch) / (config.daySeconds * 1000)),
@@ -138,16 +220,26 @@ export function streetLife(scene: T.Scene) {
       });
     });
     for (const trip of [...trips, ...scheduled]) {
-      const { walk, style } = trip;
+      const { walk, style, bike } = trip;
       if (!trip.kind)
         trip.t +=
-          (dt * (walk ? 0.31 : 0.99 + (style % 4) * 0.11)) /
+          (dt * (bike ? 0.72 : walk ? 0.31 : 0.99 + (style % 4) * 0.11)) /
           Math.max(0.5, distance(position(trip.from), position(trip.to)));
       if (!trip.kind && trip.t >= 1) {
         const from = trip.to,
-          choices = walk ? links(board, from) : exits(board, from);
+          choices = bike
+            ? cycleExits(board, from, trip.from)
+            : walk
+              ? links(board, from)
+              : exits(board, from);
         const ahead = choices.filter((q) => q !== trip.from);
         if (choices.length === 0) {
+          if (bike) {
+            trip.to = trip.from;
+            trip.from = from;
+            trip.t -= 1;
+            continue;
+          }
           const start = Object.values(board).find(
             (q) => q.x === 20 && q.z === -1,
           );
@@ -167,16 +259,28 @@ export function streetLife(scene: T.Scene) {
       const path = motion(board, from, to, t),
         { dx, dz } = path;
       const spec = roads[from.road ?? "street"];
-      const side = walk
-        ? trip.side * (from.kind === "bridge" ? 0.316 : spec.width / 2 + 0.024)
-        : spec.one
-          ? spec.lanes === 1
-            ? 0
-            : trip.side * 0.14
-          : 0.13;
-      const fade = trip.waiting
-        ? 1
-        : Math.min(1, 0.48 + Math.min(t, 1 - t) * 3);
+      const side = bike
+        ? 0.112
+        : walk
+          ? trip.side *
+            (from.kind === "bridge"
+              ? 0.316
+              : from.road === "walkway"
+                ? 0.095
+                : from.road === "cycle"
+                  ? 0.238
+                  : spec.width / 2 + 0.024)
+          : spec.one
+            ? spec.lanes === 1
+              ? 0
+              : trip.side * 0.14
+            : from.road === "median" || to.road === "median"
+              ? 0.18
+              : 0.13;
+      const fade =
+        trip.waiting || bike || from.road === "median" || to.road === "median"
+          ? 1
+          : Math.min(1, 0.48 + Math.min(t, 1 - t) * 3);
       const x = path.x - dz * side * fade,
         z = path.z + dx * side * fade;
       const deck = from.deck ?? to.deck;
@@ -203,6 +307,10 @@ export function streetLife(scene: T.Scene) {
         "#438576",
         "#9c6789",
       ][style % 6];
+      if (bike) {
+        bicycle(paint, now * 0.013 + style);
+        continue;
+      }
       if (walk) {
         if (trip.kind === "student") {
           moving.scale(new T.Vector3(0.81, 0.81, 0.81));
@@ -232,6 +340,7 @@ export function streetLife(scene: T.Scene) {
         .setPosition(p);
       car(["#e75539", "#ffeabf", "#5992a6", "#ece5d1", "#e2a443"][style % 5]);
     });
+    wheels.instanceMatrix.needsUpdate = true;
     models.count = n;
     models.instanceMatrix.needsUpdate = true;
     if (models.instanceColor) models.instanceColor.needsUpdate = true;
