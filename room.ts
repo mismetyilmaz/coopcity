@@ -12,6 +12,7 @@ import { budget, advance } from "./economy.ts";
 import { normalizeName } from "./names.ts";
 export type Player = { name: string; cash: number; seq: number };
 export type Room = {
+  strictLedger?: boolean;
   title: string;
   host: string;
   players: Record<string, Player>;
@@ -144,7 +145,15 @@ function play(r: Room, uid: string, cmd: Command) {
       };
     }
   }
+  if (r.strictLedger && action.type === "road" && action.end)
+    check(
+      Math.abs(action.at.x - action.end.x) +
+        Math.abs(action.at.z - action.end.z) <=
+        4096,
+      "rejected",
+    );
   const next = execute(c, action, uid);
+  check(Number.isSafeInteger(next.cash) && next.cash >= 0, "funds");
   check(next !== c, "rejected");
   if (action.type !== "undo") {
     for (const [id, p] of Object.entries(next.board)) {
@@ -190,6 +199,8 @@ export function apply(
     }
   } else check(Object.hasOwn(r.players, uid), "member");
   const me = r.players[uid];
+  if (a.type !== "tick" && a.type !== "join")
+    check(Number.isSafeInteger(seq) && seq === me.seq + 1, "stale");
   let changed = a.type === "join";
   const step = config.daySeconds * 1000;
   if (now - r.clock >= step) {
@@ -213,7 +224,7 @@ export function apply(
     changed = true;
   }
   if (a.type === "tick" || a.type === "join") return changed;
-  check(seq === me.seq + 1, "stale");
+
   if (a.type === "chat") {
     check(
       typeof a.text === "string" && a.text.trim() && a.text.length <= 240,
@@ -228,7 +239,8 @@ export function apply(
         Object.hasOwn(r.players, a.to) &&
         Number.isSafeInteger(a.amount) &&
         a.amount > 0 &&
-        a.amount <= me.cash,
+        a.amount <= me.cash &&
+        Number.isSafeInteger(r.players[a.to].cash + a.amount),
       "amount",
     );
     me.cash -= a.amount;

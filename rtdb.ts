@@ -34,7 +34,24 @@ function upgraded(room: Room) {
 }
 export function step(before: Room | undefined, e: Event) {
   const { action, title, seq, v: version, seed } = JSON.parse(e.body);
-  const v = version === 9 ? 8 : version;
+  if (
+    !Number.isFinite(e.time) ||
+    !Number.isSafeInteger(e.n) ||
+    e.n < 0 ||
+    typeof e.uid !== "string" ||
+    !e.uid ||
+    Object.hasOwn(Object.prototype, e.uid)
+  )
+    throw Error("invalid");
+  if (before?.strictLedger && version !== 10) throw Error("stale");
+  if (
+    version === 10 &&
+    (!Number.isSafeInteger(seq) ||
+      seq < 1 ||
+      (e.join && before && Object.hasOwn(before.players, e.uid)))
+  )
+    throw Error("invalid");
+  const v = version === 9 || version === 10 ? 8 : version;
   if (e.join !== (action.type === "join")) throw Error("invalid");
   if (!before) {
     if (!e.join || e.n !== 0) throw Error("code");
@@ -52,7 +69,8 @@ export function step(before: Room | undefined, e: Event) {
     if (!first.city.legacy && v !== 6 && v !== 7 && v !== 8)
       first.players[e.uid].cash = config.previousCash;
     first.city.legacyRadius = v !== 8;
-    first.city.singleUndo = version !== 9;
+    first.city.singleUndo = version !== 9 && version !== 10;
+    first.strictLedger = version === 10;
     return first;
   }
   // The city reducer returns immutable boards. Copy only the mutable wallet and log data.
@@ -69,7 +87,8 @@ export function step(before: Room | undefined, e: Event) {
   if (v === 7 && !r.city.multiLot) r.city = { ...r.city, multiLot: true };
   if (v === 8 && (!r.city.multiLot || r.city.legacyRadius))
     r.city = { ...r.city, multiLot: true, legacyRadius: false };
-  if (version === 9 && r.city.singleUndo)
+  if (version === 10) r.strictLedger = true;
+  if ((version === 9 || version === 10) && r.city.singleUndo)
     r.city = { ...r.city, singleUndo: false };
   const changed = apply(r, e.uid, action, e.time, seq);
   // Keep the original allocation when replaying historical joins.
@@ -91,7 +110,28 @@ export function channel(db: Database, uid: string, code: string) {
     n = 0,
     offset = 0,
     pending = false;
-  let buffered: Record<string, Event> | null = null;
+  let unsubscribe: (() => void) | undefined,
+    handleError: ((e: Error) => void) | undefined;
+  const order = (i: number) => ref(db, "towns/" + code + "/orders/e" + i);
+  // Orders are contiguous and immutable. Subscribe only to the next slot,
+  // including after reconnect. Ignore speculative local events until acknowledgement.
+  function watch() {
+    unsubscribe?.();
+    if (!handleError) return;
+    const index = n;
+    unsubscribe = onValue(
+      order(index),
+      (s) => {
+        if (!s.exists()) return;
+        queueMicrotask(() => {
+          if (!handleError || pending || index !== n) return;
+          replay({ ["e" + index]: s.val() });
+          watch();
+        });
+      },
+      handleError,
+    );
+  }
   let render: (r: Room) => void = () => {};
   const clock = () => Date.now() + offset;
   function replay(orders: Record<string, Event>) {
@@ -108,7 +148,7 @@ export function channel(db: Database, uid: string, code: string) {
     if (room && room !== old) render(upgraded(room));
   }
   async function refresh() {
-    replay((await get(root)).child("orders").val());
+    replay((await get(ref(db, "towns/" + code + "/orders"))).val());
   }
   async function append(action: Action, title?: string) {
     if (pending) throw Error("stale");
@@ -125,7 +165,7 @@ export function channel(db: Database, uid: string, code: string) {
           action,
           title,
           seq,
-          v: 9,
+          v: 10,
           seed:
             n === 0
               ? crypto.getRandomValues(new Uint32Array(1))[0] || 1
@@ -151,12 +191,14 @@ export function channel(db: Database, uid: string, code: string) {
       // Only consume acknowledged writes. On a slot collision, replay the winner and validate again.
       if (!failure) {
         replay({ ["e" + expected]: event });
-        if (buffered) replay(buffered);
-        buffered = null;
+        watch();
         return;
       }
-      buffered = null;
-      await refresh();
+      const winner = await get(order(expected));
+      if (n === expected && winner.exists())
+        replay({ ["e" + expected]: winner.val() });
+      if (tries === 3 && n !== expected) await refresh();
+      watch();
       if (n === expected) throw Error("rules");
     }
     throw Error("stale");
@@ -180,18 +222,17 @@ export function channel(db: Database, uid: string, code: string) {
     listen(callback: (r: Room) => void, error: (e: Error) => void) {
       render = callback;
       if (room) render(upgraded(room));
-      onValue(ref(db, ".info/serverTimeOffset"), (s) => {
+      const stopTime = onValue(ref(db, ".info/serverTimeOffset"), (s) => {
         offset = s.val() ?? 0;
       });
-      return onValue(
-        root,
-        (s) => {
-          const orders = s.child("orders").val();
-          if (pending) buffered = orders;
-          else replay(orders);
-        },
-        error,
-      );
+      handleError = error;
+      watch();
+      return () => {
+        handleError = undefined;
+        unsubscribe?.();
+        stopTime();
+        render = () => {};
+      };
     },
   };
 }

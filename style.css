@@ -1255,3 +1255,27 @@ output.editable:has(#editTools) > div:first-child {
     padding: 0 10px;
   }
 }
+#coop.lobby #backupFile {
+  display: none;
+}
+#coop.lobby #archive {
+  background: #e6ecd9;
+  color: #28543c;
+}
+#coop.lobby #loadBackup {
+  background: #1d7051;
+  color: white;
+}
+#coop.lobby button[id^="snapshot"] {
+  background: #e6f0e4;
+  color: #22553e;
+  justify-content: space-between;
+  gap: 8px;
+}
+#coop.lobby button[id^="snapshot"] small {
+  flex-shrink: 0;
+}
+#coop #soloCopy {
+  width: 100%;
+  margin-bottom: 6px;
+}

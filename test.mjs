@@ -838,3 +838,33 @@ test('Son yirmi işlemi saklar ve gün geçişi geçmişe girmez',()=>{
  assert.equal(s.last,undefined)
  assert.equal(s.day,initial.day+1)
 })
+
+import {portable, restore, checkpoint, snapshots,writeCurrent} from "./archive.ts"
+test("Dosya turunda ad, para ve kamera korunur, çevrimiçi kimlik ve geçmiş taşınmaz",()=>{
+ const city=run(fresh(123),cmd("house",14,1))
+ city.board["14,1"].owner="private"
+ city.board["14,1"].names={place:"Anıt"}
+ const raw=portable({title:"Gül",city,camera:start})
+ assert(!raw.includes("private"))
+ const s=restore(raw)
+ assert.equal(s.city.board["14,1"].names.place,"Anıt")
+ assert.equal(s.city.cash,city.cash)
+ assert.equal(s.city.seed,123)
+ assert.equal(s.city.last,undefined)
+ assert.deepEqual(s.camera,start)
+ for(const change of [x=>x.city.cash=-1,x=>x.version=2,x=>x.city.board["14,1"].plot={x:14,z:1,w:99999,d:99},x=>x.city.rate="x",x=>x.camera.scale=0,x=>x.city.board["14,1"].kind="ghost",x=>delete x.city.board["14,0"]]){
+ const x=JSON.parse(raw);change(x);assert.throws(()=>restore(JSON.stringify(x)))
+ }
+})
+test("Yedekler beş kayıtla sınırlıdır, yer yetersizse son yedek korunur",()=>{
+ const storage=new Map()
+ const old=Object.getOwnPropertyDescriptor(globalThis,"localStorage")
+ Object.defineProperty(globalThis,"localStorage",{configurable:true,value:{getItem:k=>storage.get(k),setItem:(k,v)=>{if(k==="solo45")throw Error();storage.set(k,v)}}})
+ try{
+ const save={title:"Ada",camera:start,city:fresh(1)}
+ for(let day=1;day<8;day++)checkpoint({...save,city:{...save.city,day}})
+ assert.deepEqual(snapshots().map(x=>x.save.city.day),[7,6,5,4,3])
+ assert.throws(()=>writeCurrent(save,true))
+ assert.equal(snapshots()[0].save.city.day,7)
+ }finally{if(old)Object.defineProperty(globalThis,"localStorage",old);else delete globalThis.localStorage}
+})

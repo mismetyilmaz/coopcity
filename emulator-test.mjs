@@ -102,6 +102,20 @@ try {
   const stop = fresh.listen((r) => (state = r), console.error);
   assert.equal(state.players[winner.uid].cash, 10);
   assert.equal(state.city.board["14,1"].owner, winner.uid);
+  const data = (await get(root)).val();
+  const size = (value) => Buffer.byteLength(JSON.stringify(value));
+  console.log(
+    "Room bytes",
+    size(data),
+    "orders",
+    size(data.orders),
+    "last event",
+    size(data.orders["e" + (Object.keys(data.orders).length - 1)]),
+  );
+  await winner.session.send({ type: "chat", text: "Merhaba" });
+  for (let i = 0; i < 100 && state.log.at(-1)?.text !== "Merhaba"; i++)
+    await new Promise((resolve) => setTimeout(resolve, 30));
+  assert.equal(state.log.at(-1)?.text, "Merhaba");
   stop();
   console.log(
     "PASS rules, membership, placement race, ownership, transfer race, replay",

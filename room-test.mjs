@@ -324,3 +324,20 @@ test('Başkasının sonradan doldurduğu arsa geri almayla ezilmez',()=>{
  assert.equal(r.city.board['14,1'].owner,'b')
  assert.equal(r.players.a.cash,1950)
 })
+test('Yeni defterde düşük sürüm komutları ve tekrarlı katılım kabul edilmez',()=>{
+ const e={uid:'a',n:0,time:0,join:true,body:JSON.stringify({v:10,seq:1,seed:21,title:"Ada",action:{type:"join",name:"Ali"}})}
+ const r=step(undefined,e)
+ assert.throws(()=>step(r,{...e,n:1}),/invalid/)
+ assert.throws(()=>step(r,{...e,n:1,join:false,body:JSON.stringify({v:9,seq:1,action:{type:"tick"}})}),/stale/)
+ assert.equal(r.players.a.cash,2000)
+})
+test("Taşan transfer ve eski komut gün veya bakiye değiştirmez",()=>{
+ const r=room()
+ play(r,'a','fund')
+ r.players.b.cash=Number.MAX_SAFE_INTEGER
+ const pay={type:'pay',amount:1,to:'b'}
+ const before=structuredClone(r)
+ assert.throws(()=>send(r,'a',pay),/amount/)
+ assert.throws(()=>apply(r,'a',pay,31000,1),/stale/)
+ assert.deepEqual(r,before)
+})

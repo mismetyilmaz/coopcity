@@ -1,3 +1,5 @@
+import { checkpoint, writeCurrent } from "./archive";
+import { backups } from "./tr";
 import { edits } from "./tr";
 import { batchLimit } from "./city";
 import { shortcuts as sc } from "./tr";
@@ -317,10 +319,7 @@ let onlineStarted = false,
 function saveGame() {
   if (!soloName || coop.active) return;
   try {
-    localStorage.setItem(
-      "solo45",
-      JSON.stringify({ title: soloName, city, camera: state }),
-    );
+    writeCurrent({ title: soloName, city, camera: state });
   } catch {
     el("online").textContent = menuText.failed;
     window.alert(menuText.failed);
@@ -778,6 +777,13 @@ function commit(cmd: Parameters<typeof execute>[1]) {
     Object.keys(next.board).some(
       (k) => next.board[k].level !== city.board[k].level,
     );
+  if (cmd.type === "day" && city.day % 5 === 0 && soloName) {
+    try {
+      checkpoint({ title: soloName, city, camera: state });
+    } catch {
+      window.alert(backups.auto);
+    }
+  }
   city = next;
   if (("from" in cmd && cmd.from) || ("batch" in cmd && cmd.batch))
     choose("move");

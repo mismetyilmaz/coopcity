@@ -1,0 +1,198 @@
+import { building, config, roads } from "./config.ts";
+import {
+  fresh,
+  inside,
+  key,
+  type Point,
+  type Piece,
+  type City,
+} from "./city.ts";
+import { normalizeName } from "./names.ts";
+import { entrance, fixed } from "./network.ts";
+import { squares, sizes } from "./plots.ts";
+import { start } from "./world.ts";
+import type { Save } from "./menu.ts";
+
+export const fileLimit = 8 * 1024 * 1024;
+function valid(test: unknown): asserts test {
+  if (!test) throw Error("invalid");
+}
+const int = (v: number, min = 0, max = Number.MAX_SAFE_INTEGER) =>
+  Number.isSafeInteger(v) && v >= min && v <= max;
+const point = (p: Point) =>
+  int(p.x, -1000000, 1000000) && int(p.z, -1000000, 1000000);
+export function portable(save: Save) {
+  const { history, last, singleUndo, ...city } = save.city;
+  const board = Object.fromEntries(
+    Object.entries(city.board).map(([id, { owner, ...piece }]) => [id, piece]),
+  );
+  return JSON.stringify({
+    format: "ciykent",
+    version: 1,
+    title: save.title,
+    city: { ...city, seed: city.seed ?? 0, board },
+    camera: { ...save.camera, selected: null },
+  });
+}
+// Only world state crosses the file boundary. Never import wallets, membership or commands.
+export function restore(raw: string): Save {
+  valid(raw.length <= fileLimit);
+  const { format, version, title, city: c, camera: v } = JSON.parse(raw);
+  valid(
+    format === "ciykent" &&
+      version === 1 &&
+      title &&
+      normalizeName(title) === title,
+  );
+  valid(
+    int(c.seed, 0, 4294967295) &&
+      int(c.cash) &&
+      int(c.day, 1) &&
+      int(c.peak) &&
+      int(c.purchased) &&
+      typeof c.rate === "string" &&
+      Object.hasOwn(config.rates, c.rate),
+  );
+  valid(
+    typeof c.board === "object" &&
+      !Array.isArray(c.board) &&
+      Array.isArray(c.cuts),
+  );
+  const city: City = {
+    ...fresh(c.seed),
+    cash: c.cash,
+    day: c.day,
+    rate: c.rate,
+    peak: c.peak,
+    purchased: c.purchased,
+    districts: !!c.districts,
+    routes: !!c.routes,
+  };
+  for (const side of ["west", "east", "north", "south"] as const) {
+    valid(int(c.sides[side], 14, 1000000));
+    city.sides![side] = c.sides[side];
+  }
+  city.cuts = c.cuts.map((p: Point) => {
+    valid(point(p) && inside(city, p));
+    return { x: p.x, z: p.z };
+  });
+  const used = new Set<string>();
+  city.board = {};
+  for (const [id, p] of Object.entries(c.board as Record<string, Piece>)) {
+    valid(
+      point(p) &&
+        key(p) === id &&
+        typeof p.kind === "string" &&
+        (building(p.kind) || p.kind === "road" || p.kind === "bridge"),
+    );
+    valid(
+      int(p.turn, 0, 3) &&
+        int(p.level, 1, 3) &&
+        int(p.progress) &&
+        p.owner === undefined,
+    );
+    valid(p.paid === undefined || int(p.paid, 0, 1000000));
+    valid(
+      p.road === undefined ||
+        (typeof p.road === "string" && Object.hasOwn(roads, p.road)),
+    );
+    valid(p.dir === undefined || int(p.dir, 0, 3));
+    valid(p.axis === undefined || p.axis === "x" || p.axis === "z");
+    valid(p.round === undefined || typeof p.round === "boolean");
+    valid(
+      p.ports === undefined ||
+        (Array.isArray(p.ports) &&
+          p.ports.length <= 4 &&
+          p.ports.every(
+            (s) => typeof s === "string" && /^-?\d+,-?\d+$/.test(s),
+          )),
+    );
+    if (p.names !== undefined)
+      valid(
+        !Array.isArray(p.names) &&
+          typeof p.names === "object" &&
+          Object.entries(p.names).every(
+            ([k, s]) =>
+              ["x", "z", "place"].includes(k) && normalizeName(s) === s && !!s,
+          ),
+      );
+    if (p.plot !== undefined) {
+      valid(building(p.kind) && point(p.plot));
+      const [w, d] = sizes[p.kind],
+        a = p.plot;
+      valid((a.w === w && a.d === d) || (a.d === w && a.w === d));
+      valid(squares(p).some((q) => key(q) === id));
+    }
+    for (const q of squares(p)) {
+      valid(
+        !used.has(key(q)) && (fixed(q) ? p.kind === "road" : inside(city, q)),
+      );
+      used.add(key(q));
+    }
+    city.board[id] = p;
+  }
+  for (const id in entrance()) valid(city.board[id]?.kind === "road");
+  valid(
+    [v.x, v.z, v.angle, v.scale].every(Number.isFinite) &&
+      Math.abs(v.x) <= 1000100 &&
+      Math.abs(v.z) <= 1000100 &&
+      v.scale >= 0.65 &&
+      v.scale <= 3,
+  );
+  return {
+    title,
+    city,
+    camera: { ...start, x: v.x, z: v.z, angle: v.angle, scale: v.scale },
+  };
+}
+type Snapshot = { time: number; save: Save };
+export function snapshots(): Snapshot[] {
+  try {
+    const a = JSON.parse(localStorage.getItem("history50") ?? "[]");
+    return Array.isArray(a)
+      ? a.filter((x) => x?.save?.city?.board).slice(0, 5)
+      : [];
+  } catch {
+    return [];
+  }
+}
+export function checkpoint(save: Save) {
+  const list = snapshots();
+  const data = JSON.stringify(save);
+  if (list[0] && JSON.stringify(list[0].save) === data) return;
+  const next = [{ time: Date.now(), save }, ...list].slice(0, 5);
+  while (next.length) {
+    try {
+      localStorage.setItem("history50", JSON.stringify(next));
+      return;
+    } catch {
+      next.pop();
+    }
+  }
+  throw Error("storage");
+}
+export function download(save: Save) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob([portable(save)], { type: "application/json" }),
+  );
+  a.download = "Ciykent-" + save.city.day + "-" + Date.now() + ".json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+}
+
+// Reserve the newest backup on replacement. Drop oldest snapshots first if storage fills.
+export function writeCurrent(save: Save, protect = false) {
+  const data = JSON.stringify(save);
+  const old = snapshots();
+  for (;;) {
+    try {
+      localStorage.setItem("solo45", data);
+      return;
+    } catch {
+      if (old.length <= (protect ? 1 : 0)) throw Error("storage");
+      old.pop();
+      localStorage.setItem("history50", JSON.stringify(old));
+    }
+  }
+}

@@ -1,3 +1,12 @@
+import {
+  writeCurrent,
+  checkpoint,
+  download,
+  fileLimit,
+  restore,
+  snapshots,
+} from "./archive";
+import { backups as b } from "./tr";
 import { menuText as m, onlineText as t, tr } from "./tr";
 import type { City } from "./city";
 import { normalizeName } from "./names";
@@ -29,7 +38,16 @@ export function menu(
   enter: (create: boolean, name: string, title: string, key: string) => void,
   busy: () => boolean,
 ) {
-  type Page = "home" | "new" | "multi" | "create" | "join" | "history";
+  type Page =
+    | "archive"
+    | "review"
+    | "home"
+    | "new"
+    | "multi"
+    | "create"
+    | "join"
+    | "history";
+  let candidate: Save | undefined;
   let page: Page = "home",
     previous: Page = "home",
     playing = false;
@@ -96,8 +114,95 @@ export function menu(
         fn();
       };
     }
-    if (where === "home" || where === "new") {
-      const save = read<Save | undefined>("solo45", undefined);
+    const save = read<Save | undefined>("solo45", undefined);
+    const error = (msg: string) => {
+      const f = panel.querySelector<HTMLElement>("#feedback")!;
+      f.hidden = false;
+      f.textContent = msg;
+    };
+    function protect() {
+      try {
+        if (save) checkpoint(save);
+        return true;
+      } catch {
+        error(b.failed);
+        return false;
+      }
+    }
+    if (where === "archive") {
+      head.textContent = b.title;
+      hint(b.hint);
+      if (save) {
+        add(
+          "downloadCity",
+          b.export,
+          () => download(save),
+          save.title + " · " + m.day + " " + save.city.day,
+        );
+        add("backupNow", b.save, () => {
+          if (protect()) show("archive");
+        });
+      }
+      const file = document.createElement("input");
+      file.type = "file";
+      file.accept = ".json,application/json";
+      file.hidden = true;
+      file.id = "backupFile";
+      form.append(file);
+      add("importCity", b.import, () => file.click());
+      file.onchange = async () => {
+        const data = file.files?.[0];
+        if (!data) return;
+        try {
+          if (data.size > fileLimit) throw Error();
+          const next = restore(await data.text());
+          if (!file.isConnected || !panel.open) return;
+          candidate = next;
+          show("review");
+        } catch {
+          error(b.invalid);
+          file.value = "";
+        }
+      };
+      const recent = snapshots();
+      if (!recent.length) hint(b.empty);
+      recent.forEach(({ save: old, time }, i) =>
+        add(
+          "snapshot" + i,
+          old.title + " · " + m.day + " " + old.city.day,
+          () => {
+            candidate = old;
+            show("review");
+          },
+          new Date(time).toLocaleString("tr-TR"),
+        ),
+      );
+    } else if (where === "review" && candidate) {
+      const next = candidate;
+      head.textContent = next.title;
+      hint(
+        m.day +
+          " " +
+          next.city.day +
+          " · 🪙 " +
+          next.city.cash.toLocaleString("tr-TR"),
+      );
+      hint(b.warn);
+      add("loadBackup", b.confirm, () => {
+        if (!protect()) return;
+        try {
+          writeCurrent(next, !!save);
+        } catch {
+          error(b.failed);
+          return;
+        }
+        playing = true;
+        close(next.title);
+        solo(next.title, next);
+        candidate = undefined;
+      });
+      add("downloadSnapshot", b.export, () => download(next));
+    } else if (where === "home" || where === "new") {
       if (where === "home") {
         head.textContent = m.tag;
         add("newCity", "＋  " + m.newCity, () => show("new"));
@@ -114,6 +219,7 @@ export function menu(
           save ? save.title + " · " + m.day + " " + save.city.day : m.local,
         ).disabled = !save;
         add("multiplayer", m.multi, () => show("multi"));
+        add("archive", b.title, () => show("archive"));
       } else {
         head.textContent = m.newCity;
         const town = field("soloTitle", t.title);
@@ -125,6 +231,7 @@ export function menu(
             town.reportValidity();
             return;
           }
+          if (!protect()) return;
           playing = true;
           close(name);
           solo(name);
@@ -199,9 +306,11 @@ export function menu(
     show(
       page === "join"
         ? previous
-        : page === "new" || page === "multi"
-          ? "home"
-          : "multi",
+        : page === "review"
+          ? "archive"
+          : page === "archive" || page === "new" || page === "multi"
+            ? "home"
+            : "multi",
     );
   }
   document.body.classList.add("opening");

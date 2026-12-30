@@ -36,7 +36,7 @@ async function page(width, height, url) {
   return p;
 }
 try {
-  const a = await page(1200, 760, "http://127.0.0.1:4173/");
+  const a = await page(1200, 760, "http://127.0.0.1:4177/");
   await a.click("#multiplayer");
   await a.click("#hostCity");
   await a.fill("#nick", "Ada");
@@ -88,6 +88,16 @@ try {
     .getByText(/1[.]877/)
     .waitFor();
   console.log("paid");
+  const copy = b.waitForEvent("download");
+  await b.tap("#soloCopy");
+  const data = JSON.parse(
+    await (
+      await import("node:fs/promises")
+    ).readFile(await (await copy).path(), "utf8"),
+  );
+  assert.equal(data.city.cash, 1877);
+  assert(!JSON.stringify(data).includes("Deniz"));
+  assert(Object.values(data.city.board).every((p) => !p.owner));
   await b.setViewportSize({ width: 844, height: 390 });
   await b.locator("#transfer").scrollIntoViewIfNeeded();
   await b.screenshot({ path: "coop844.png" });

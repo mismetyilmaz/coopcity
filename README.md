@@ -1,6 +1,6 @@
 # Çiykent • Söğüt Vadisi
 
-Sürüm 5.0c. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
+Sürüm 5.0d. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
 
 ## Ana menü
 
@@ -48,7 +48,7 @@ Node.js 24 ve Java 21 ile önce `npm ci` ve `npm run build` çalıştır. İki t
 
 ```sh
 npx firebase-tools emulators:start --project demo-ciykent --only auth,database
-npx vite preview --host 127.0.0.1
+npx vite preview --host 127.0.0.1 --port 4177
 ```
 
 Ardından `npm test`, `node emulator-test.mjs` ve `node coop-test.mjs` çalıştır. Tarayıcı testi /usr/bin/chromium kullanır ve Firebase ayarlarını geçici olarak yerel emülatörlere yönlendirir. Normal oyun gerçek projeyi kullanır.
@@ -260,3 +260,19 @@ Yık menüsünde **Çoklu seç** ile en fazla 24 hedefe dokun. Tekrar dokunarak 
 Geri al son 20 kişisel düzenlemeyi sırayla tersine çevirir. Toplu yıkım bir adımdır. İadeyi geri ödeyecek para, boş alan ve yapıların yol erişimi kontrol edilir. Bir başkası aynı kareyi düzenlerse çakışan işlem ve öncesi geçmişten düşer. Günler, sohbet ve para transferleri geçmişe girmez. Geçmiş yeni kayıtlarla tarayıcıda, çevrimiçi şehirlerde komutlardan yeniden oluşturulur. Eski olaylar kendi sürüm kurallarıyla okunur. Tüm katılımcılar 5.0c için sayfayı yenilemeli. Firebase kurallarında değişiklik yoktur.
 
 Üretim derlemesini 127.0.0.1:4176 üzerinde sunup `node edits-test.mjs` ile üç ekran boyutunda taşıma, kopyalama, toplu iade ve geri alma akışını dene.
+
+## 5.0d • Kayıtlar ve yedekler
+
+Ana menüden **Kayıtlar ve yedekler** bölümünü aç. Her beşinci oyun gününün sonunda, yeni şehir açarken ve geri yüklemeden önce mevcut tek kişilik şehir yedeklenir. **Şimdi yedekle** elle kayıt alır. Aynı tarayıcıda tüm şehirler için toplam beş geçmiş kayıt saklanır. Yer azalırsa önce en eski yedekler çıkarılır. Tarayıcı verilerini silmeden önce **Yedeği indir** ile JSON dosyasını başka bir yerde sakla.
+
+Bir kayda dokun veya **Dosyadan yükle** ile en fazla 8 MiB büyüklüğünde bir Çiykent JSON dosyası seç. Şehir adı, gün ve bakiyeyi kontrol ettikten sonra **Yükle ve oyna** ile onayla. Cihazdaki depolama kotası dosya sınırından küçük olabilir. İçe aktarılan şehir yeni bir geri alma geçmişiyle açılır.
+
+Çevrimiçi şehir panelindeki **Tek kişilik kopya indir** ortak haritayı, günü ve kendi bakiyeni alır. Kopyadaki yapıları tek başına yönetebilirsin. Oyuncu kimlikleri, diğer cüzdanlar, sohbet ve işlem geçmişi dosyada yer almaz. Yükleme ortak şehre yazmaz. Ortak şehir bağlantıda komut kaydından yeniden kurulur.
+
+**Çevrimiçi sürüm geçişi** Tüm oyuncular sayfayı yenilemeli. İlk kabul edilen v10 olayıyla eski protokolden gelen yeni komutlar reddedilir. Önceki geçmiş korunur. Mevcut Firebase kurallarını yeniden yayımlamak gerekmez. Açılışta orders geçmişi bir kez okunur. İzleyici sadece sıradaki eN kaydını bekler. Çakışma halinde ilgili kayıt alınır, art arda dört çakışmada geçmiş tekrar okunabilir. İlk bağlantı maliyeti geçmişle büyür. SDK protokol trafiği ve abonelik masrafı JSON boyutundan farklıdır.
+
+Para transferinde alıcı, gönderici, bakiye, tutar, sayı taşması ve işlem sırası kontrol edilir. Sürüm denetimi ve ekonomik doğrulama tarayıcıda gerçekleşir. RTDB kuralları yazan kimliği ve kayıt sırasını korur. Bunlar sunucu otoriteli bir ekonomi sağlamaz. Geçersiz komutlar da veritabanında yer kaplayabilir.
+
+Yerel test sunucusu 4177 portundayken `node archive-test.mjs` ile üç ekran boyutunda dosya ve geçmiş yüklemeyi dene. Çevrimiçi testler için yukarıdaki Firebase emülatörü adımlarını kullan.
+
+`node checkpoint-test.mjs` ile beşinci günün sonunda yedek ve altıncı günün başında aktif kayıt oluşumunu dene. v10 çevrimiçi odalarda tek yol çizimi en fazla 4096 adım olabilir. Daha uzun güzergâhları birden fazla çizimle oluştur.

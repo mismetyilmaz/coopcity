@@ -1,3 +1,6 @@
+import { download } from "./archive";
+import { backups } from "./tr";
+import { start } from "./world";
 import { menu, remember, type Save } from "./menu";
 import { menuText } from "./tr";
 import { onlineText as t, ui } from "./tr";
@@ -218,8 +221,10 @@ export function online(
  </div><div class="conversation"><h3>${t.chat}</h3><div id="messages" aria-live="polite"></div>
  <form class="pair" id="chat"><input id="message" maxlength="240" required placeholder="${t.write}"><button>${t.send}</button></form>
  <div class="pair"><button id="ping">${t.ping}</button>${["👋", "💚", "👏"].map((e, i) => '<button id="emo' + i + '">' + e + "</button>").join("")}</div>
- </div><div class="account"><p>${t.saved}</p><button id="leave">${t.leave}</button></div>`;
+ </div><div class="account"><p>${t.saved}</p><button id="soloCopy">${backups.online}</button><button id="leave">${t.leave}</button></div>`;
     get("heading").textContent = room!.title;
+    get("soloCopy").onclick = () =>
+      download({ title: room!.title, city: view(room!, uid), camera: start });
     button.textContent = "● " + t.button;
     get("dismissOnline").onclick = () => panel.close();
     input("invite").value = url.href;

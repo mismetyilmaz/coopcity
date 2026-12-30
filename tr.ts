@@ -396,3 +396,19 @@ export const edits = {
   locked: "Nüfus gerekiyor",
   undo: "Geri al",
 };
+export const backups = {
+  title: "Kayıtlar ve yedekler",
+  export: "Yedeği indir",
+  online: "Tek kişilik kopya indir",
+  import: "Dosyadan yükle",
+  restore: "Bu kayda dön",
+  confirm: "Yükle ve oyna",
+  hint: "Son beş yedek bu tarayıcıda saklanır. Her beş oyun gününde ve şehir değiştirirken yedek alınır.",
+  invalid:
+    "Bu dosya geçerli bir Çiykent yedeği değil veya 8 MB sınırını aşıyor.",
+  failed: "Yedek için yeterli alan yok. Önce mevcut kaydı indir.",
+  warn: "Mevcut şehir önce yedeklenecek. Dosyadan yükleme tek kişilik bir şehir açar.",
+  empty: "Henüz otomatik yedek yok.",
+  save: "Şimdi yedekle",
+  auto: "Otomatik yedek alınamadı. Kayıtlar menüsünden bir kopya indir.",
+};
