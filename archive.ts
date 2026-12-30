@@ -1,3 +1,4 @@
+import { validWards, type Ward } from "./wards.ts";
 import { decorCost, landCost } from "./config.ts";
 import type { Stamp } from "./world.ts";
 import { building, config, roads } from "./config.ts";
@@ -35,7 +36,12 @@ export function portable(save: Save) {
     format: "ciykent",
     version: 1,
     title: save.title,
-    city: { ...city, seed: city.seed ?? 0, board },
+    city: {
+      ...city,
+      wards: city.wards?.map(({ owner, ...w }) => w),
+      seed: city.seed ?? 0,
+      board,
+    },
     camera: { ...save.camera, selected: null },
   });
 }
@@ -78,6 +84,17 @@ export function restore(raw: string): Save {
   for (const side of ["west", "east", "north", "south"] as const) {
     valid(int(c.sides[side], 14, 1000000));
     city.sides![side] = c.sides[side];
+  }
+  if (c.wards !== undefined) {
+    valid(Array.isArray(c.wards) && validWards(city, c.wards));
+    city.wards = (c.wards as Ward[]).map(({ id, name, color, cells }) => ({
+      id,
+      name,
+      color,
+      cells,
+      owner: "local",
+    }));
+    city.wardSerial = city.wards.reduce((v, w) => Math.max(v, w.id), 0);
   }
   city.cuts = c.cuts.map((p: Stamp) => {
     valid(point(p) && inside(city, p));

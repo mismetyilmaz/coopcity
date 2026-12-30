@@ -91,7 +91,9 @@ export function offer(c: City, side: Side) {
     }
   );
 }
+import { amend, validWards, type Ward, type Boundary } from "./wards.ts";
 type Change = {
+  ward?: { id: number; old?: Ward };
   ids?: string[];
   moved?: [string, string];
   sides?: ReturnType<typeof square>;
@@ -103,6 +105,8 @@ type Change = {
   owner: string;
 };
 export type City = {
+  wards?: Ward[];
+  wardSerial?: number;
   production?: boolean;
   jobs?: boolean;
   legacyRadius?: boolean;
@@ -654,6 +658,7 @@ export function plan(
 function perform(
   city: City,
   c:
+    | Boundary
     | Rename
     | Build
     | { type: "expand"; size: number; side?: Side }
@@ -662,6 +667,16 @@ function perform(
     | { type: "rate"; rate: Rate },
   owner: string,
 ): City {
+  if (c.type === "ward") {
+    const result = amend(city, c, owner);
+    if (!result) return city;
+    const { patch, ...updates } = result;
+    return {
+      ...city,
+      ...updates,
+      last: { owner, ward: patch, cost: 0, before: city.board },
+    };
+  }
   if (c.type === "rename")
     return rename(city, { ...c, at: anchor(city.board, c.at) }, owner);
   if (c.type === "expand") {
@@ -707,6 +722,16 @@ function perform(
   if (c.type === "undo") {
     const last = city.last;
     if (!last || last.owner !== owner || city.cash + last.cost < 0) return city;
+    if (last.ward) {
+      const wards = (city.wards ?? []).filter((w) => w.id !== last.ward!.id);
+      if (last.ward.old) wards.push(last.ward.old);
+      if (!validWards(city, wards)) return city;
+      return {
+        ...city,
+        wards: wards.sort((a, b) => a.id - b.id),
+        last: undefined,
+      };
+    }
     // Retain daily progression of buildings that survived the action.
     const board = last.ids ? { ...city.board } : { ...last.before };
     for (const id of last.ids ?? []) delete board[id];
@@ -766,6 +791,7 @@ function perform(
         )
           return city;
       }
+      if (last.sides && !validWards(space, city.wards ?? [])) return city;
       if (last.sides && city.cuts.some((q) => !inside(space, q))) return city;
     }
     return {

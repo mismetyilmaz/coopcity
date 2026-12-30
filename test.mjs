@@ -1014,3 +1014,43 @@ test("Üretim kataloğu ve tüm tesis modelleri",()=>{
  assert.equal(plan({...town52(),peak:0},cmd(k,5,1)).error,"locked")
  }
 })
+
+import {compareWards,rectangle} from "./wards.ts"
+const ward=(name,x,z,x2=x,z2=z)=>({type:"ward",mode:"create",id:0,name,a:{x,z},b:{x:x2,z:z2}})
+test("Mahalleler üst üste binmez, sınır ve Türkçe adlar doğrulanır",()=>{
+ const c=run(town52(),ward("İnci",8,2,6,-1))
+ assert.equal(c.wards[0].cells.length,12)
+ for(const other of [ward("inci",4,1),ward("Yaz",8,2),ward("X",15,0),ward("   ",8,8),ward("<i>",9,2)])assert.equal(run(c,other),c)
+ assert.deepEqual(rectangle(c,{x:1,z:0},{x:Infinity,z:0}),[])
+ const add={...ward("",9,0,9,1),id:1,mode:"add"}
+ const expanded=run(c,add)
+ assert.equal(expanded.wards[0].cells.length,14)
+ const trimmed=run(expanded,{...add,mode:"trim"})
+ assert.equal(trimmed.wards[0].cells.length,12)
+ const named=run(trimmed,{type:"ward",id:1,mode:"rename",name:"Sahil"})
+ assert.equal(named.wards[0].name,"Sahil")
+ assert.deepEqual(run(run(named,{type:"ward",id:1,mode:"delete"}),{type:"undo"}).wards,named.wards)
+})
+test("Mahalle karşılaştırması gerçek nüfus, ulaşım, iş ve net gelirle eşleşir",()=>{
+ let c=town52()
+ for(const [k,x] of [["house",8],["school",5],["clinic",11]])c=run(c,cmd(k,x,1))
+ c=run(c,ward("İlkbahar",1,0,13,5))
+ const b=report53(c),[row]=compareWards(c,b)
+ assert.equal(row.pop,4)
+ assert.equal(row.workers,2)
+ assert.equal(row.employed,2)
+ assert.equal(row.happy,4*b.happiness)
+ assert.equal(row.education,4)
+ assert.equal(row.health,4)
+ assert.equal(Math.round(row.income),b.net)
+ const split=run(c,cmd("remove",12,0))
+ assert.equal(compareWards(split,report53(split))[0].pop,0)
+})
+test("Mahalle yedeği çevrimiçi sahibini taşımaz ve hatalı sınırı reddeder",()=>{
+ const c=execute(town52(),ward("Duru",4,0,7,2),"secret-player")
+ const raw=portable({title:"Kıyı",city:c,camera:start})
+ assert(!raw.includes("secret-player"))
+ assert.equal(restore(raw).city.wards[0].owner,"local")
+ const bad=JSON.parse(raw);bad.city.wards[0].cells.push("4,0")
+ assert.throws(()=>restore(JSON.stringify(bad)))
+})

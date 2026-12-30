@@ -439,3 +439,15 @@ test("Hizmet anlaşması tek tahsilatla uzak eve erişir ve bırakılabilir",()=
  assert(!covered())
  play(r,"a","remove",14,-2)
 })
+
+test("Mahalle sınırını çizen düzenler ve geri alma yabancı mahalleyi korur",()=>{
+ const r=civicRoom()
+ const create=(uid,name,x)=>send(r,uid,{type:"play",cmd:{type:"ward",id:0,mode:"create",name,a:{x,z:2},b:{x,z:4}}})
+ create("a","Duru",4)
+ assert.throws(()=>create("b","Bahar",4))
+ assert.throws(()=>send(r,"b",{type:"play",cmd:{type:"ward",id:1,mode:"delete"}}))
+ send(r,"a",{type:"play",cmd:{type:"ward",id:1,mode:"delete"}})
+ create("b","Yaz",4)
+ assert.throws(()=>send(r,"a",{type:"play",cmd:{type:"undo"}}))
+ assert.equal(r.city.wards[0].name,"Yaz")
+})

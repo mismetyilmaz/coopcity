@@ -90,6 +90,9 @@ function play(r: Room, uid: string, cmd: Command) {
   check(!joint(cmd.type) || cmd.type === "bridge", "rejected");
   let action: Command;
   switch (cmd.type) {
+    case "ward":
+      action = cmd;
+      break;
     case "undo":
       check(c.last, "owner");
       action = { type: "undo" };

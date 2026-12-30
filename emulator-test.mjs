@@ -245,6 +245,38 @@ try {
   assert.equal(snapshot.players[players[5].uid].cash, 2020);
   assert.equal(snapshot.council.plots["11,4"], players[6].uid);
   end54();
+  const editors = await Promise.all([
+    joinAgain(players[4]),
+    joinAgain(players[5]),
+  ]);
+  const results55 = await Promise.allSettled(
+    editors.map((editor, i) =>
+      editor.send({
+        type: "play",
+        cmd: {
+          type: "ward",
+          id: 0,
+          mode: "create",
+          name: i ? "Sahil" : "Kıyı",
+          a: { x: 1, z: 1 },
+          b: { x: 6, z: 4 },
+        },
+      }),
+    ),
+  );
+  assert.equal(results55.filter((r) => r.status === "fulfilled").length, 1);
+  const resumed = await joinAgain(players[8]);
+  const end55 = resumed.listen((r) => (snapshot = r), console.error);
+  assert.equal(snapshot.city.wards.length, 1);
+  assert.equal(snapshot.city.wards[0].cells.length, 24);
+  await assert.rejects(
+    resumed.send({
+      type: "play",
+      cmd: { type: "ward", id: 1, mode: "delete" },
+    }),
+  );
+  end55();
+  console.log("PASS neighborhood race, replay, ownership");
   console.log(
     "PASS civic contribution race, replay, duplicate sale acceptance",
   );

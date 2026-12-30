@@ -1,3 +1,5 @@
+import { wardUI } from "./ward-ui";
+import { middle, palette } from "./wards";
 import { joint, projectPrice } from "./config";
 import { site } from "./council";
 import { civicText as civic } from "./tr";
@@ -495,8 +497,30 @@ for (const k of Object.keys(maps) as View[]) {
   picker.append(b);
   b.onclick = () => selectMap(k);
 }
+const neighborhoods = wardUI(
+  scene,
+  () => city,
+  () => report,
+  () => coop.uid || "local",
+  (id) => coop.owner(id),
+  (p) => {
+    state = { ...state, x: p.x, z: p.z, scale: 0.8 };
+    dirty = true;
+  },
+  commit,
+  () => {
+    dirty = true;
+  },
+);
+picker.append(neighborhoods.shortcut);
+neighborhoods.shortcut.onclick = () => {
+  selectMap("off");
+  choose("move");
+  neighborhoods.menu();
+};
 legend.onclick = () => selectMap("off");
 function selectMap(k: View) {
+  if (neighborhoods.active) neighborhoods.stop();
   view = k;
   picker.hidePopover();
   for (const b of picker.children)
@@ -531,6 +555,14 @@ function hud() {
   );
   pins.replaceChildren();
   labels = [];
+  neighborhoods.refresh();
+  for (const w of city.wards ?? []) {
+    label(middle(w), w.name, 0.55, true);
+    const n = labels.at(-1)!.node;
+    n.className = "placeTag wardLabel";
+    n.style.background = palette[w.color];
+    n.title = w.name;
+  }
   for (const n of coop.council?.notes ?? [])
     label(n.at, "📌 " + n.text, 0.82, true);
   for (const p of coop.council?.projects ?? [])
@@ -1060,6 +1092,7 @@ function refresh() {
   );
 }
 function choose(k: Tool | "move") {
+  if (neighborhoods.active) neighborhoods.stop();
   if (k !== "move" && view !== "off") selectMap("off");
   moving = undefined;
   batch = undefined;
@@ -1082,6 +1115,7 @@ function commit(cmd: Parameters<typeof execute>[1]) {
     if (cmd.type !== "day") {
       void coop.play(cmd).then((ok) => {
         play(ok ? cmd.type : "error");
+        if (cmd.type === "ward") neighborhoods.result(ok);
         if (!ok && cmd.type === "undo") {
           tip = edits.blocked;
           dirty = true;
@@ -1099,6 +1133,7 @@ function commit(cmd: Parameters<typeof execute>[1]) {
   const next = execute(city, cmd, "local");
   play(next === city ? "error" : cmd.type);
   if (next === city) {
+    if (cmd.type === "ward") neighborhoods.result(false);
     if (cmd.type === "undo") {
       tip = edits.blocked;
       dirty = true;
@@ -1114,7 +1149,7 @@ function commit(cmd: Parameters<typeof execute>[1]) {
     return;
   }
   const changed =
-    !["day", "rename", "expand"].includes(cmd.type) ||
+    !["day", "rename", "expand", "ward"].includes(cmd.type) ||
     Object.keys(next.board).some(
       (k) => next.board[k].level !== city.board[k].level,
     );
@@ -1126,6 +1161,7 @@ function commit(cmd: Parameters<typeof execute>[1]) {
     }
   }
   city = next;
+  if (cmd.type === "ward") neighborhoods.result(true);
   if (("from" in cmd && cmd.from) || ("batch" in cmd && cmd.batch))
     choose("move");
   saveGame();
@@ -1342,7 +1378,12 @@ function draw() {
   render();
   const placed: { x: number; y: number; w: number }[] = [];
   for (const { node, point, height } of labels) {
-    if (!viewPort.includes(point.x, point.z, 6)) {
+    if (
+      (node.classList.contains("wardLabel") &&
+        !neighborhoods.active &&
+        (scale > 0.95 || view !== "off")) ||
+      !viewPort.includes(point.x, point.z, 6)
+    ) {
       if (!node.hidden) node.hidden = true;
       continue;
     }
@@ -1403,6 +1444,7 @@ document.querySelectorAll("nav button,aside button").forEach((b) =>
 );
 const keys = new Set<string>();
 window.onkeydown = (e) => {
+  if (neighborhoods.modal.open) return;
   if (parcel.modal.open) {
     if (e.code === "Escape") parcel.modal.close();
     return;
@@ -1480,7 +1522,13 @@ const point = (e: PointerEvent) => new T.Vector2(e.clientX, e.clientY);
 canvas.onpointerdown = (e) => {
   canvas.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId, point(e));
+  if (neighborhoods.drawing && !e.button && pointers.size === 1) {
+    neighborhoods.down(pick(e));
+    tap = null;
+    return;
+  }
   if (pointers.size > 1) {
+    neighborhoods.cancel();
     anchor = draft = null;
     refresh();
   } else if (
@@ -1494,6 +1542,10 @@ canvas.onpointerdown = (e) => {
   tap = !e.button && pointers.size === 1 ? point(e) : null;
 };
 canvas.onpointermove = (e) => {
+  if (neighborhoods.dragging) {
+    neighborhoods.move(pick(e));
+    return;
+  }
   if (coop.active && coop.ready()) coop.signal(pick(e), tool);
   const prev = pointers.get(e.pointerId);
   if (!prev) {
@@ -1527,6 +1579,7 @@ canvas.onpointermove = (e) => {
     });
 };
 canvas.onpointercancel = (e) => {
+  neighborhoods.cancel();
   anchor = draft = null;
   refresh();
   pointers.delete(e.pointerId);
@@ -1534,6 +1587,10 @@ canvas.onpointercancel = (e) => {
 };
 canvas.onpointerup = (e) => {
   pointers.delete(e.pointerId);
+  if (neighborhoods.dragging) {
+    neighborhoods.up(pick(e));
+    return;
+  }
   if (batch) {
     if (!tap) return;
     tap = null;
@@ -1598,7 +1655,7 @@ function pick(e: PointerEvent) {
   const x = Math.round(v.x),
     z = Math.round(v.z);
   return tile(x, z, ground(city))
-    ? tool === "move" || tool === "remove"
+    ? !neighborhoods.drawing && (tool === "move" || tool === "remove")
       ? plotAnchor(city.board, { x, z })
       : { x, z }
     : null;

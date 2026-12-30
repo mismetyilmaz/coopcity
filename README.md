@@ -1,6 +1,6 @@
 # Çiykent • Söğüt Vadisi
 
-Sürüm 5.4. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
+Sürüm 5.5. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
 
 ## Ana menü
 
@@ -367,3 +367,11 @@ Yola bağlı kamu binasının sahibi tek seferlik ücretle hizmet anlaşması ö
 Oda kayıtlarını kullanan tüm oyuncular sayfayı yenilemeli. Mevcut Firebase kuralları değişmedi. Ortak katkılar, teklifler ve notlar oda olaylarından yeniden oluşturulur. Tek kişilik kopyada üyelik ve anlaşma kayıtları bulunmaz. RTDB kayıt sırasını ve üyeliği doğrular. Oyun kuralları istemcilerde aynı sırayla uygulanır. Güvenilir sunucu doğrulaması bulunmaz.
 
 Doğrulama için npm test ve yerel Firebase emülatörlerinde node emulator-test.mjs çalıştır. Üretim derlemesini 127.0.0.1 üzerinde 4181 portunda sun. node civic-test.mjs iki tarayıcı oturumunu demo-ciykent emülatörüne bağlar. node monument-test.mjs örnek proje görünümünü oluşturur.
+
+## 5.5 • Mahalleler
+
+**Katmanlar → Mahalleler → Mahalle çiz** ile ad ver. Haritada sürükle veya iki karşı köşeye dokun ve onayla. Tek seçimde en fazla 4096 kare işaretleyebilirsin. **Düzenle** ile parça ekleyip çıkarabilir, adı değiştirebilir veya mahalleyi silebilirsin. Mahalleler çakışamaz. Uzaklaşınca adlar haritada görünür.
+
+Mahalle karşılaştırmasında nüfus, mutluluk, işsizlik, günlük net gelir ve eğitim ile sağlık hizmetlerine ulaşan nüfusun yüzdesi gösterilir. Birden fazla kare kaplayan binalar ön cephedeki yerleştirme karesine göre tek mahalleye sayılır. Günlük gelir, bölgedeki vergilerden bakım giderleri çıkarılarak hesaplanır. Sınırlar mülkiyeti ve bütçeleri değiştirmez. Çevrimiçi şehirde yalnızca mahalleyi kuran oyuncu sınırlarını ve adını düzenleyebilir. Tek kişilik oyuna aktarılan mahalleleri yerel oyuncu yönetir.
+
+Arayüz testi için üretim derlemesini 4181 portunda sunup ayrı terminalde `node ward-test.mjs` çalıştır.
