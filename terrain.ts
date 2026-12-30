@@ -2,7 +2,7 @@ import * as T from "three";
 import {
   elevation,
   surface,
-  riverDistance,
+  waterDistance,
   hash,
   motorway,
   type Cuts,
@@ -60,7 +60,7 @@ function chunk(
   for (let i = 0; i < river.attributes.position.count; i++) {
     const x = river.attributes.position.getX(i),
       z = river.attributes.position.getZ(i);
-    const mix = Math.min(1, riverDistance(x, z, cuts.seed) * 0.68);
+    const mix = Math.min(1, waterDistance(x, z, cuts) * 0.68);
     const col = new T.Color("#1c829a")
       .lerp(new T.Color("#7adacc"), mix ** 2)
       .multiplyScalar(0.97 + 0.05 * Math.sin(x * 7 + z * 16));
@@ -108,7 +108,7 @@ function chunk(
           Math.sin(z * 2 - x * 0.33) * 0.09 +
           Math.cos(x * 9 + z * 4) * 0.025 +
           Math.sin(38 * x + 25 * z) * 0.055;
-        const d = riverDistance(x, z, cuts.seed);
+        const d = waterDistance(x, z, cuts);
         const col = new T.Color("#78af63")
           .lerp(new T.Color("#bed67a"), 0.48 + n * 1.6)
           .lerp(new T.Color("#8f9e53"), Math.max(y, 0) * 0.34)
@@ -190,7 +190,7 @@ function chunk(
             );
           continue;
         }
-        const shore = riverDistance(x, z, cuts.seed);
+        const shore = waterDistance(x, z, cuts);
         if (shore < 2.04) {
           for (let n = 0; n < 4; n++) {
             const a = x + rand() * 0.36 - 0.18,

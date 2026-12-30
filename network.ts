@@ -58,7 +58,7 @@ export function connected(board: Board) {
     for (const n of adjacent(p)) {
       const id = key(used[key(n)] ?? n),
         next = board[id]?.kind;
-      if (!next || reached.has(id)) continue;
+      if (!next || next === "decor" || reached.has(id)) continue;
       if (
         kind === "road" &&
         next === "road" &&

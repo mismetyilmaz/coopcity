@@ -1,3 +1,6 @@
+import { landscapeText as garden } from "./tr";
+import { decorCost, landCost, type Decor, type Sculpt } from "./config";
+import { paintable, coastal } from "./city";
 import { districts } from "./regions";
 import { viewport, presets, type Quality } from "./graphics";
 import { graphicsText as gfx } from "./tr";
@@ -133,6 +136,8 @@ const buttons = {
   road: '<path d="M7 3L3 21M17 3l4 18M12 4v3m0 4v3m0 4v3"/>',
   catalog:
     '<path d="M2 21h20M4 21V9h7v12m0-16h9v16M7 13v1m8-5h1m-1 4h1m-1 4h1"/>',
+  decor:
+    '<path d="M12 22V12M12 17C2 17 3 10 3 10Q12 9 12 17M12 13Q11 2 21 2Q22 13 12 13"/>',
   remove: '<path d="M3 6h18M9 6V3h6v3M5 6l2 15h10l2-15M10 10v7m4-7v7"/>',
   undo: '<path d="M8 4L2 10l6 6M3 10h12a6 6 0 0 1 0 12h-4"/>',
 };
@@ -294,8 +299,80 @@ function roadMenu() {
     };
   el("grade").onclick = () => {
     panel.close();
+    sculpt = undefined;
     choose("grade");
   };
+}
+const decorGroups = {
+  nature: ["oak", "pine", "palm", "cherry", "flowers", "bush", "forest"],
+  street: ["bench", "lamp", "bin", "sign", "clock", "flag", "monument"],
+  park: ["fountain", "statue", "square", "gazebo", "play"],
+  beach: ["pier", "sunbed", "umbrella", "beacon"],
+  garden: ["fence", "wall", "path"],
+  terrain: ["raise", "lower", "level", "smooth", "lake"],
+} as const;
+const art = {
+  oak: "🌳",
+  pine: "🌲",
+  palm: "🌴",
+  cherry: "🌸",
+  flowers: "🌷",
+  bush: "🌿",
+  forest: "🌲🌳",
+  bench: "🪑",
+  lamp: "💡",
+  bin: "🗑️",
+  sign: "🪧",
+  clock: "🕰️",
+  flag: "🚩",
+  monument: "🏛️",
+  fountain: "⛲",
+  statue: "🗿",
+  square: "🏘️",
+  gazebo: "🛖",
+  play: "🛝",
+  pier: "⚓",
+  sunbed: "🏖️",
+  umbrella: "⛱️",
+  beacon: "🌊",
+  fence: "🪵",
+  wall: "🧱",
+  path: "👣",
+  raise: "⛰️",
+  lower: "⛏️",
+  smooth: "〰️",
+  level: "🟩",
+  lake: "💧",
+};
+let category: keyof typeof decorGroups = "nature",
+  decoration: Decor = "oak",
+  sculpt: Sculpt | undefined;
+function decorPanel() {
+  panel.dataset.view = "decor";
+  const cats = Object.keys(decorGroups) as (keyof typeof decorGroups)[];
+  const cost = { ...decorCost, ...landCost };
+  panel.innerHTML = `<div class="heading">${garden.title}<button id="hideMenu">×</button></div>
+ <div class="greenTabs">${cats.map((k) => `<button id="green-${k}" aria-pressed="${category === k}">${garden[k]}</button>`).join("")}</div>
+ <div class="greenCards">${decorGroups[category].map((k) => `<button id="plant-${k}"><span>${art[k]}</span>${garden[k]}<em>${cost[k]} 🪙${paintable(k as Decor) ? " / " + garden.per : ""}</em></button>`).join("")}</div>
+ <p>${category === "terrain" ? garden.open : category === "beach" ? garden.shore : garden.tips}</p>`;
+  el("hideMenu").onclick = () => panel.close();
+  for (const k of cats)
+    el("green-" + k).onclick = () => {
+      category = k;
+      decorPanel();
+    };
+  for (const k of decorGroups[category])
+    el("plant-" + k).onclick = () => {
+      panel.close();
+      turn = 0;
+      if (Object.hasOwn(landCost, k)) {
+        sculpt = k as Sculpt;
+        choose("grade");
+      } else {
+        decoration = k as Decor;
+        choose("decor");
+      }
+    };
 }
 const panel = document.createElement("dialog");
 panel.id = "panel";
@@ -304,7 +381,7 @@ const stats = document.createElement("button");
 stats.id = "stats";
 document.body.append(stats);
 let report = budget(city.board, city.rate);
-let mode: "catalog" | "budget" | "roads" = "budget";
+let mode: "decor" | "catalog" | "budget" | "roads" = "budget";
 const signed = (n: number) => (n >= 0 ? "+" : "") + n;
 const pins = document.createElement("div");
 pins.id = "pins";
@@ -430,7 +507,8 @@ function hud() {
     label(entry, ui.gate, 1, true);
   if (view !== "off") {
     for (const p of Object.values(city.board)) {
-      if (!building(p.kind)) continue;
+      if (!building(p.kind) && !(p.kind === "decor" && view === "owner"))
+        continue;
       const info =
         view === "owner"
           ? {
@@ -489,6 +567,7 @@ function hud() {
   if (panel.open) renderPanel();
 }
 function renderPanel() {
+  if (mode === "decor") return decorPanel();
   if (mode === "roads") return roadMenu();
   if (mode === "catalog") return catalogue();
   panel.dataset.view = "budget";
@@ -567,6 +646,7 @@ function inspect(p: Point) {
   if (!item) return !inside(city, p) ? landText.outside : "";
   const h = report.houses.get(item);
   const k = item.kind;
+  if (k === "decor") return item.decor ? garden[item.decor] : ui.decor;
   if (k === "road")
     return (fixed(p) ? ui.gate + " · " : "") + tabs[item.road ?? "street"];
   if (!report.active.has(key(p)))
@@ -606,6 +686,7 @@ function inspect(p: Point) {
       " · " +
       Number(h.tax.toFixed(2)) +
       " 🪙" +
+      (h.beauty ? " · 🌿 " + garden.bonus + " +" + h.beauty : "") +
       (h.shopMood ? " · 🏪 +" + h.shopMood : "") +
       "\n" +
       (lines.join("\n") || tr.complete)
@@ -636,7 +717,11 @@ function refresh() {
   for (const k of Object.keys(buttons))
     el(k).setAttribute(
       "aria-pressed",
-      String(k === tool || (k === "catalog" && building(tool))),
+      String(
+        k === tool ||
+          (k === "decor" && tool === "grade" && !!sculpt) ||
+          (k === "catalog" && building(tool)),
+      ),
     );
   el("undo").title =
     edits.undo +
@@ -646,7 +731,7 @@ function refresh() {
   el("multi").hidden = tool !== "remove";
   el("multi").textContent = batch ? edits.single : edits.batch;
   el("undo").disabled = !city.last || city.cash + city.last.cost < 0;
-  el("turn").hidden = !(tool === "road" && roads[road].one);
+  el("turn").hidden = !(tool === "road" && roads[road].one) && tool !== "decor";
   el("cancel").hidden = tool === "move";
   el("ok").hidden = !draft || (!touch && !batch);
   if (batch) {
@@ -671,6 +756,23 @@ function refresh() {
   }
   if (!draft) {
     preview({});
+    if (tool === "decor") {
+      tip =
+        garden[decoration] +
+        " · " +
+        decorCost[decoration] +
+        " 🪙" +
+        (paintable(decoration)
+          ? " · " + garden.brush
+          : coastal(decoration)
+            ? " · " + garden.shore
+            : "");
+      return;
+    }
+    if (tool === "grade" && sculpt) {
+      tip = garden[sculpt] + " · " + landCost[sculpt] + " 🪙";
+      return;
+    }
     tip = moving
       ? edits.move + " · " + ui[tool] + " · 0 🪙"
       : tool === "road"
@@ -702,13 +804,25 @@ function refresh() {
       (r.error === "locked" && building(draft.type)
         ? " · " + threshold(city, draft.type) + " 👥"
         : "")
-    : ui[tool] +
+    : (draft.decor
+        ? garden[draft.decor]
+        : draft.sculpt
+          ? garden[draft.sculpt]
+          : ui[tool]) +
       (building(tool) ? " · " + sizeText(tool) : "") +
       " · " +
       (r.cost < 0 ? "+" : "−") +
       Math.abs(r.cost) +
       " 🪙";
-  if (
+  if (draft.decor || draft.sculpt) {
+    if (r.error === "flat") tip = garden.dry;
+    if (r.error === "shore") tip = garden.shore;
+    if (r.error === "same") tip = garden.unchanged;
+    if (r.error === "bounds") tip = garden.max;
+    if (r.error === "occupied" && draft.sculpt) tip = garden.open;
+    if (!r.error && r.cells.length > 1 && draft.decor)
+      tip += " · " + r.cells.length + " " + garden.per;
+  } else if (
     !r.error &&
     draft.type !== "remove" &&
     draft.type !== "grade" &&
@@ -725,7 +839,7 @@ function refresh() {
   preview(
     draft.type === "remove"
       ? city.board
-      : r.error && building(draft.type)
+      : draft.sculpt || (r.error && (building(draft.type) || draft.decor))
         ? {}
         : r.board,
     !r.error && building(draft.type) ? [draft.at] : r.cells,
@@ -813,11 +927,13 @@ for (const k of Object.keys(buttons) as Button[])
   el(k).onclick = () =>
     k === "undo"
       ? commit({ type: "undo" })
-      : k === "road"
-        ? openPanel("roads")
-        : k === "catalog"
-          ? openPanel("catalog")
-          : choose(k);
+      : k === "decor"
+        ? openPanel("decor")
+        : k === "road"
+          ? openPanel("roads")
+          : k === "catalog"
+            ? openPanel("catalog")
+            : choose(k);
 el("online").addEventListener("click", saveGame);
 el("turn").onclick = spin;
 el("cancel").onclick = () => choose("move");
@@ -849,6 +965,8 @@ function propose(e: PointerEvent) {
     p && tool !== "move"
       ? {
           type: tool,
+          decor: tool === "decor" ? decoration : undefined,
+          sculpt: tool === "grade" ? sculpt : undefined,
           from: moving,
           at: anchor ?? p,
           end: p,
@@ -1062,7 +1180,11 @@ window.onkeydown = (e) => {
   }
   keys.add(e.code);
   if (e.code === "Escape") choose("move");
-  if (e.code === "KeyR" && tool === "road" && roads[road].one) spin();
+  if (
+    e.code === "KeyR" &&
+    (tool === "decor" || (tool === "road" && roads[road].one))
+  )
+    spin();
 };
 window.onkeyup = (e) => keys.delete(e.code);
 let last = performance.now();
@@ -1126,7 +1248,10 @@ canvas.onpointerdown = (e) => {
   if (pointers.size > 1) {
     anchor = draft = null;
     refresh();
-  } else if (!e.button && tool === "road") {
+  } else if (
+    !e.button &&
+    (tool === "road" || (tool === "decor" && paintable(decoration)))
+  ) {
     zFirst = undefined;
     anchor = pick(e);
     propose(e);

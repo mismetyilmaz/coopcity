@@ -88,6 +88,25 @@ try {
   for (let i = 0; i < 3; i++)
     await retry.send({ type: "play", cmd: { type: "undo" } });
   winner.session = retry;
+  await retry.send({
+    type: "play",
+    cmd: { type: "decor", decor: "cherry", turn: 0, at: { x: 13, z: 0 } },
+  });
+  const visitor = channel(loser.db, loser.uid, code);
+  await visitor.enter("back");
+  await assert.rejects(
+    visitor.send({
+      type: "play",
+      cmd: { type: "remove", turn: 0, at: { x: 13, z: 0 } },
+    }),
+    /owner/,
+  );
+  await retry.send({ type: "play", cmd: { type: "undo" } });
+  await retry.send({
+    type: "play",
+    cmd: { type: "grade", sculpt: "lake", at: { x: 5, z: 0 }, turn: 0 },
+  });
+  await retry.send({ type: "play", cmd: { type: "undo" } });
   await play(winner, "fund", 13, 0);
   const twin = channel(winner.db, winner.uid, code);
   await twin.enter("back");

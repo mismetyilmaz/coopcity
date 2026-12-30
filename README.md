@@ -1,6 +1,6 @@
 # Çiykent • Söğüt Vadisi
 
-Sürüm 5.0e. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
+Sürüm 5.1. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
 
 ## Ana menü
 
@@ -296,3 +296,13 @@ Node.js 24, Chromium ve /usr/bin/chromium bulunan Linux ortamında `npm run buil
 - `node graphics-test.mjs` üç ekran boyutunda kalite değişimini, çizim çözünürlüğünü ve göstergeyi denetler.
 - `node performance-test.mjs 4180 medium` 1.710 parçalık sentetik şehirde 1200×760 uzak görünümde kamera kaydırırken 12 kare ölçer. Eski sürümü ayrı portta sunup aynı betiği o porta karşı çalıştırabilirsin. Yazılımsal WebGL sonuçları gerçek cihaz hızlarını göstermez.
 - Yerel Firebase emülatörleri açıkken `node load-test.mjs` 10 anonim istemci arasında aynı kare için yarış, 30 mesaj ve durum eşitliği denetimi yapar. Bu test 10 ayrı 3B görüntü açmaz. Çakışmalarda reddedilen yazmalar emülatör günlüğünde görünür. Kazanan olay henüz okunamıyorsa istemci kısa süre bekleyip durumu yeniden alır.
+
+## 5.1 • Dekorasyon ve arazi
+
+Alt çubuktaki Dekor menüsünde 26 dekor seçeneği ve 5 arazi aracı bulunur. Dekor için yol gerekmez. İskele ve deniz feneri kıyıya yerleştirilir. Orman, çiçeklik, çalı, patika, duvar ve çit için sürükleyebilirsin. Patika, duvar ve çit baskın eksen boyunca düz çizilir. Tek harekette en fazla 32 kare seçilir. Mobilde önizlemeyi onayla. Bir fırça darbesini tek seferde geri alabilirsin.
+
+Evin üç kare yakınındaki her farklı dekor türü mutluluğa 2 puan ekler. Aynı tür tekrar sayılmaz ve toplam katkı 8 puanı geçmez. Dekor fiyatları, arazi maliyetleri ve mutluluk sınırı config.ts içindedir.
+
+Arazi sekmesinden yükseltme, alçaltma, düzleştirme, yumuşatma veya gölet seç. Merkez çevresinde 5×5 boş alan bırak. Göleti geçmek için iki kıyı arasında yol çiz.
+
+Çevrimiçi şehirlerde tüm oyuncular sayfayı yenilesin. Eski kayıtlar okunur. Yeni komutlar için Firebase kuralları değişmedi. Tarayıcı testi için üretim derlemesini 127.0.0.1 üzerinde 4181 portunda sun ve Chromium kurulu Linux ortamında node garden-test.mjs çalıştır.

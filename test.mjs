@@ -891,3 +891,41 @@ test("Kalite profilleri yakın görünümde ayrıntıları korur",()=>{
  assert(presets.high.shadow>presets.medium.shadow)
  for(const p of Object.values(presets))assert(p.lod>.65&&p.lod<3)
 })
+
+const plant = (decor,x,z,end) => ({...cmd('decor',x,z,end),decor})
+const sculpt = (sculpt) => ({...cmd("grade",5,0),sculpt})
+test("Dekor çeşitliliği üç karede en fazla sekiz mutluluk verir",()=>{
+ let city=run(fresh(21),cmd("house",14,1))
+ const base=report(city).happiness
+ for(const [kind,x,z,n] of [["lamp",5,0,0],["oak",13,1,2],["oak",13,2,2],["bench",14,2,4],["flowers",14,3,6],["lamp",13,3,8],["bush",12,1,8]]){
+ city=run(city,plant(kind,x,z))
+ assert.equal(report(city).happiness,base+n)
+ }
+})
+test("Orman fırçasının tamamı tek seferde alınır ve geri alınır",()=>{
+ const city=fresh(21),brush=plant("forest",3,0,{x:7,z:0}),forest=run(city,brush)
+ assert.equal(forest.cash,city.cash-60)
+ assert.deepEqual(run(forest,{type:"undo"}).board,city.board)
+ assert.equal(run(forest,cmd("remove",4,0)).cash,forest.cash+6)
+ assert.equal(run(forest,sculpt("raise")),forest)
+ assert.equal(run({...city,cash:59},brush).cash,59)
+})
+test("Gölet kıyısı, köprü, iskele ve kayıt",()=>{
+ const city=fresh(21),lake=run(city,sculpt("lake"))
+ assert(tile(5,0,ground(lake)).water)
+ assert.equal(run(lake,cmd("road",2,0,{x:9,z:0})).board["5,0"].kind,"bridge")
+ assert.equal(plan(city,plant("pier",3,0)).error,"shore")
+ const dock=run(lake,plant("pier",3,0))
+ const saved=restore(portable({city:dock,title:"Ada",camera:start})).city
+ assert.equal(saved.board["3,0"].decor,"pier")
+ assert(tile(5,0,ground(saved)).water)
+})
+test("Tepe alçalır, yumuşar ve düzleştirilir",()=>{
+ const city=fresh(21),hill=run(city,sculpt("raise")),h=c=>elevation(5,0,ground(c))
+ assert(h(hill)>h(city))
+ for(const mode of ["lower","smooth","level"]){
+ const changed=run(hill,sculpt(mode))
+ assert(h(changed)<h(hill),mode)
+ assert.equal(h(run(changed,{type:"undo"})),h(hill))
+ }
+})

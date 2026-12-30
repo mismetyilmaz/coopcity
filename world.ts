@@ -1,6 +1,12 @@
 export const limit = 20;
 export const riverX = (z: number) => 3 * Math.sin(z * 0.32 + 0.5) - 4;
-export type Cuts = Array<{ x: number; z: number }> & { seed?: number };
+export type Stamp = {
+  x: number;
+  z: number;
+  sculpt?: import("./config.ts").Sculpt;
+  target?: number;
+};
+export type Cuts = Array<Stamp> & { seed?: number };
 export function hash(x: number, z: number, s: number) {
   let a = Math.imul(x, 374761393) ^ Math.imul(z, 668265263) ^ s;
   a = Math.imul(a ^ (a >>> 13), 1274126177);
@@ -50,8 +56,14 @@ const hills = [
   [12, 15],
   [-13, -15],
 ];
+export function waterDistance(x: number, z: number, cuts: Cuts) {
+  let d = riverDistance(x, z, cuts.seed);
+  for (const p of cuts)
+    if (p.sculpt === "lake") d = Math.min(d, Math.hypot(p.x - x, p.z - z));
+  return d;
+}
 export function elevation(x: number, z: number, cuts: Cuts = []) {
-  const shore = riverDistance(x, z, cuts.seed);
+  const shore = waterDistance(x, z, cuts);
   if (shore < 1.62) return Math.max(-0.48, (shore - 1.62) * 0.62);
   let y = cuts.seed ? hillsAt(x, z, cuts.seed) : 0;
   if (!cuts.seed && Math.max(Math.abs(x), Math.abs(z)) > 21)
@@ -63,15 +75,38 @@ export function elevation(x: number, z: number, cuts: Cuts = []) {
       const d = ((x - a) ** 2 + (z - b) ** 2) / 32;
       if (d < 1) y += 1.5 * (1 - d) ** 2;
     }
-  y *= Math.min(1, (shore - 1.62) / 1.6);
+
   for (const p of cuts) {
+    if (p.sculpt) {
+      const r = Math.hypot(x - p.x, z - p.z);
+      if (r >= 2.4 || p.sculpt === "lake") continue;
+      const u = Math.min(1, (2.4 - r) / (p.sculpt === "level" ? 1.3 : 2.4)),
+        weight = u * u * (3 - 2 * u);
+      if (p.sculpt === "raise" || p.sculpt === "lower")
+        y = Math.max(
+          0,
+          Math.min(3, y + (p.sculpt === "raise" ? 0.42 : -0.42) * weight),
+        );
+      else
+        y +=
+          ((p.target ?? 0) - y) * weight * (p.sculpt === "smooth" ? 0.75 : 1);
+      continue;
+    }
     const t = Math.max(
       0,
       Math.min(1, (Math.hypot(x - p.x, z - p.z) - 1.5) / 3),
     );
     y *= t * t * (3 - 2 * t);
   }
-  return y;
+  const natural = riverDistance(x, z, cuts.seed);
+  return (
+    y *
+    Math.min(
+      1,
+      (natural - 1.62) / 1.6,
+      shore < natural ? (shore - 1.62) / 0.82 : 1,
+    )
+  );
 }
 export const surface = (x: number, z: number, cuts: Cuts = []) =>
   Math.max(-0.12, elevation(x, z, cuts));
@@ -82,7 +117,7 @@ export function tile(x: number, z: number, cuts: Cuts = []) {
     (cuts.seed === undefined && Math.max(Math.abs(x), Math.abs(z)) > limit)
   )
     return null;
-  const water = riverDistance(x, z, cuts.seed) < 1.5;
+  const water = waterDistance(x, z, cuts) < 1.5;
   return { x, z, water, y: water ? -0.12 : Math.max(0, elevation(x, z, cuts)) };
 }
 export const start = {

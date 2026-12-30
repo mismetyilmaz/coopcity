@@ -252,3 +252,42 @@ export function price(k: Lot | "road" | "bridge" | "grade", legacy = false) {
     ? Math.round(config[k] * config.publicMultiplier)
     : config[k];
 }
+
+export const decorCost = {
+  oak: 18,
+  pine: 16,
+  palm: 24,
+  cherry: 32,
+  flowers: 10,
+  bush: 10,
+  forest: 12,
+  bench: 20,
+  lamp: 28,
+  bin: 12,
+  sign: 16,
+  fountain: 140,
+  statue: 120,
+  square: 90,
+  gazebo: 100,
+  play: 90,
+  pier: 70,
+  sunbed: 26,
+  umbrella: 30,
+  beacon: 180,
+  fence: 10,
+  wall: 16,
+  path: 8,
+  clock: 160,
+  flag: 30,
+  monument: 150,
+};
+export const landCost = {
+  raise: 30,
+  lower: 24,
+  level: 20,
+  smooth: 20,
+  lake: 120,
+};
+export type Decor = keyof typeof decorCost;
+export type Sculpt = keyof typeof landCost;
+export const beauty = { radius: 3, points: 2, max: 8 };

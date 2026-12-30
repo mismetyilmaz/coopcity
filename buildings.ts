@@ -1,3 +1,4 @@
+import { ornament } from "./decorations.ts";
 import { center, sizes, squares } from "./plots.ts";
 import {
   details,
@@ -77,11 +78,13 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
       const turn =
         piece?.axis === "z"
           ? 1
-          : piece && building(piece.kind)
-            ? piece.plot
-              ? piece.turn
-              : frontage(board, piece, piece.turn)
-            : 0;
+          : piece?.kind === "decor"
+            ? piece.turn
+            : piece && building(piece.kind)
+              ? piece.plot
+                ? piece.turn
+                : frontage(board, piece, piece.turn)
+              : 0;
       const height = (x: number, z: number) =>
         Math.max(0, elevation(x, z, cuts));
       const base = height(p.x, p.z);
@@ -168,6 +171,10 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
       if (ghost && (bad || piece?.kind !== "road"))
         box(0, 0.04, 0, width - 0.03, 0.05, depth - 0.03, shade);
       if (!piece || (bad && piece.kind !== "house")) continue;
+      if (piece.kind === "decor" && piece.decor) {
+        ornament(piece.decor, box, shape, Math.abs(p.x * 31 + p.z * 17));
+        continue;
+      }
       if (building(piece.kind)) {
         const drop = pad - Math.min(...samples) + 0.25;
         box(

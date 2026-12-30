@@ -1,3 +1,4 @@
+import { decorCost, landCost } from "./config.ts";
 import { anchor } from "./plots.ts";
 import { config, building } from "./config.ts";
 import {
@@ -122,10 +123,21 @@ function play(r: Room, uid: string, cmd: Command) {
     }
     default: {
       check(
-        building(cmd.type) || ["road", "bridge", "grade"].includes(cmd.type),
+        building(cmd.type) ||
+          ["road", "bridge", "grade", "decor"].includes(cmd.type),
       );
       check(Number.isInteger(cmd.turn) && cmd.turn >= 0 && cmd.turn < 4);
       check(cmd.road === undefined || typeof cmd.road === "string");
+      if (cmd.type === "decor")
+        check(
+          typeof cmd.decor === "string" && Object.hasOwn(decorCost, cmd.decor),
+        );
+      if (cmd.sculpt !== undefined)
+        check(
+          cmd.type === "grade" &&
+            typeof cmd.sculpt === "string" &&
+            Object.hasOwn(landCost, cmd.sculpt),
+        );
       if (cmd.from) {
         check(!c.singleUndo && building(cmd.type));
         check(
@@ -134,6 +146,8 @@ function play(r: Room, uid: string, cmd: Command) {
         );
       }
       action = {
+        decor: cmd.type === "decor" ? cmd.decor : undefined,
+        sculpt: cmd.sculpt,
         from: cmd.from ? point(cmd.from) : undefined,
         type: cmd.type,
         at: point(cmd.at),

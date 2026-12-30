@@ -33,7 +33,9 @@ function upgraded(room: Room) {
       };
 }
 export function step(before: Room | undefined, e: Event) {
-  const { action, title, seq, v: version, seed } = JSON.parse(e.body);
+  const { action, title, seq, v: protocol, seed } = JSON.parse(e.body);
+  // Landscape commands use the same ledger rules but require the new renderer and simulation.
+  const version = protocol === 11 ? 10 : protocol;
   if (
     !Number.isFinite(e.time) ||
     !Number.isSafeInteger(e.n) ||
@@ -165,7 +167,7 @@ export function channel(db: Database, uid: string, code: string) {
           action,
           title,
           seq,
-          v: 10,
+          v: 11,
           seed:
             n === 0
               ? crypto.getRandomValues(new Uint32Array(1))[0] || 1

@@ -1,3 +1,28 @@
+import { beauty } from "./config.ts";
+import { occupied } from "./plots.ts";
+const cache = new WeakMap<Board, Map<Piece, number>>();
+function surroundings(board: Board) {
+  const known = cache.get(board);
+  if (known) return known;
+  const values = new Map<Piece, Set<string>>(),
+    used = occupied(board);
+  for (const d of Object.values(board)) {
+    if (d.kind !== "decor" || !d.decor) continue;
+    for (let x = -beauty.radius; x <= beauty.radius; x++)
+      for (let z = -beauty.radius; z <= beauty.radius; z++) {
+        if (x * x + z * z > beauty.radius ** 2) continue;
+        const p = used[d.x + x + "," + (d.z + z)];
+        if (!p || !home(p.kind)) continue;
+        if (!values.has(p)) values.set(p, new Set());
+        values.get(p)!.add(d.decor);
+      }
+  }
+  const result = new Map<Piece, number>();
+  for (const [p, kinds] of values)
+    result.set(p, Math.min(beauty.max, kinds.size * beauty.points));
+  cache.set(board, result);
+  return result;
+}
 import { served } from "./reach.ts";
 import { center } from "./plots.ts";
 import { connected, key } from "./network.ts";
@@ -33,6 +58,7 @@ export function budget(
     {
       covered: Set<string>;
       shopMood: number;
+      beauty: number;
       bonus: number;
       happy: number;
       tax: number;
@@ -74,11 +100,13 @@ export function budget(
         );
     const shopMood = Math.min(c.commerce.max, local.size * c.commerce.points);
     const covered = new Set([...types.keys(), ...local]);
+    const bonusDecor = surroundings(board).get(p) ?? 0;
     const happy = Math.min(
       100,
       (legacy ? 60 + bonus : c.baseMood + Math.round(c.moodPerBonus * bonus)) +
         c.rates[rate].mood +
-        shopMood,
+        shopMood +
+        bonusDecor,
     );
     const def = c.homes[p.kind],
       factor = c.levels[p.level - 1];
@@ -92,7 +120,15 @@ export function budget(
     if (!owner || owner === p.owner) total += tax;
     people += residents;
     totalMood += happy;
-    houses.set(p, { covered, shopMood, bonus, happy, tax, residents });
+    houses.set(p, {
+      beauty: bonusDecor,
+      covered,
+      shopMood,
+      bonus,
+      happy,
+      tax,
+      residents,
+    });
   }
   return {
     active,

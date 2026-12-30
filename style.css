@@ -1353,3 +1353,67 @@ output.editable:has(#editTools) > div:first-child {
     grid-column: 1;
   }
 }
+#panel[data-view="decor"] {
+  width: 478px;
+}
+.greenTabs,
+.greenCards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.greenTabs {
+  margin: 4px 0 12px;
+}
+.greenTabs button,
+.greenCards button {
+  width: 100%;
+  padding: 5px;
+  background: #ececda;
+  color: #24523d;
+  min-height: 44px;
+  font-size: 14px;
+}
+.greenTabs button[aria-pressed="true"] {
+  background: #216f55;
+  color: white;
+}
+.greenCards button {
+  background: #dfefdc;
+  flex-direction: column;
+  height: 89px;
+  gap: 3px;
+}
+.greenCards button:hover {
+  background: #ffdfa1;
+}
+.greenCards span {
+  display: block;
+  font-size: 23px;
+}
+.greenCards em {
+  font-size: 12px;
+}
+@media (max-width: 500px) {
+  .greenCards button {
+    font-size: 12px;
+  }
+  .greenTabs button {
+    font-size: 13px;
+  }
+}
+@media (max-height: 510px) and (min-width: 600px) {
+  #panel[data-view="decor"] {
+    width: 630px;
+  }
+  .greenTabs {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .greenCards {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .greenCards button {
+    height: 72px;
+    gap: 1px;
+  }
+}

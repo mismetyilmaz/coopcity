@@ -1,3 +1,5 @@
+import { decorCost, landCost, type Decor, type Sculpt } from "./config.ts";
+import { elevation, type Stamp } from "./world.ts";
 import {
   anchor,
   candidates,
@@ -15,9 +17,11 @@ import { motorway, tile, type Cuts } from "./world.ts";
 import { budget, advance } from "./economy.ts";
 import { config, building, lots, zone, type Lot, type Rate } from "./config.ts";
 export type Point = { x: number; z: number };
-export type Kind = "road" | "bridge" | Lot;
+export type Kind = "decor" | "road" | "bridge" | Lot;
 export type Tool = Kind | "remove" | "grade";
 export type Build = {
+  decor?: Decor;
+  sculpt?: Sculpt;
   from?: Point;
   batch?: Point[];
   type: Tool;
@@ -29,6 +33,7 @@ export type Build = {
   turn: number;
 };
 export type Piece = Point & {
+  decor?: Decor;
   plot?: Plot;
   ports?: string[];
   owner?: string;
@@ -80,7 +85,7 @@ type Change = {
   moved?: [string, string];
   sides?: ReturnType<typeof square>;
   before: Board;
-  cuts?: Point[];
+  cuts?: Stamp[];
   purchased?: number;
   rate?: Rate;
   cost: number;
@@ -95,7 +100,7 @@ export type City = {
   sides?: ReturnType<typeof square>;
   legacy?: boolean;
   board: Board;
-  cuts: Point[];
+  cuts: Stamp[];
   cash: number;
   day: number;
   peak: number;
@@ -183,6 +188,31 @@ export function threshold(city: City, k: Lot) {
       )
   );
 }
+export function paintable(d?: Decor) {
+  return (
+    d === "forest" ||
+    d === "path" ||
+    d === "fence" ||
+    d === "wall" ||
+    d === "flowers" ||
+    d === "bush"
+  );
+}
+export function coastal(d: Decor) {
+  return d === "pier" || d === "beacon";
+}
+function stamp(c: Build, cuts: Cuts): Stamp {
+  const { x, z } = c.at;
+  if (!c.sculpt) return { x, z };
+  const target =
+    c.sculpt === "smooth"
+      ? adjacent(c.at).reduce(
+          (sum, p) => sum + Math.max(0, elevation(p.x, p.z, cuts)),
+          0,
+        ) / 4
+      : 0;
+  return { x, z, sculpt: c.sculpt, target };
+}
 function basePlan(city: City, c: Build) {
   const { type } = c,
     at = type === "remove" ? anchor(city.board, c.at) : c.at,
@@ -212,6 +242,78 @@ function basePlan(city: City, c: Build) {
       | "area",
   ) => ({ cells, cost, error, board });
   if (!valid(at) || !valid(end)) return result("bounds");
+  if (type === "decor") {
+    const d = c.decor;
+    if (
+      !d ||
+      !Object.hasOwn(decorCost, d) ||
+      !Number.isInteger(c.turn) ||
+      c.turn < 0 ||
+      c.turn > 3
+    )
+      return result("empty");
+    if (paintable(d)) {
+      if (Math.abs(end.x - at.x) + Math.abs(end.z - at.z) > 31)
+        return result("bounds");
+      const straight = d === "wall" || d === "fence" || d === "path";
+      const vertical = Math.abs(end.z - at.z) > Math.abs(end.x - at.x);
+      const tip = !straight
+        ? end
+        : vertical
+          ? { x: at.x, z: end.z }
+          : { x: end.x, z: at.z };
+      cells = line(at, tip, c.zFirst);
+    }
+    for (const p of cells) {
+      if (!inside(city, p)) return result("area");
+      if (used[key(p)]) return result("occupied");
+      if (motorway(p.x, p.z)) return result("motorway");
+      if (valid(p)?.water) return result("flat");
+      const water = adjacent(p).findIndex((n) => valid(n)?.water);
+      if (coastal(d) && water < 0) return result("shore");
+      const turn =
+        d === "pier"
+          ? [1, 3, 0, 2][water]
+          : cells.length > 1
+            ? cells[1].x === at.x
+              ? 1
+              : 0
+            : c.turn;
+      board[key(p)] = {
+        x: p.x,
+        z: p.z,
+        kind: type,
+        decor: d,
+        turn,
+        level: 1,
+        progress: 0,
+        paid: decorCost[d],
+      };
+      cost += decorCost[d];
+    }
+    return result(cost > city.cash ? "funds" : "");
+  }
+  if (type === "grade" && c.sculpt) {
+    if (!Object.hasOwn(landCost, c.sculpt)) return result("empty");
+    cells = [];
+    const next = Object.assign([...cuts, stamp(c, cuts)], { seed: cuts.seed });
+    let changed = false;
+    for (let x = at.x - 2; x <= at.x + 2; x++)
+      for (let z = at.z - 2; z <= at.z + 2; z++) {
+        const p = { x, z };
+        if (!inside(city, p)) return result("area");
+        if (used[key(p)] || motorway(x, z)) return result("occupied");
+        if (Math.hypot(x - at.x, z - at.z) < 2.4) {
+          cells.push(p);
+          if (valid(p)?.water && c.sculpt !== "lake") return result("flat");
+          if (Math.abs(elevation(x, z, next) - elevation(x, z, cuts)) > 0.001)
+            changed = true;
+        }
+      }
+    if (!changed) return result("same");
+    cost = landCost[c.sculpt];
+    return result(cost > city.cash ? "funds" : "");
+  }
   if (type === "grade") {
     if (used[key(at)]?.plot) return result("occupied");
     if (!inside(city, at)) return result("area");
@@ -315,7 +417,8 @@ function basePlan(city: City, c: Build) {
       cost -=
         (old.kind === "road"
           ? roads[old.road ?? "street"].cost
-          : (old.paid ?? config[old.kind])) * config.refund;
+          : (old.paid ?? (old.kind === "decor" ? 0 : config[old.kind]))) *
+        config.refund;
       delete board[k];
       continue;
     }
@@ -616,10 +719,27 @@ function perform(
         purchased: last.purchased ?? city.purchased,
       };
       const used = new Set<string>();
+      const prior = last.cuts
+        ? ground({ ...city, cuts: last.cuts })
+        : ground(city);
+      const edit = last.cuts && city.cuts.at(-1);
+
       for (const p of Object.values(board)) {
         const cells = squares(p);
         for (const q of cells) {
           if (used.has(key(q)) || (!fixed(q) && !inside(space, q))) return city;
+          if (
+            edit?.sculpt &&
+            Math.abs(q.x - edit.x) <= 2 &&
+            Math.abs(q.z - edit.z) <= 2
+          )
+            return city;
+          if (
+            last.before[key(p)] &&
+            p.kind !== "bridge" &&
+            tile(q.x, q.z, prior)?.water
+          )
+            return city;
           used.add(key(q));
         }
         if (
@@ -648,7 +768,7 @@ function perform(
     return {
       ...city,
       cash: city.cash - cost,
-      cuts: [...city.cuts, { x: c.at.x, z: c.at.z }],
+      cuts: [...city.cuts, stamp(c, ground(city))],
       last: { owner, cost, before: city.board, cuts: city.cuts },
     };
   return error

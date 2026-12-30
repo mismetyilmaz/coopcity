@@ -1,3 +1,5 @@
+import { decorCost, landCost } from "./config.ts";
+import type { Stamp } from "./world.ts";
 import { building, config, roads } from "./config.ts";
 import {
   fresh,
@@ -72,8 +74,18 @@ export function restore(raw: string): Save {
     valid(int(c.sides[side], 14, 1000000));
     city.sides![side] = c.sides[side];
   }
-  city.cuts = c.cuts.map((p: Point) => {
+  city.cuts = c.cuts.map((p: Stamp) => {
     valid(point(p) && inside(city, p));
+    if (p.sculpt !== undefined) {
+      valid(
+        typeof p.sculpt === "string" &&
+          Object.hasOwn(landCost, p.sculpt) &&
+          typeof p.target === "number" &&
+          p.target >= 0 &&
+          p.target <= 4,
+      );
+      return { x: p.x, z: p.z, sculpt: p.sculpt, target: p.target };
+    }
     return { x: p.x, z: p.z };
   });
   const used = new Set<string>();
@@ -83,7 +95,13 @@ export function restore(raw: string): Save {
       point(p) &&
         key(p) === id &&
         typeof p.kind === "string" &&
-        (building(p.kind) || p.kind === "road" || p.kind === "bridge"),
+        (building(p.kind) ||
+          (p.kind === "decor" &&
+            typeof p.decor === "string" &&
+            Object.hasOwn(decorCost, p.decor) &&
+            p.paid === decorCost[p.decor]) ||
+          p.kind === "road" ||
+          p.kind === "bridge"),
     );
     valid(
       int(p.turn, 0, 3) &&
