@@ -1,4 +1,5 @@
 export const config = {
+  viaduct: 40,
   cash: 2000,
   previousCash: 450,
   milestones: {

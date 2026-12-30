@@ -1,6 +1,6 @@
 # Çiykent • Söğüt Vadisi
 
-Sürüm 5.6a. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
+Sürüm 5.6b. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
 
 ## Ana menü
 
@@ -390,3 +390,16 @@ Arayüz testi için üretim derlemesini 4181 portunda sunup ayrı terminalde `no
 Hedef genişlikteki kareler ücretsiz geçilir. Mevcut yönler, bağlantılar ve sokak isimleri korunur. Yol aynı kareler içinde genişler. Köprüler, sabit giriş yolları, bağlantısız kesimler ve başkasının yolu seçime dahilse işlem iptal edilir. Çevrimiçi oyunda tüm oyuncular güncel sürümü açmalı.
 
 Üretim derlemesini 127.0.0.1 üzerinde 4181 portunda sunarken `node widen-test.mjs` ile üç ekran boyutunda genişletme ve geri alma akışını dene.
+
+## 5.6b • Üst geçitler
+
+**Yol → Üst geçit → Yükselt** ile düz bir hat üzerinde 7–32 kare sürükle. Her uçta üç kareyi yaklaşım ve rampaya ayır. Örneğin dokuz karelik bir çizginin tam ortasından başka bir yol geçebilir. Dokunmatik ekranda önizlemeyi **Onayla** ile tamamla.
+
+- Yükseltme tek katlı ve çift yönlü 1 + 1 yollarda kullanılabilir. Boş araziye çizebilir veya kendi isimsiz düz yolunu yükseltebilirsin. Su geçişinde normal yolun otomatik köprü özelliğini kullan.
+- İki uç zeminde kalır. Aradaki her kare için 40 altın ek ücret alınır. Yeni yol gereken her kareye 10 altın eklenir. Dokuz boş kare toplam 370 altına mal olur.
+- **İndir** ile üst geçidi seçtiğinde hat zemine iner. Altındaki kendi 1 + 1 yolunla kavşak oluşur. Başkasının yoluna ve farklı şerit sayısına bu şekilde bağlanamazsın.
+- **Sök** üst yolu ve rampaları kaldırır. Alttaki yollar ve iki uç yerinde kalır. İndirme ve sökme sırasında kaldırılan kısmın bedelinin yarısını geri alırsın.
+- Binaların zeminde yol erişimi olmalı. Geçidin altına bina yerleştirilemez. Yükseltilmiş bölümden alttaki yola dönüş yapılamaz. Hizmet mesafesi rampalar dahil gerçek güzergâh boyunca sayılır.
+- Çevrimiçi tüm oyuncular güncel sayfayı yüklemeli. Eski kayıtlar açılır. Yeni Firebase kuralı gerekmez.
+
+Üretim derlemesini 127.0.0.1 üzerinde 4181 portunda sunarken `node lift-test.mjs` ile masaüstü ve iki mobil ekran yönünde yükseltme, indirme ve geri alma akışlarını dene.

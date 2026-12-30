@@ -1,3 +1,11 @@
+import {
+  decks,
+  validDecks,
+  flyover,
+  run,
+  type Lift,
+  type Deck,
+} from "./viaduct.ts";
 import { identity } from "./families.ts";
 import {
   home,
@@ -35,12 +43,15 @@ export type Build = {
   at: Point;
   end?: Point;
   zFirst?: boolean;
+  lift?: Lift;
   widen?: boolean;
   road?: Road;
   round?: boolean;
   turn: number;
 };
 export type Piece = Point & {
+  span?: Point;
+  deck?: Deck;
   shared?: boolean;
   contracts?: string[];
   family?: number;
@@ -244,6 +255,11 @@ function basePlan(city: City, c: Build, owner?: string) {
   const result = (
     error:
       | ""
+      | "liftLength"
+      | "liftBusy"
+      | "liftRamp"
+      | "liftStreet"
+      | "liftPick"
       | "roadOnly"
       | "roadOwner"
       | "roadDirection"
@@ -397,6 +413,28 @@ function basePlan(city: City, c: Build, owner?: string) {
       }
     return first!;
   }
+  if (type === "road" && c.lift) {
+    if (c.widen || !["raise", "lower", "dismantle"].includes(c.lift))
+      return result("bounds");
+    const p = city.board[key(at)],
+      d = decks(city.board).get(key(at))?.deck;
+    if (c.lift !== "raise" && !p?.span && !d) return result("liftPick");
+    const path =
+      c.lift === "raise"
+        ? run(at, end)
+        : d
+          ? run(d.start, d.end)
+          : run(at, p.span!);
+    if (!path.length) return result("liftLength");
+    cells = path;
+    if (path.some((q) => !inside(city, q))) return result("area");
+    if (path.some((q) => motorway(q.x, q.z))) return result("motorway");
+    if (path.some((q) => valid(q)?.water)) return result("flat");
+    const amount = flyover(board, path, c.lift, owner);
+    if (typeof amount === "string") return result(amount);
+    cost = amount;
+    return result(cost > city.cash ? "funds" : "");
+  }
   if (type === "road") cells = line(at, end, c.zFirst);
   if (type === "road" && c.widen) {
     if (!c.road) return result("roadOnly");
@@ -458,6 +496,7 @@ function basePlan(city: City, c: Build, owner?: string) {
       old = board[k];
     if (type === "remove") {
       if (fixed(p)) return result("entry");
+      if (old?.span) return result("liftBusy");
       if (!old) return result("empty");
       cost -=
         (old.kind === "road"
@@ -614,6 +653,24 @@ export const expansion = (city: City) =>
   config.zones.find((z) => z.size > territory(city));
 export const batchLimit = 24;
 export function plan(
+  city: City,
+  c: Build,
+  owner?: string,
+): ReturnType<typeof basePlan> {
+  const r = checkedPlan(city, c, owner);
+  if (!r.error) {
+    const over = decks(city.board);
+    if (
+      (over.size || c.lift) &&
+      (!validDecks(r.board) ||
+        (c.type === "grade" && r.cells.some((p) => over.has(key(p)))))
+    ) {
+      return { ...r, error: "liftBusy" };
+    }
+  }
+  return r;
+}
+function checkedPlan(
   city: City,
   c: Build,
   owner?: string,
@@ -819,6 +876,7 @@ function perform(
         )
           return city;
       }
+      if (!validDecks(board)) return city;
       if (last.sides && !validWards(space, city.wards ?? [])) return city;
       if (last.sides && city.cuts.some((q) => !inside(space, q))) return city;
     }

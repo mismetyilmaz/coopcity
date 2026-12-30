@@ -1,3 +1,4 @@
+import { rise } from "./viaduct.ts";
 import { freewayCars } from "./highway.ts";
 import * as T from "three";
 import type { Board, Piece } from "./city.ts";
@@ -174,13 +175,16 @@ export function streetLife(scene: T.Scene) {
         : Math.min(1, 0.48 + Math.min(t, 1 - t) * 3);
       const x = from.x + dx * t - dz * side * fade,
         z = from.z + dz * t + dx * side * fade;
+      const deck = from.deck ?? to.deck;
+      const surface = (a: number, b: number) =>
+        roadHeight(a, b, cuts) + (deck ? rise(deck, a, b) : 0);
       const h =
-        roadHeight(x, z, cuts) +
+        surface(x, z) +
         (walk ? 0.021 : 0) +
         (from.kind === "bridge" || to.kind === "bridge" ? 0.025 : 0);
       const pitch = Math.atan2(
-        roadHeight(x + dx * 0.15, z + dz * 0.15, cuts) -
-          roadHeight(x - dx * 0.15, z - dz * 0.15, cuts),
+        surface(x + dx * 0.15, z + dz * 0.15) -
+          surface(x - dx * 0.15, z - dz * 0.15),
         0.3,
       );
       moving

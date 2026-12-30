@@ -1106,3 +1106,131 @@ test("Karışık şerit sayısında yalnızca değişen karelerden ücret alın�
   assert.equal(plan(d, wider, "local").error, "roadOwner");
   assert.ok(execute(d, wider, "local") === d);
 });
+
+import { decks, rise } from "./viaduct.ts";
+import { connected as roadNetwork } from "./network.ts";
+const flyCmd = {
+  type: "road",
+  turn: 0,
+  at: { x: 2, z: 0 },
+  end: { x: 10, z: 0 },
+  lift: "raise",
+};
+const flyCity = () => {
+  let c = fresh(21);
+  for (const [x, z, a, b] of [
+    [14, 0, 10, 0],
+    [6, -4, 6, 5],
+    [2, 0, 0, 0],
+  ])
+    c = execute(
+      c,
+      { type: "road", turn: 0, at: { x, z }, end: { x: a, z: b } },
+      "local",
+    );
+  return c;
+};
+test("Üst geçit iki ağı ayırır, yaya mesafesi rampaları sayar", () => {
+  const c = flyCity(),
+    d = execute(c, flyCmd, "local"),
+    active = roadNetwork(d.board);
+  assert.equal(c.cash - d.cash, 350);
+  assert(active.has("2,0"));
+  assert(!active.has("6,0"));
+  assert.equal(d.board["6,0"], c.board["6,0"]);
+  const upper = decks(d.board).get("6,0");
+  assert.deepEqual(
+    links(d.board, upper).map((p) => p.x),
+    [5, 7],
+  );
+  assert.deepEqual(
+    links(d.board, d.board["6,0"]).map((p) => p.x),
+    [6, 6],
+  );
+  assert.equal(rise(upper.deck, 6, 0), 0.86);
+  assert.equal(rise(upper.deck, 2.5, 0), 0);
+  const path = walk(d.board, [{ x: 10, z: 1 }], 8, active);
+  assert.equal(path.get("2,0"), 8);
+  assert(!path.has("6,0"));
+});
+test("İndir kavşak yapar, sök alt yolu korur, geri al geçidi döndürür", () => {
+  const c = execute(flyCity(), flyCmd, "local");
+  const lower = execute(
+    c,
+    { ...flyCmd, lift: "lower", at: { x: 6, z: 0 } },
+    "local",
+  );
+  assert.equal(links(lower.board, lower.board["6,0"]).length, 4);
+  assert.equal(lower.cash - c.cash, 140);
+  assert.deepEqual(execute(lower, { type: "undo" }, "local").board, c.board);
+  const gone = execute(c, { ...flyCmd, lift: "dismantle" }, "local");
+  assert.equal(gone.board["6,0"], c.board["6,0"]);
+  assert.equal(decks(gone.board).size, 0);
+  assert.equal(gone.cash - c.cash, 175);
+});
+test("Rampa açıklığı, yapı çakışması ve kayıt bütünlüğü", () => {
+  const c = flyCity();
+  assert.equal(plan(c, { ...flyCmd, at: { x: 4, z: 0 } }).error, "liftRamp");
+  assert.equal(plan(c, { ...flyCmd, end: { x: 7, z: 0 } }).error, "liftLength");
+  const d = execute(c, flyCmd, "local");
+  assert.equal(
+    plan(d, { type: "house", at: { x: 5, z: 0 }, turn: 0 }).error,
+    "liftBusy",
+  );
+  assert.equal(
+    plan(d, { type: "remove", at: flyCmd.at, turn: 0 }).error,
+    "liftBusy",
+  );
+  const raw = portable({ city: d, title: "İncir", camera: start });
+  assert.equal(decks(restore(raw).city.board).size, 7);
+  const bad = JSON.parse(raw);
+  delete bad.city.board["10,0"].span;
+  assert.throws(() => restore(JSON.stringify(bad)));
+});
+test("Mevcut düz sokak yükseltilir ve alttan sonradan yol geçirilebilir", () => {
+  const c = execute(fresh(21), { ...flyCmd, lift: undefined }, "local");
+  const d = execute(c, { ...flyCmd, at: flyCmd.end, end: flyCmd.at }, "local");
+  assert.equal(c.cash - d.cash, 280);
+  const e = execute(
+    d,
+    { type: "road", at: { x: 6, z: -3 }, end: { x: 6, z: 3 }, turn: 0 },
+    "local",
+  );
+  assert.equal(links(e.board, e.board["6,0"]).length, 2);
+  assert.equal(decks(e.board).size, 7);
+  assert.equal(
+    plan(e, { type: "road", at: { x: 3, z: 0 }, turn: 0 }).error,
+    "liftBusy",
+  );
+});
+
+test("Kuzey-güney hattı, rampa sürekliliği ve bütçe kontrolü", () => {
+  const a = { ...flyCmd, at: { x: 8, z: -4 }, end: { x: 8, z: 4 } };
+  const c = fresh(21);
+  assert.equal(plan(c, a).cost, 370);
+  assert.equal(plan({ ...c, cash: 369 }, a).error, "funds");
+  const d = execute(c, a, "local");
+  const mid = decks(d.board).get("8,0");
+  assert.deepEqual(
+    links(d.board, mid).map((p) => p.z),
+    [-1, 1],
+  );
+  assert.deepEqual(
+    [-3.5, -2.5, -1.5, 0, 1.5, 2.5, 3.5].map((z) => rise(mid.deck, 8, z)),
+    [0, 0.43, 0.86, 0.86, 0.86, 0.43, 0],
+  );
+  assert.equal(
+    plan(d, { ...a, at: { x: 5, z: 0 }, end: { x: 11, z: 0 } }).error,
+    "liftBusy",
+  );
+});
+test("Başkasının alt yolunu değiştirmeden geçit kurma ve sökme", () => {
+  const c = flyCity();
+  c.board["6,0"].owner = "alt";
+  const d = execute(c, flyCmd, "ust");
+  assert.equal(decks(d.board).size, 7);
+  assert.equal(plan(d, { ...flyCmd, lift: "lower" }, "ust").error, "roadOwner");
+  const e = execute(d, { ...flyCmd, lift: "dismantle" }, "ust");
+  assert.equal(decks(e.board).size, 0);
+  assert.equal(e.board["6,0"], c.board["6,0"]);
+});

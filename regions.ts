@@ -1,3 +1,4 @@
+import { decks } from "./viaduct.ts";
 import type { Scene } from "three";
 import type { Board, Piece } from "./city";
 import { region, type viewport } from "./graphics";
@@ -29,7 +30,7 @@ export function districts(scene: Scene) {
     moods = homes;
     index.clear();
     if (cuts !== terrain) for (const id of active.keys()) dirty.add(id);
-    for (const p of Object.values(next)) {
+    for (const p of [...Object.values(next), ...decks(next).values()]) {
       const id = region(p.x) + "," + region(p.z);
       if (!index.has(id)) index.set(id, []);
       index.get(id)!.push(p);
@@ -39,7 +40,14 @@ export function districts(scene: Scene) {
         now = next[id];
       if (old === now) continue;
       const p = old ?? now;
-      if (old?.kind === "bridge" || now?.kind === "bridge") {
+      if (
+        old?.span ||
+        now?.span ||
+        decks(next).has(id) ||
+        decks(board).has(id) ||
+        old?.kind === "bridge" ||
+        now?.kind === "bridge"
+      ) {
         for (const id of active.keys()) dirty.add(id);
         break;
       }

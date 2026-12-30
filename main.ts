@@ -1,3 +1,4 @@
+import { decks, type Lift } from "./viaduct.ts";
 import { wardUI } from "./ward-ui";
 import { middle, palette } from "./wards";
 import { joint, projectPrice } from "./config";
@@ -297,8 +298,11 @@ function catalogue() {
     };
 }
 let zFirst: boolean | undefined;
-let upgradeTab = false;
-function roadMenu(upgrade = false) {
+let upgradeTab = false,
+  flyTab = false,
+  lift: Lift | undefined;
+function roadMenu(upgrade = false, fly = false) {
+  flyTab = fly;
   upgradeTab = upgrade;
   panel.dataset.view = "roads";
   const differences = (k: Road) =>
@@ -309,7 +313,7 @@ function roadMenu(upgrade = false) {
   const keys = (Object.keys(roads) as Road[]).filter(
     (k) => !upgrade || differences(k).length,
   );
-  panel.innerHTML = `<div class="heading">${tabs.roads}<button id="hideMenu" aria-label="${tr.close}">×</button></div><div class="tabs"><button id="newRoad" aria-pressed="${!upgrade}">${tabs.newRoad}</button><button id="widen" aria-pressed="${upgrade}">${tabs.widen}</button></div><div class="goal">${upgrade ? tabs.widenHint : tabs.drag}</div><div class="roadChoices">${keys
+  panel.innerHTML = `<div class="heading">${tabs.roads}<button id="hideMenu" aria-label="${tr.close}">×</button></div><div class="tabs"><button id="newRoad" aria-pressed="${!upgrade && !fly}">${tabs.newRoad}</button><button id="widen" aria-pressed="${upgrade}">${tabs.widen}</button><button id="fly" aria-pressed="${fly}">${tabs.fly}</button></div><div class="goal">${upgrade ? tabs.widenHint : tabs.drag}</div><div class="roadChoices">${keys
     .map((k) => {
       const r = roads[k];
       return `<button id="way-${k}"><b>${Array.from({ length: r.lanes }, (_, i) => (!r.one && i < r.lanes / 2 ? "←" : "→")).join("")}</b>${tabs[k]}<em>${upgrade ? differences(k).join(" / ") : r.cost} 🪙</em></button>`;
@@ -320,12 +324,36 @@ function roadMenu(upgrade = false) {
   el("hideMenu").onclick = () => panel.close();
   el("newRoad").onclick = () => roadMenu();
   el("widen").onclick = () => roadMenu(true);
+  el("fly").onclick = () => roadMenu(false, true);
+  if (fly) {
+    panel.querySelector(".goal")!.textContent = tabs.liftHint;
+    panel.querySelector("p")!.textContent =
+      tabs.liftRate + " · " + config.viaduct + " 🪙";
+    const choices: Lift[] = ["raise", "lower", "dismantle"];
+    panel.querySelector(".roadChoices")!.innerHTML = choices
+      .map(
+        (k, i) =>
+          `<button id="lift-${k}"><b><svg width="50" height="16" viewBox="0 0 50 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="${["M2 13L15 4H35L48 13M17 4V13M33 4V13", "M3 13H47M25 2V10M20 6L25 11L30 6", "M19 2L31 14M31 2L19 14"][i]}"/></svg></b>${tabs[k]}<em>${i ? "" : tabs.street}</em></button>`,
+      )
+      .join("");
+    for (const k of choices)
+      el("lift-" + k).onclick = () => {
+        lift = k;
+        widening = false;
+        road = "street";
+        turn = 0;
+        panel.close();
+        choose("road");
+      };
+    return;
+  }
   if (upgrade) {
     el("grade").hidden = true;
     panel.querySelector("p")!.hidden = true;
   }
   for (const k of keys)
     el("way-" + k).onclick = () => {
+      lift = undefined;
       widening = upgrade;
       road = k;
       turn = 0;
@@ -727,7 +755,7 @@ function renderPanel() {
   if (mode === "supply") return supplyPanel();
   if (mode === "families") return familyPanel();
   if (mode === "decor") return decorPanel();
-  if (mode === "roads") return roadMenu(upgradeTab);
+  if (mode === "roads") return roadMenu(upgradeTab, flyTab);
   if (mode === "catalog") return catalogue();
   panel.dataset.view = "budget";
 
@@ -785,7 +813,7 @@ function renderPanel() {
 }
 function openPanel(which: typeof mode) {
   mode = which;
-  upgradeTab = false;
+  upgradeTab = flyTab = false;
   if (mode === "catalog") {
     query = "";
     filterBy = "all";
@@ -919,7 +947,10 @@ function inspect(p: Point) {
     );
   return ui[k] + " · " + ui.linked;
 }
-clearLots(new Set(Object.keys(occupied(city.board))), ground(city));
+clearLots(
+  new Set([...Object.keys(occupied(city.board)), ...decks(city.board).keys()]),
+  ground(city),
+);
 cityLayer.reset(city.board, ground(city), report.houses);
 life.reset(
   city.board,
@@ -1007,9 +1038,11 @@ function refresh() {
     tip = moving
       ? edits.move + " · " + ui[tool] + " · 0 🪙"
       : tool === "road"
-        ? widening
-          ? tabs.widen + " · " + tabs[road]
-          : tabs[road] + " · " + roads[road].cost + " 🪙"
+        ? lift
+          ? tabs.fly + " · " + tabs[lift]
+          : widening
+            ? tabs.widen + " · " + tabs[road]
+            : tabs[road] + " · " + roads[road].cost + " 🪙"
         : tool === "move"
           ? ""
           : (building(tool)
@@ -1061,13 +1094,15 @@ function refresh() {
       (r.error === "locked" && building(draft.type)
         ? " · " + threshold(city, draft.type) + " 👥"
         : "")
-    : (draft.widen
-        ? tabs.widen + " · " + tabs[road]
-        : draft.decor
-          ? garden[draft.decor]
-          : draft.sculpt
-            ? garden[draft.sculpt]
-            : ui[tool]) +
+    : (draft.lift
+        ? tabs.fly + " · " + tabs[draft.lift]
+        : draft.widen
+          ? tabs.widen + " · " + tabs[road]
+          : draft.decor
+            ? garden[draft.decor]
+            : draft.sculpt
+              ? garden[draft.sculpt]
+              : ui[tool]) +
       (building(tool) ? " · " + sizeText(tool) : "") +
       " · " +
       (r.cost < 0 ? "+" : "−") +
@@ -1093,6 +1128,7 @@ function refresh() {
     !r.error &&
     draft.type !== "remove" &&
     draft.type !== "grade" &&
+    !draft.lift &&
     !connected(r.board).has(key(draft.at))
   )
     tip += " · " + ui.isolated;
@@ -1109,7 +1145,11 @@ function refresh() {
       : draft.sculpt || (r.error && (building(draft.type) || draft.decor))
         ? {}
         : r.board,
-    !r.error && building(draft.type) ? [draft.at] : r.cells,
+    !r.error && draft.lift === "raise"
+      ? r.cells.map((p) => decks(r.board).get(key(p)) ?? p)
+      : !r.error && building(draft.type)
+        ? [draft.at]
+        : r.cells,
     !!r.error || draft.type === "remove",
     ground(city),
   );
@@ -1256,6 +1296,7 @@ function propose(e: PointerEvent) {
           at: anchor ?? p,
           end: p,
           road,
+          lift: tool === "road" ? lift : undefined,
           widen: tool === "road" && widening,
           turn,
           round: true,
@@ -1350,7 +1391,7 @@ function draw() {
     renderer.shadowMap.needsUpdate = true;
   }
   camera.updateMatrixWorld();
-  parcel.draw(camera, x, z, unit);
+  parcel.draw(camera, x, z, unit, tool === "road" && !!lift);
   marker.visible = !!t;
   if (t) marker.position.set(t.x, surface(t.x, t.z, ground(city)) + 0.08, t.z);
   coverage(
@@ -1676,6 +1717,17 @@ function pick(e: PointerEvent) {
     ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -y), v);
     y = surface(v.x, v.z, ground(city));
   }
+  if (tool === "road" && lift && lift !== "raise") {
+    const above = new T.Vector3();
+    for (const offset of [0.91, 0.65, 0.35]) {
+      ray.ray.intersectPlane(
+        new T.Plane(new T.Vector3(0, 1, 0), -y - offset),
+        above,
+      );
+      const q = { x: Math.round(above.x), z: Math.round(above.z) };
+      if (decks(city.board).has(key(q))) return q;
+    }
+  }
   const x = Math.round(v.x),
     z = Math.round(v.z);
   return tile(x, z, ground(city))
@@ -1686,7 +1738,13 @@ function pick(e: PointerEvent) {
 }
 
 function rebuild() {
-  clearLots(new Set(Object.keys(occupied(city.board))), ground(city));
+  clearLots(
+    new Set([
+      ...Object.keys(occupied(city.board)),
+      ...decks(city.board).keys(),
+    ]),
+    ground(city),
+  );
   cityLayer.reset(city.board, ground(city), report.houses);
   life.reset(
     city.board,

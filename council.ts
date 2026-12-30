@@ -1,3 +1,4 @@
+import { decks } from "./viaduct.ts";
 import type { Room, Command } from "./room.ts";
 import { ground, inside, key, plan, type Point, type City } from "./city.ts";
 import {
@@ -284,8 +285,11 @@ export function guard(r: Room, uid: string, next: City, cmd: Command) {
   if (!r.council) return;
   const c = r.council;
   const used = occupied(next.board);
+  const upper = decks(next.board);
   for (const [id, owner] of Object.entries(c.plots)) {
     const p = used[id];
+    if (upper.has(id) && !decks(r.city.board).has(id))
+      ok(owner === uid, "owner");
     if (p && !r.city.board[key(p)]) ok(owner === uid, "owner");
     const [x, z] = id.split(",").map(Number);
     ok(inside(next, { x, z }) && !tile(x, z, ground(next))?.water);

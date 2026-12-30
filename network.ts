@@ -54,7 +54,11 @@ export function connected(board: Board) {
   if (board[key(queue[0])]?.kind !== "road") return reached;
   reached.add(key(queue[0]));
   for (const p of queue) {
-    const kind = board[key(p)].kind;
+    const { kind, span } = board[key(p)];
+    if (span && !reached.has(key(span)) && board[key(span)]?.span) {
+      reached.add(key(span));
+      queue.push(span);
+    }
     for (const n of adjacent(p)) {
       const id = key(used[key(n)] ?? n),
         next = board[id]?.kind;

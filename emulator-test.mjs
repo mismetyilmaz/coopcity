@@ -295,6 +295,24 @@ try {
   assert.equal(snapshot.city.board["11,3"].road, "boulevard");
   await reload.send({ type: "play", cmd: { type: "undo" } });
   close56();
+  const liftRoad = {
+    ...way,
+    at: { x: 5, z: 7 },
+    end: { x: 12, z: 7 },
+    lift: "raise",
+  };
+  await reload.send({ type: "play", cmd: liftRoad });
+  const other = await joinAgain(players[9]);
+  await assert.rejects(
+    other.send({ type: "play", cmd: { ...liftRoad, lift: "dismantle" } }),
+  );
+  const back = await joinAgain(players[8]);
+  const stopLift = back.listen((r) => (snapshot = r), console.error);
+  assert.equal(snapshot.city.board["5,7"].span.x, 12);
+  await back.send({ type: "play", cmd: { ...liftRoad, lift: "lower" } });
+  await back.send({ type: "play", cmd: { type: "undo" } });
+  stopLift();
+  console.log("PASS viaduct, replay, lower, undo and ownership");
   console.log("PASS widening, ownership, replay, undo");
   console.log("PASS neighborhood race, replay, ownership");
   console.log(

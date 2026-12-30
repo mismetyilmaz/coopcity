@@ -1,3 +1,4 @@
+import { rampLinks } from "./viaduct.ts";
 import { roads } from "./config.ts";
 import { key, joined, fixed, adjacent } from "./network.ts";
 import { elevation, type Cuts } from "./world.ts";
@@ -12,6 +13,7 @@ export const asphaltColor = "#535a60";
 export const roadHeight = (x: number, z: number, cuts: Cuts) =>
   Math.max(0, elevation(x, z, cuts)) + 0.057;
 export function links(board: Board, p: Piece) {
+  if (p.deck) return rampLinks(board, p);
   return adjacent(p)
     .map((q) => board[key(q)])
     .filter(
@@ -28,7 +30,8 @@ export function links(board: Board, p: Piece) {
         ) &&
         joined(p, q) &&
         (p.z === q.z || !(fixed(p) && fixed(q))),
-    );
+    )
+    .concat(rampLinks(board, p));
 }
 export function exits(board: Board, p: Piece) {
   return links(board, p).filter((q) => {

@@ -1,3 +1,4 @@
+import { rise } from "./viaduct.ts";
 import { joint } from "./config.ts";
 import { monument } from "./monuments.ts";
 import { ornament } from "./decorations.ts";
@@ -78,7 +79,11 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
     };
     const shade = bad ? "#fa3841" : "#24ee84";
     for (const p of points ?? Object.values(board)) {
-      const piece = board[key(p)];
+      const piece =
+        "deck" in p && p.deck
+          ? (p as import("./city.ts").Piece)
+          : board[key(p)];
+      const deck = piece?.deck;
       const turn =
         piece?.axis === "z"
           ? 1
@@ -90,7 +95,7 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
                 : frontage(board, piece, piece.turn)
               : 0;
       const height = (x: number, z: number) =>
-        Math.max(0, elevation(x, z, cuts));
+        Math.max(0, elevation(x, z, cuts)) + (deck ? rise(deck, x, z) : 0);
       const base = height(p.x, p.z);
       const origin = piece ? center(piece) : p;
       const [width, depth] =
@@ -209,6 +214,41 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
       }
       if (piece.kind === "road") {
         pavement(piece, board, box);
+        if (deck) {
+          const vertical = deck.start.x === deck.end.x;
+          const cross = (
+            a: number,
+            y: number,
+            b: number,
+            w: number,
+            h: number,
+            d: number,
+            c: string,
+          ) => (vertical ? box(b, y, a, d, h, w, c) : box(a, y, b, w, h, d, c));
+          const lift = rise(deck, p.x, p.z);
+          cross(0, -0.065, 0, 1, 0.076, 0.74, "#92999c");
+          for (const side of [-1, 1]) {
+            cross(0, -0.045, side * 0.365, 1, 0.083, 0.045, "#466567");
+            cross(0, 0.155, side * 0.347, 1, 0.026, 0.032, "#f8d699");
+            for (const x of [-0.35, 0, 0.35])
+              cross(x, 0.115, side * 0.347, 0.026, 0.09, 0.026, "#53656b");
+          }
+          if (!board[key(p)] && lift > 0.35) {
+            cross(0, -0.136, 0, 0.24, 0.09, 0.67, "#b8b6aa");
+            for (const s of [-1, 1]) {
+              cross(
+                0,
+                -lift / 2 - 0.06,
+                s * 0.205,
+                0.16,
+                lift - 0.09,
+                0.125,
+                "#d6d3c6",
+              );
+              cross(0, -lift + 0.01, s * 0.205, 0.28, 0.09, 0.23, "#899494");
+            }
+          }
+        }
         if (p.x === entry.x && p.z === entry.z) {
           for (const a of [-0.43, 0.43])
             box(0, 0.345, a, 0.032, 0.69, 0.04, "#394845");

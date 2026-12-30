@@ -1,3 +1,4 @@
+import { validDecks } from "./viaduct.ts";
 import { validWards, type Ward } from "./wards.ts";
 import { decorCost, landCost } from "./config.ts";
 import type { Stamp } from "./world.ts";
@@ -171,8 +172,13 @@ export function restore(raw: string): Save {
       );
       used.add(key(q));
     }
+    valid(
+      p.span === undefined ||
+        (!!p.span && point(p.span) && inside(city, p.span)),
+    );
     city.board[id] = p;
   }
+  valid(validDecks(city.board));
   for (const id in entrance()) valid(city.board[id]?.kind === "road");
   valid(
     [v.x, v.z, v.angle, v.scale].every(Number.isFinite) &&

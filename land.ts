@@ -109,7 +109,13 @@ export function land(scene: T.Scene, buy: (side: Side, size: number) => void) {
       for (const y of [u, d]) rect(mid, y, r - l, w, m, k);
     }
   }
-  function draw(camera: T.Camera, x: number, z: number, unit: number) {
+  function draw(
+    camera: T.Camera,
+    x: number,
+    z: number,
+    unit: number,
+    hide = false,
+  ) {
     const b = bounds(city);
     for (const { side, button } of controls) {
       const horizontal = side === "east" || side === "west",
@@ -129,6 +135,7 @@ export function land(scene: T.Scene, buy: (side: Side, size: number) => void) {
       const left = ((1 + v.x) * innerWidth) / 2,
         top = ((1 - v.y) * innerHeight) / 2;
       button.hidden =
+        hide ||
         !offer(city, side) ||
         left < 24 ||
         Math.abs(out - (horizontal ? x : z)) > 11 ||

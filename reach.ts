@@ -19,8 +19,8 @@ export function walk(
   const distance = new Map<string, number>(),
     queue: Piece[] = [];
   function visit(p: Piece, n: number) {
-    const id = key(p);
-    if (!distance.has(id) && active.has(id)) {
+    const id = (p.deck ? "^" : "") + key(p);
+    if (!distance.has(id) && (p.deck || active.has(id))) {
       distance.set(id, n);
       queue.push(p);
     }
@@ -33,9 +33,10 @@ export function walk(
       }
   for (let i = 0; i < queue.length; i++) {
     const p = queue[i],
-      n = distance.get(key(p))!;
+      n = distance.get((p.deck ? "^" : "") + key(p))!;
     if (n < limit) for (const q of links(board, p)) visit(q, n + 1);
   }
+  for (const id of distance.keys()) if (id.startsWith("^")) distance.delete(id);
   return distance;
 }
 
