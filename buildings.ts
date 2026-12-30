@@ -1,3 +1,4 @@
+import { scaffold } from "./worksite.ts";
 import { railway } from "./rail-model.ts";
 import { isTrack, trackFor } from "./rail.ts";
 import { colors as busColors } from "./transit.ts";
@@ -32,6 +33,11 @@ import { service, home, building } from "./config.ts";
 import * as T from "three";
 import { adjacent, key, type Board, type Point } from "./city.ts";
 import { tile } from "./world.ts";
+export const windowGlass = new T.MeshStandardMaterial({
+  color: "#365461",
+  emissive: "#ffbe62",
+  emissiveIntensity: 0,
+});
 const smallCrown = new T.DodecahedronGeometry(0.5, 0);
 const crown = new T.DodecahedronGeometry(0.5, 1);
 const forms = {
@@ -69,6 +75,7 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
     cuts: Cuts = [],
     simple = false,
     moods?: ReadonlyMap<Point, { happy: number }>,
+    stages?: ReadonlyMap<string, number>,
   ) => {
     if (roads) {
       scene.remove(roads);
@@ -79,6 +86,7 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
       tints: number[] = [],
       indices: number[] = [];
     const pieces: [T.Matrix4, string][] = [];
+    const windows: typeof pieces = [];
     const leaves: typeof pieces = [];
     const extra: Record<Form, typeof pieces> = {
       orb: leaves,
@@ -166,7 +174,12 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
           .setPosition(x, y, z);
         m.premultiply(root);
         if (!bend) {
-          pieces.push([m, ghost ? shade : color]);
+          if (
+            !ghost &&
+            (color === "#365461" || color === "#405f6b" || color === "#547681")
+          )
+            windows.push([m, "#ffffff"]);
+          else pieces.push([m, ghost ? shade : color]);
           return;
         }
         const shape = roadBox(w, d),
@@ -219,6 +232,11 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
           depth - 0.052,
           "#96816c",
         );
+        const stage = stages?.get(key(piece));
+        if (stage) {
+          scaffold(box, width, depth, stage);
+          continue;
+        }
         box(0, 0.008, 0, width - 0.027, 0.054, depth - 0.027, "#d3c4ae");
         if (
           piece.plot &&
@@ -795,7 +813,11 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
     meshes.length = 0;
     function batch(geometry: T.BufferGeometry, parts: typeof pieces) {
       if (!parts.length) return;
-      const mesh = new T.InstancedMesh(geometry, mat, parts.length);
+      const mesh = new T.InstancedMesh(
+        geometry,
+        parts === windows ? windowGlass : mat,
+        parts.length,
+      );
       parts.forEach(([m, c], i) => {
         mesh.setMatrixAt(i, m);
         mesh.setColorAt(i, new T.Color(c));
@@ -818,6 +840,7 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
     }
     lettering?.finish();
     batch(cube, pieces);
+    batch(cube, windows);
     for (const k of Object.keys(extra) as Form[])
       batch(simple && k === "orb" ? smallCrown : forms[k], extra[k]);
   };

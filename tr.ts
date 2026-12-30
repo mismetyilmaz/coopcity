@@ -871,3 +871,15 @@ export const chronicle = {
   later: "Yeni baskı her üç oyun gününde bir çıkar.",
   record: "Ödül hesabı için gün sonu bekleniyor.",
 };
+
+export const skies = {
+  title: "Atmosfer",
+  auto: "Şehir takvimi",
+  spring: "İlkbahar yağmuru",
+  summer: "Yaz güneşi",
+  autumn: "Sonbahar akşamı",
+  winter: "Kış karı",
+  night: "Gece",
+  seasons: ["İlkbahar", "Yaz", "Sonbahar", "Kış"],
+  hint: "Seçim yalnızca senin görünümünü ve çevre seslerini değiştirir.",
+};

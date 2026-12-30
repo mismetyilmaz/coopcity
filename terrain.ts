@@ -32,6 +32,7 @@ function chunk(
   oz: number,
   cuts: Cuts,
   map: T.Texture,
+  season: number,
 ) {
   const cx = ox + 7.5,
     cz = oz + 7.5;
@@ -116,6 +117,9 @@ function chunk(
             new T.Color("#d6b781"),
             Math.max(0, Math.min(1, (1.99 + n - d) * 2.6)),
           );
+        if (season === 3) col.lerp(new T.Color("#d3e3ef"), 0.84);
+        else if (season === 2) col.lerp(new T.Color("#d7a05c"), 0.44);
+        else if (season === 1) col.lerp(new T.Color("#9fb850"), 0.26);
         colors.setXYZ(i, col.r, col.g, col.b);
       }
       pos.needsUpdate = colors.needsUpdate = true;
@@ -227,18 +231,46 @@ function chunk(
                 w,
                 (0.8 - n * 0.052) * s,
                 w,
-                ["#245744", "#296745", "#327750", "#458950", "#61a05a"][n],
+                season === 3 && n >= 2
+                  ? "#c2dce2"
+                  : ["#245744", "#296745", "#327750", "#458950", "#61a05a"][n],
               );
             }
           } else {
             const color = [
-              "#699c41",
-              "#82ac49",
-              "#588b48",
-              "#b1bc48",
-              "#dc8e52",
-              "#d89985",
-            ][Math.floor(rand() * 6)];
+              [
+                "#85af51",
+                "#8abc5b",
+                "#ffadbb",
+                "#b1bc48",
+                "#f4baba",
+                "#629b49",
+              ],
+              [
+                "#508a43",
+                "#629d47",
+                "#3c8741",
+                "#9bbd38",
+                "#539245",
+                "#82aa46",
+              ],
+              [
+                "#ba4e26",
+                "#ed9d34",
+                "#dc7033",
+                "#cd5033",
+                "#eaaa44",
+                "#ac4628",
+              ],
+              [
+                "#bcd6e1",
+                "#d8ebfa",
+                "#a8c7c9",
+                "#bedadf",
+                "#adcbd2",
+                "#d7e7e9",
+              ],
+            ][season][Math.floor(rand() * 6)];
             for (let n = 0; n < 6; n++) {
               const a = n * 1.257,
                 r = n === 5 ? 0 : 0.244 * s;
@@ -329,7 +361,7 @@ export function landscape(scene: T.Scene) {
         const id = i + "," + j;
         keep.add(id);
         if (chunks.has(id)) continue;
-        const m = chunk(scene, i, j, cuts, map);
+        const m = chunk(scene, i, j, cuts, map, season);
         m.grid.visible = showGrid;
         m.clearLots(occupied, cuts);
         chunks.set(id, m);
@@ -342,10 +374,17 @@ export function landscape(scene: T.Scene) {
       }
     return changed;
   }
-  let showGrid = true;
+  let showGrid = true,
+    season = 0;
   return {
     clearLots,
     focus,
+    setSeason(n: number) {
+      if (n === season) return;
+      season = n;
+      for (const m of chunks.values()) m.dispose();
+      chunks.clear();
+    },
     setGrid(value: boolean) {
       showGrid = value;
       for (const m of chunks.values()) m.grid.visible = value;

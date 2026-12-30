@@ -1,3 +1,7 @@
+import { climate, ambience, looks, type Look } from "./climate";
+import { atmosphere } from "./atmosphere";
+import { skies } from "./tr";
+import { windowGlass } from "./buildings";
 import type { City } from "./city.ts";
 import { begin, rank } from "./story.ts";
 import { chronicle as ct57 } from "./tr.ts";
@@ -131,12 +135,87 @@ Object.assign(sun.shadow.camera, {
 });
 sun.shadow.mapSize.setScalar(presets[quality].shadow || 1024);
 sun.shadow.normalBias = 0.025;
-scene.add(new T.HemisphereLight(0xfffaff, 0xf4ded9, 1.65), sun);
+const hemi = new T.HemisphereLight(0xfffaff, 0xf4ded9, 1.65);
+scene.add(hemi, sun);
+const weatherFX = atmosphere(scene);
+let look: Look = "auto",
+  dayStart = performance.now(),
+  lastWeatherDay = -1,
+  lastSound = -1000;
+const skyDay = new T.Color("#a6dedb"),
+  skyDusk = new T.Color("#ecb288"),
+  skyNight = new T.Color("#344774");
+function updateAir(now: number) {
+  if (lastWeatherDay !== city.day) {
+    lastWeatherDay = city.day;
+    dayStart = now;
+  }
+  const c = climate(
+    city.day,
+    city.seed ?? 0,
+    Math.max(0, (now - dayStart) / (config.daySeconds * 1000)),
+    look,
+  );
+  const rain = c.weather === "rain";
+  setSeason(c.season);
+  const badge = el("skyBadge");
+  if (badge) {
+    const icon =
+      c.night > 0.55
+        ? "🌙"
+        : rain
+          ? "🌧️"
+          : c.weather === "snow"
+            ? "🌨️"
+            : c.weather === "leaves"
+              ? "🍂"
+              : "☀️";
+    if (badge.textContent !== icon) badge.textContent = icon;
+    badge.title = skies.seasons[c.season];
+  }
+  const night = c.night;
+  sun.intensity = (rain ? 1.13 : 2.15) * (1 - 0.87 * night);
+  hemi.intensity = 1.65 - night * 0.83;
+  hemi.color.set("#fffaff").lerp(skyNight, night * 0.64);
+  sun.color.set("#ffecc8").lerp(skyDusk, c.dusk).lerp(skyNight, night);
+  (scene.background as T.Color)
+    .copy(skyDay)
+    .lerp(skyDusk, c.dusk)
+    .lerp(skyNight, night);
+  windowGlass.emissiveIntensity = night * 1.27;
+  life.update(now, rain, night);
+  const r = Math.min(
+    40,
+    Math.hypot(innerWidth, innerHeight / 0.7474) /
+      (2 *
+        state.scale *
+        Math.max(
+          innerWidth / 23,
+          innerHeight / 16,
+          Math.min(innerWidth, innerHeight) / 12,
+        )),
+  );
+  weatherFX.update(
+    reduced.matches ? 0 : now,
+    c,
+    state,
+    ground(city),
+    city.board,
+    quality,
+    r,
+    cityLayer.stages,
+  );
+  if (now - lastSound > 480) {
+    lastSound = now;
+    play.environment(ambience(city.board, ground(city), state), rain, night);
+  }
+}
+
 const life = streetLife(scene);
 highway(scene);
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 let lastLife = 0;
-const { focus, clearLots, setGrid } = landscape(scene);
+const { focus, clearLots, setGrid, setSeason } = landscape(scene);
 const marker = new T.Mesh(
   new T.BoxGeometry(1, 0.045, 1),
   new T.MeshBasicMaterial({ color: 0xfff5a1, transparent: true, opacity: 0.8 }),
@@ -650,6 +729,12 @@ function saveGame() {
 window.addEventListener("pagehide", saveGame);
 const coop = online(
   (next, changed) => {
+    if (changed)
+      cityLayer.track(
+        !soloName && onlineStarted && !reduced.matches ? city.board : undefined,
+        next.board,
+        performance.now(),
+      );
     if (!soloName && onlineStarted) celebrate(city, next, coop.uid);
     if (soloName || !onlineStarted) {
       state = { ...arrival };
@@ -673,6 +758,9 @@ const coop = online(
     send({ type: "select", ...p });
   },
   (title, save) => {
+    cityLayer.track(undefined, {}, 0);
+    lastWeatherDay = -1;
+    look = "auto";
     soloName = title;
     city = save
       ? { ...save.city, multiLot: true, legacyRadius: false }
@@ -890,7 +978,7 @@ function hud() {
     }
   }
   const b = report;
-  stats.innerHTML = `<b>☀️ ${eco.day} ${city.day}</b> <b>👥 ${b.people}</b> <b>🙂 %${b.happiness}</b> <b>🪙 ${signed(b.net)}</b> ▾`;
+  stats.innerHTML = `<b><i id="skyBadge">☀️</i> ${eco.day} ${city.day}</b> <b>👥 ${b.people}</b> <b>🙂 %${b.happiness}</b> <b>🪙 ${signed(b.net)}</b> ▾`;
   stats.title =
     eco.budget + " · " + ct57.title + " · " + ct57.names[rank(city.peak)];
   if (panel.open) renderPanel();
@@ -1560,6 +1648,14 @@ function commit(cmd: Parameters<typeof execute>[1]) {
       window.alert(backups.auto);
     }
   }
+  if (changed)
+    cityLayer.track(
+      !reduced.matches && "at" in cmd && !("from" in cmd && cmd.from)
+        ? city.board
+        : undefined,
+      next.board,
+      performance.now(),
+    );
   celebrate(city, next, "local");
   city = next;
   if (cmd.type === "ward") neighborhoods.result(true);
@@ -1907,10 +2003,15 @@ function frame(now: number) {
     !dialog.open &&
     !namesUI.modal.open &&
     now - lastLife > presets[quality].interval;
+  if (cityLayer.progress(now, quality, reduced.matches)) {
+    dirty = true;
+    renderer.shadowMap.needsUpdate = true;
+  }
   if (animate) {
-    life.update(now);
+    updateAir(now);
     lastLife = now;
   }
+  if (dirty && !animate) updateAir(now);
   if (dirty) draw();
   else if (animate) render();
   if (
@@ -2097,6 +2198,7 @@ function pick(e: PointerEvent) {
 }
 
 function rebuild() {
+  weatherFX.reset(city.board);
   clearLots(
     new Set([
       ...Object.keys(occupied(city.board)),
@@ -2161,6 +2263,17 @@ function showViews() {
     "beforeend",
     `<fieldset id="quality"><legend>${gfx.title}</legend>${(Object.keys(presets) as Quality[]).map((k) => `<button id="quality-${k}" aria-pressed="${k === quality}">${gfx[k]}</button>`).join("")}</fieldset><button id="monitor" aria-pressed="${!meter.hidden}">${gfx.monitor}</button>`,
   );
+  views.insertAdjacentHTML(
+    "beforeend",
+    `<fieldset id="skyOptions"><legend>${skies.title}</legend>${looks.map((k, i) => `<button id="sky-${k}" aria-pressed="${look === k}">${["📅", "🌧️", "☀️", "🍂", "❄️", "🌙"][i]} ${skies[k]}</button>`).join("")}<small>${skies.hint}</small></fieldset>`,
+  );
+  for (const k of looks)
+    el("sky-" + k).onclick = () => {
+      look = k;
+      lastSound = -1000;
+      dirty = true;
+      views.close();
+    };
   el("monitor").onclick = () => {
     meter.hidden = !meter.hidden;
     measureStart = frames = 0;

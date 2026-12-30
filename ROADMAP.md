@@ -41,6 +41,6 @@ Her adım ayrı oynanabilir sürüm. Komut ve kayıt uyumluluğu, otomatik test,
 - Yerleşimden dünya şehrine dokuz nüfus basamağı, yapı kilitleri, kutlama ve ortak ödüller. Süresiz bireysel ve ortak görevler.
 - Çiykent Postası için gerçek olay kaydı, birkaç günde bir Türkçe gazete, çevrimdışı şablonlar.
 
-## 5.8 • Atmosfer
+## 5.8 • Atmosfer (tamamlandı)
 - Dört mevsim, yaprak, kar, yağmur ve şemsiye. Sokak lambaları, farlar, tekne ve kuşlar.
 - Vinç ve iskelelerle aşamalı inşaat, konuma bağlı doğa, kıyı ve kent sesleri. Düşük grafik ayarında maliyeti sınırla.

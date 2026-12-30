@@ -14,8 +14,11 @@ export function hash(x: number, z: number, s: number) {
 }
 export function riverDistance(x: number, z: number, seed?: number) {
   if (!seed && Math.abs(x) < 24) return Math.abs(x - riverX(z));
+  return Math.abs(x - riverCenter(Math.round((x + 6) / 54), z, seed));
+}
+export function riverCenter(band: number, z: number, seed?: number) {
+  if (!seed && band === 0) return riverX(z);
   const s = seed ?? 0,
-    band = Math.round((x + 6) / 54),
     phase = hash(band, 0, s) * 6.28;
   const center =
     band * 54 -
@@ -24,7 +27,7 @@ export function riverDistance(x: number, z: number, seed?: number) {
     2 * Math.sin(0.21 * z + hash(band, 1, s) * 6.28) +
     4 * hash(band, 2, s) -
     2;
-  return Math.abs(x - center);
+  return center;
 }
 export function motorway(x: number, z: number) {
   return x >= 21 && x <= 26 && Math.abs(z) <= 96;

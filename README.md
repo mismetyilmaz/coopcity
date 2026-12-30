@@ -1,6 +1,6 @@
 # Çiykent • Söğüt Vadisi
 
-Sürüm 5.7. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
+Sürüm 5.8. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
 
 ## Ana menü
 
@@ -484,3 +484,11 @@ Sol üstteki şehir amblemine dokun. Rozette mevcut seviye yazar. Aynı ekrana �
 - **Gazete** şehir başlarken ilk baskıyı çıkarır. Ardından üç oyun gününde bir yayımlanır. Son altı baskı ve 21 günlük özet kayıtlıdır. Çiykent Postası gün sonlarındaki nüfus, mutluluk ve bağlı yapı sayılarını kullanır. Bir yapı türü önceki gün etkin değilken etkinleşirse günlükte görünür. Aynı gün yapılıp kaldırılan yapılar rapora girmez. Gazete çevrimdışı da hazırlanır.
 
 Üretim derlemesini 127.0.0.1:4181 üzerinde çalıştır. `node story-test.mjs` masaüstü, dikey ve yatay mobil ekranlarda rozet, görev, gazete ve bütçeye geri dönüşü sınar. `npm test` kayıt aktarımını, eşikleri ve ödül hesaplarını denetler. `node emulator-test.mjs` iki oturumun aynı oyun gününü ilerletmesini ve yeniden katılımı da sınar. Bu test gerçek bir oyun günü bekler.
+
+## 5.8 • Atmosfer
+
+Her mevsim 6 oyun günü sürer. 24 gün sonra yeniden ilkbahar başlar. Kamera menüsündeki **Atmosfer** bölümünden yağmuru, yaz güneşini, sonbahar akşamını, karı veya geceyi seçebilirsin. **Şehir takvimi** otomatik geçişleri geri getirir. Bu seçim yalnızca senin görüntünü ve çevre seslerini etkiler. Kıyı, doğa ve şehir sesleri kamera konumuna göre karışır. Nota düğmesi tüm sesleri kapatır.
+
+Yeni binaların hizmet ve gelirleri hemen başlar. İnşaat animasyonu normalde 4,1 saniye, düşük kalitede 2,6 saniye sürer. Cihazın hareketi azaltma ayarında animasyon atlanır. Hava efektleri düşük, orta ve yüksek kalitede sırasıyla en fazla 60, 240 ve 480 parçacık kullanır.
+
+Arayüz testi için üretim derlemesini 127.0.0.1 adresinde 4181 numaralı portta sunarken ayrı terminalde `node atmosphere-test.mjs` çalıştır. Test Playwright ve Chromium kullanır.

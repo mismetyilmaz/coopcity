@@ -1537,3 +1537,9 @@ body:has(#tunnelOverlay:not([hidden])) #pins {visibility:hidden}
 .figures{border-block:1px solid #bcc3a3;padding:8px 0}.figures div{flex:1}.figures b{display:block;font-size:22px}
 .dailyLog{text-align:left;margin-top:14px;line-height:1.6}.dailyLog>b{color:#8b4f25}
 .issues{margin:10px 0}.issues button{background:#e1edd8;color:#214631;flex:1;min-height:44px}.issues button:disabled{opacity:.55}
+#skyBadge{display:inline;font-style:normal}
+#skyOptions{display:grid;grid-template-columns:1fr 1fr;gap:5px;border:1px solid #d3dfc8;border-radius:16px;margin:10px 0;padding:9px;min-width:0}
+#views #skyOptions button{background:#e6edd9;color:#1c5948;font-size:13px;white-space:normal;line-height:1.25;height:auto;min-height:45px;padding:5px}
+#views #skyOptions button[aria-pressed=true]{background:#216a53;color:white}
+#skyOptions small{grid-column:1/-1;font-size:12px;color:#526548}
+@media(max-height:480px){#skyOptions{grid-column:1/-1}}

@@ -44,3 +44,5 @@ Müzik ve işlem sesleri sound.ts içinde özgün nota dizileri ve Web Audio API
 5.6g • Hat renkli otobüsler, durak çatıları ve yolcular kod içinde Three.js geometrileriyle üretildi.
 
 5.6h • Raylar, traversler, tren istasyonları, tramvay durakları ve vagonlar Three.js geometrileriyle kod içinde üretildi.
+
+- 5.8 atmosferi için kuşlar, tekneler, şemsiyeler, iskeleler, vinçler ve ışık efektleri Three.js ile kodla üretildi. Çevre sesleri Web Audio ile sentezlendi. Harici ses kaydı kullanılmadı.

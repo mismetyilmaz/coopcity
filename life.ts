@@ -171,6 +171,26 @@ export function streetLife(scene: T.Scene) {
     models.setMatrixAt(n, work);
     models.setColorAt(n++, color.set(c));
   }
+  const covers = new T.InstancedMesh(
+    new T.ConeGeometry(0.172, 0.102, 8),
+    new T.MeshStandardMaterial({ side: T.DoubleSide }),
+    160,
+  );
+  const beams = new T.InstancedMesh(
+    new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+    new T.MeshBasicMaterial({
+      color: "#ffe695",
+      transparent: true,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+    }),
+    320,
+  );
+  for (const mesh of [covers, beams]) {
+    mesh.frustumCulled = false;
+    mesh.count = 0;
+    scene.add(mesh);
+  }
   function car(paint: string) {
     cube(0, 0.064, 0, 0.378, 0.082, 0.171, paint);
     cube(-0.021, 0.129, 0, 0.217, 0.069, 0.153, "#2f444e");
@@ -178,6 +198,13 @@ export function streetLife(scene: T.Scene) {
     for (const s of [-1, 1]) {
       for (const f of [-1, 1])
         cube(0.115 * f, 0.039, s * 0.083, 0.069, 0.068, 0.022, "#242932");
+      if (beams.material.opacity > 0.01 && beams.count < 320) {
+        work
+          .makeScale(0.335, 1, 0.081)
+          .setPosition(0.36, 0.042, 0.052 * s)
+          .premultiply(moving);
+        beams.setMatrixAt(beams.count++, work);
+      }
       cube(0.19, 0.071, 0.052 * s, 0.01, 0.027, 0.04, "#fff4b4");
       cube(-0.19, 0.071, 0.052 * s, 0.01, 0.024, 0.046, "#a51619");
     }
@@ -244,7 +271,9 @@ export function streetLife(scene: T.Scene) {
   }
 
   let last = 0;
-  function update(now: number) {
+  function update(now: number, rain = false, night = 0) {
+    covers.count = beams.count = 0;
+    beams.material.opacity = night * 0.48;
     const dt = Math.max(0, Math.min(0.18, (now - last) / 1000));
     last = now;
     lights.update(now);
@@ -460,6 +489,15 @@ export function streetLife(scene: T.Scene) {
           moving.scale(new T.Vector3(0.81, 0.81, 0.81));
           cube(-0.04, 0.14, 0, 0.046, 0.09, 0.084, "#eeac37");
         }
+        if (rain && covers.count < 160) {
+          cube(0.055, 0.252, 0.044, 0.01, 0.238, 0.01, "#493e3d");
+          work.makeTranslation(0.054, 0.361, 0.044).premultiply(moving);
+          covers.setMatrixAt(covers.count, work);
+          covers.setColorAt(
+            covers.count++,
+            color.set(["#f56c4b", "#ffbf32", "#25a1bb", "#9055b4"][style % 4]),
+          );
+        }
         const stride = trip.waiting ? 0 : Math.sin(now * 0.008 + style) * 0.48;
         cube(0, 0.132, 0, 0.055, 0.087, 0.078, paint);
         cube(0, 0.201, 0, 0.057, 0.061, 0.056, "#e2a276");
@@ -507,6 +545,11 @@ export function streetLife(scene: T.Scene) {
         .setPosition(p);
       car(["#e75539", "#ffeabf", "#5992a6", "#ece5d1", "#e2a443"][style % 5]);
     });
+    if (covers.count) {
+      covers.instanceMatrix.needsUpdate = true;
+      covers.instanceColor!.needsUpdate = true;
+    }
+    if (beams.count) beams.instanceMatrix.needsUpdate = true;
     wheels.instanceMatrix.needsUpdate = true;
     models.count = n;
     models.instanceMatrix.needsUpdate = true;

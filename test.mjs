@@ -1731,3 +1731,87 @@ test("Çiykent Postası üç günde bir basılır ve eski sayılar güncel durum
   assert.equal(c.story.news.length, 6);
   assert.equal(c.story.log.length, 21);
 });
+
+import { climate, boatAt, ambience } from "./climate.ts";
+import { atmosphere } from "./atmosphere.ts";
+import { districts } from "./regions.ts";
+
+test("Altı günlük mevsimler, yağış ve gece döngüsü", () => {
+  assert.deepEqual(
+    [1, 7, 13, 19, 25].map((d) => climate(d, 21, 0).season),
+    [0, 1, 2, 3, 0],
+  );
+  assert.equal(climate(2, 21, 0).weather, "rain");
+  assert.equal(climate(20, 21, 0).weather, "snow");
+  assert.equal(climate(1, 21, 0.8).night, 1);
+  assert.equal(climate(20, 21, 0.8, "summer").night, 0);
+  const c = fresh(21);
+  for (const z of [-80, 0, 40]) {
+    const boat = boatAt(0, z, 21);
+    assert(boat.wet);
+    assert(ambience(c.board, ground(c), boat).water > 0.8);
+  }
+});
+test("Kar hareketi ve kaliteye göre parçacık sınırı", () => {
+  const c = fresh(21),
+    scene = new Scene(),
+    air = atmosphere(scene);
+  air.reset(c.board);
+  const draw = (ms, q, day = 20) =>
+    air.update(
+      ms,
+      climate(day, 21, 0),
+      { x: 10, z: 0 },
+      ground(c),
+      c.board,
+      q,
+      12,
+    );
+  const snow = scene.children.find((m) => m.instanceMatrix.count === 480);
+  draw(100, "low");
+  assert.equal(snow.count, 60);
+  const before = snow.instanceMatrix.array.slice();
+  draw(200, "low");
+  assert.notDeepEqual(snow.instanceMatrix.array, before);
+  draw(300, "high");
+  assert.equal(snow.count, 480);
+  assert(snow.instanceMatrix.array.every(Number.isFinite));
+  draw(400, "medium", 1);
+  assert.equal(snow.count, 0);
+});
+test("İnşaat yalnızca yeni yapılarda başlar ve hareket azaltıldığında biter", () => {
+  const layer = districts(new Scene()),
+    b = { "5,1": { kind: "house", x: 5, z: 1 } };
+  layer.track(undefined, b, 0);
+  assert.equal(layer.stages.size, 0);
+  layer.track({}, b, 100);
+  for (const [ms, stage] of [
+    [100, 1],
+    [1300, 2],
+    [2700, 3],
+    [4200, undefined],
+  ]) {
+    layer.progress(ms, "high", false);
+    assert.equal(layer.stages.get("5,1"), stage);
+  }
+  layer.track({}, b, 5000);
+  layer.progress(5001, "high", true);
+  assert.equal(layer.stages.size, 0);
+});
+test("Yağmurda şemsiyeler, geceleri araç farları", () => {
+  const c = run(fresh(21), cmd("road", 14, 0, { x: 5, z: 0 }));
+  const scene = new Scene(),
+    life = streetLife(scene);
+  life.reset(c.board, ground(c), [], 1);
+  life.update(100, true, 1);
+  for (const n of [160, 320]) {
+    const m = scene.children.find((x) => x.instanceMatrix?.count === n);
+    assert(m.count > 0);
+  }
+  life.update(200);
+  for (const n of [160, 320])
+    assert.equal(
+      scene.children.find((x) => x.instanceMatrix?.count === n).count,
+      0,
+    );
+});

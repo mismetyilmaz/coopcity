@@ -15,6 +15,28 @@ export function sound(button: HTMLButtonElement) {
     master: GainNode,
     next = 0,
     index = 0;
+  const beds: GainNode[] = [];
+  let nextBird = 0;
+  function environment(
+    zone: { town: number; water: number; nature: number },
+    rain: boolean,
+    night: number,
+  ) {
+    if (!ctx || muted || ctx.state !== "running" || document.hidden) return;
+    const time = ctx.currentTime;
+    const volume = [
+      zone.water * 0.105,
+      zone.town * 0.12,
+      zone.nature * 0.072,
+      rain ? 0.048 : 0,
+    ];
+    beds.forEach((gain, i) => gain.gain.setTargetAtTime(volume[i], time, 0.55));
+    if (time >= nextBird && zone.nature > 0.35 && !rain && night < 0.34) {
+      note(96, time, 0.14, 0.012);
+      note(101, time + 0.18, 0.19, 0.009);
+      nextBird = time + 5 + Math.random() * 6;
+    }
+  }
   let muted = localStorage.getItem("quiet") === "1";
   function display() {
     button.textContent = muted ? "🔇" : "🎵";
@@ -63,6 +85,23 @@ export function sound(button: HTMLButtonElement) {
       ctx = new AudioContext();
       master = ctx.createGain();
       master.connect(ctx.destination);
+      const noise = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
+      const data = noise.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      for (const freq of [950, 130, 410, 3400]) {
+        const src = ctx.createBufferSource(),
+          filter = ctx.createBiquadFilter(),
+          gain = ctx.createGain();
+        src.buffer = noise;
+        src.loop = true;
+        filter.type = "bandpass";
+        filter.frequency.value = freq;
+        filter.Q.value = 0.64;
+        gain.gain.value = 0;
+        beds.push(gain);
+        src.connect(filter).connect(gain).connect(master);
+        src.start(0, Math.random() * 2);
+      }
     }
     if (ctx.state === "suspended") void ctx.resume();
     schedule();
@@ -109,5 +148,5 @@ export function sound(button: HTMLButtonElement) {
     if (ctx) master.gain.setTargetAtTime(muted ? 0 : 1, ctx.currentTime, 0.015);
   };
   display();
-  return play;
+  return Object.assign(play, { environment });
 }

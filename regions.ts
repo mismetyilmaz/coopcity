@@ -1,9 +1,11 @@
+import { canBuild, constructionStage } from "./climate.ts";
+import type { Quality } from "./graphics.ts";
 import { decks } from "./viaduct.ts";
 import type { Scene } from "three";
 import type { Board, Piece } from "./city";
-import { region, type viewport } from "./graphics";
+import { region, type viewport } from "./graphics.ts";
 import type { Cuts } from "./world";
-import { layer } from "./buildings";
+import { layer } from "./buildings.ts";
 
 // Geometry is local, but frontage, junctions and bridge ends use the full board.
 function happyStage(n: number) {
@@ -18,6 +20,42 @@ export function districts(scene: Scene) {
     cuts: Cuts = [],
     simple = false;
   const dirty = new Set<string>();
+  const starts = new Map<string, number>(),
+    stages = new Map<string, number>();
+  function track(before: Board | undefined, after: Board, now: number) {
+    if (!before) {
+      starts.clear();
+      stages.clear();
+      for (const id of active.keys()) dirty.add(id);
+      return;
+    }
+    for (const id of starts.keys())
+      if (before[id]?.kind !== after[id]?.kind) {
+        starts.delete(id);
+        stages.delete(id);
+      }
+    for (const [id, p] of Object.entries(after))
+      if (!before[id] && canBuild(p.kind)) {
+        stages.set(id, 1);
+        starts.set(id, now);
+      }
+  }
+  function progress(now: number, quality: Quality, reduced: boolean) {
+    let changed = false;
+    for (const [id, t] of starts) {
+      const stage = reduced ? 0 : constructionStage(now - t, quality);
+      if (stage === stages.get(id)) continue;
+      if (stage) stages.set(id, stage);
+      else {
+        starts.delete(id);
+        stages.delete(id);
+      }
+      const p = board[id];
+      if (p) dirty.add(region(p.x) + "," + region(p.z));
+      changed = true;
+    }
+    return changed;
+  }
   let moods = new Map<Piece, { happy: number }>();
   function reset(
     next: Board,
@@ -75,12 +113,12 @@ export function districts(scene: Scene) {
         draw = spare.pop() ?? layer(scene);
         active.set(id, draw);
       }
-      draw(board, index.get(id), false, cuts, lod, moods);
+      draw(board, index.get(id), false, cuts, lod, moods, stages);
       changed = true;
     }
     simple = lod;
     dirty.clear();
     return changed;
   }
-  return { reset, display };
+  return { reset, display, track, progress, stages };
 }
