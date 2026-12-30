@@ -1474,7 +1474,7 @@ test("Bisikletli ana yola sapmadan kavşaktan doğruca geçer", () => {
   life.reset(b, ground(c), [], 1);
   life.update(100);
   const wheels = scene.children.find(
-    (m) => m.geometry.type === "TorusGeometry",
+    (m) => m.geometry?.type === "TorusGeometry",
   );
   assert(wheels.count >= 2);
   const values = () =>
@@ -1508,4 +1508,42 @@ test("Bisiklet virajda aynı teğetle çeyrek çemberi izler", () => {
     z = pathMotion(b, p, b["8,1"], 0);
   assert.deepEqual(a, z);
   assert(Math.abs(Math.hypot(a.x - 8.5, a.z - 0.5) - 0.5) < 1e-8);
+});
+import { intersections, light, advance } from "./traffic.ts";
+test("Trafik ışıkları tek eksene izin verir ve kavşak içinde araç durdurmaz", () => {
+  const city = run(
+    run(fresh(21), landscaped("street", 14, 0, 4, 0)),
+    landscaped("street", 10, -4, 10, 4),
+  );
+  const b = city.board,
+    nodes = intersections(b, Object.values(b)),
+    p = b["10,0"],
+    x = b["9,0"],
+    z = b["10,1"];
+  assert.equal(nodes.get(p)?.length, 4);
+  for (let t = 0; t < 10000; t += 100)
+    assert(light(x, p, t) === 0 || light(z, p, t) === 0);
+  assert.equal(light(x, p, 4000), 1);
+  assert.equal(advance(z, p, 0.3, 0.12, 0, nodes), 0.36);
+  assert.equal(advance(z, p, 0.36, 0.1, 4000, nodes), 0.36);
+  assert(advance(z, p, 0.36, 0.1, 5000, nodes) > 0.36);
+  assert(advance(z, p, 0.5, 0.1, 0, nodes) > 0.5);
+  delete b["10,1"];
+  assert.equal(intersections(b, [p]).get(p)?.length, 3);
+  delete b["10,-1"];
+  assert(!intersections(b, [p]).size);
+});
+test("Otopark ikiye iki yer kaplar ve yalnız araç yoluna açılır", () => {
+  const build = cmd("parking", 8, -1);
+  for (const road of ["cycle", "walkway"])
+    assert.equal(
+      plan(run(fresh(21), landscaped(road, 14, 0, 4, 0)), build).error,
+      "access",
+    );
+  const city = run(fresh(21), landscaped("street", 14, 0, 4, 0));
+  const placed = run(city, build);
+  assert.equal(city.cash - placed.cash, 480);
+  assert(placed.board["8,-1"].plot);
+  assert.equal(plan(placed, cmd("road", 8, -2)).error, "occupied");
+  assert.equal(run(placed, { type: "undo" }).cash, city.cash);
 });

@@ -38,3 +38,5 @@ Müzik ve işlem sesleri sound.ts içinde özgün nota dizileri ve Web Audio API
 5.6d serbest yol şeritleri, virajlar, yön okları, dönel kavşak ve menü simgeleri kodla üretildi. Kavşağın merkezinde oyunun özgün fıskiye modeli kullanıldı.
 
 5.6e • Bisikletler, sürücüler, refüj bitkileri, cadde ağaçları ve yol kaplamaları Three.js geometrileriyle kod içinde üretildi. Yol simgeleri özgün SVG çizimleridir.
+
+5.6f • Trafik lambaları, otopark, bariyer, tabela ve park edilmiş otomobiller özgün Three.js geometrileriyle kod içinde üretildi.

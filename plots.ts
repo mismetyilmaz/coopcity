@@ -31,6 +31,7 @@ export const sizes: Record<Lot, [number, number]> = {
   guard: [1, 1],
   fire: [2, 2],
   rescue: [2, 1],
+  parking: [2, 2],
   park: [1, 1],
   garden: [2, 2],
   sports: [3, 2],

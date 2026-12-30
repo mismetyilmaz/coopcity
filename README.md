@@ -1,6 +1,6 @@
 # Çiykent • Söğüt Vadisi
 
-Sürüm 5.6e. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
+Sürüm 5.6f. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
 
 ## Ana menü
 
@@ -442,3 +442,11 @@ Mevcut şehirler önceki bağlantılarını korur. Kayıt dönüştürmek veya F
 Yaya ve bisiklet yolları evlere ve hizmetlere erişim sağlar. Otomobiller ve kamyonlar bu yolları kullanamaz. Bisikletlileri görmek için şehir ağına bağlı, en az iki kare uzunluğunda bir bisiklet yolu çiz. Tek karelik bir kavşağın karşısında rota devam ediyorsa bisikletliler düz geçer.
 
 Tarayıcı testi için üretim derlemesini 127.0.0.1:4181 adresinde çalıştırıp ayrı terminalde `node ways-test.mjs` komutunu kullan. Test, /usr/bin/chromium ile masaüstünde ve iki mobil ekran yönünde menüyü, yol çizmeyi ve geri almayı sınar.
+
+## 5.6f • Trafik ışıkları ve otoparklar
+
+Şehir ağına bağlı, iki eksenden araç girişi olan standart T ve dört kollu kavşaklarda ışıklar kendiliğinden kurulur. Otomobiller ve taşınma kamyonları sarıda ve kırmızıda durur. Kavşağa girmiş araçlar geçişlerini tamamlar. Her eksene 3,8 saniye yeşil, 0,8 saniye sarı ve yön değişiminden önce 0,4 saniye ortak kırmızı ayrılır. Işıklar her cihazda yerel olarak çalışır. Dönel kavşaklar, rampalar ve serbest açılı bağlantılar bu sistemin dışında kalır.
+
+**Yapılar → Kamu binaları → Sosyal ve ulaşım → Otopark** veya yapı aramasından Otopark seç. Araç yoluna cepheli 2×2 boş alan gerekir. Yapım bedeli 480, günlük bakım 8, yol ağı üzerinden erişim mesafesi 16 karedir. Erişebilen evlere %6 hizmet bonusu sağlar. Her yeni otopark için nüfus eşiği 32 artar. Park edilmiş araçlar modelin parçasıdır. Doluluk ve park yeri arama simüle edilmez.
+
+Üretim derlemesini 127.0.0.1:4181 üzerinde sunup `node traffic-test.mjs` çalıştırarak üç ekran boyutunda otopark yerleştirme ve geri alma testini tekrarlayabilirsin. Işık döngüsü ve araçların durma davranışı `npm test` kapsamındadır.

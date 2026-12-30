@@ -35,6 +35,7 @@ function upgraded(room: Room) {
 export function step(before: Room | undefined, e: Event) {
   const { action, title, seq, v: wire, seed } = JSON.parse(e.body);
   const protocol =
+    wire === 21 ||
     wire === 20 ||
     wire === 19 ||
     wire === 18 ||
@@ -183,7 +184,7 @@ export function channel(db: Database, uid: string, code: string) {
           action,
           title,
           seq,
-          v: 20,
+          v: 21,
           seed:
             n === 0
               ? crypto.getRandomValues(new Uint32Array(1))[0] || 1

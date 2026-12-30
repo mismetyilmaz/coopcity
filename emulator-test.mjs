@@ -372,12 +372,24 @@ try {
   );
   await gardener.send(greenCmd("grove", 14, true));
   await gardener.send(greenCmd("median", 15));
+  const parkingAt = { x: 8, z: 16 };
+  await gardener.send({
+    type: "play",
+    cmd: { type: "parking", at: parkingAt, turn: 0 },
+  });
   const newView = await joinAgain(players[1]);
+  await assert.rejects(
+    newView.send({
+      type: "play",
+      cmd: { type: "remove", at: parkingAt, turn: 0 },
+    }),
+  );
   const finishWays = newView.listen((r) => (snapshot = r), console.error);
   assert.deepEqual(
     [12, 13, 14, 15].map((z) => snapshot.city.board["7," + z].road),
     ["cycle", "walkway", "grove", "median"],
   );
+  assert.equal(snapshot.city.board["8,16"].kind, "parking");
   finishWays();
   console.log("PASS urban paths, upgrade ownership and replay");
   console.log("PASS rotary race, ownership, diagonal replay");

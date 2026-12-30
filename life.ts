@@ -1,3 +1,6 @@
+import { signals } from "./signals.ts";
+import { advance, intersections } from "./traffic.ts";
+const empty = new Map<Piece, Piece[]>();
 import { position, distance } from "./alignment.ts";
 import { roadSurface } from "./viaduct.ts";
 import { freewayCars } from "./highway.ts";
@@ -20,6 +23,9 @@ type Trip = {
   waiting?: boolean;
 };
 export function streetLife(scene: T.Scene) {
+  const lights = signals(scene);
+  let nodes = new Map<Piece, Piece[]>();
+  const freight = new WeakMap<Piece, number>();
   const models = new T.InstancedMesh(
     new T.BoxGeometry(),
     new T.MeshStandardMaterial(),
@@ -57,6 +63,8 @@ export function streetLife(scene: T.Scene) {
     const central = paths.sort(
       (a, b) => a.x * a.x + a.z * a.z - b.x * b.x - b.z * b.z,
     );
+    nodes = intersections(b, central);
+    lights.reset(nodes, c);
     trips = [];
     for (const walk of [false, true]) {
       let i = 0;
@@ -188,6 +196,7 @@ export function streetLife(scene: T.Scene) {
   function update(now: number) {
     const dt = Math.min(0.18, (now - last) / 1000);
     last = now;
+    lights.update(now);
     n = 0;
     wheels.count = 0;
     const phase = Math.min(
@@ -199,10 +208,28 @@ export function streetLife(scene: T.Scene) {
       const evening = kind === "social",
         truck = kind === "truck";
       const start = (evening ? 0.61 : 0) + (i % 5) * 0.018;
-      const progress =
+      let progress =
         truck && house
           ? (now - departures.get(house)!) / Math.min(14000, path.length * 800)
           : (phase - start) / (evening ? 0.21 : kind === "stop" ? 0.19 : 0.33);
+      if (truck && house && nodes.size) {
+        const n = path.length - 1,
+          old = freight.get(house) ?? 0,
+          j = Math.min(n - 1, Math.floor(old));
+        if (old >= n) return;
+        const next =
+          j +
+          advance(
+            path[j],
+            path[j + 1],
+            old - j,
+            Math.min(0.3, (dt * n) / Math.min(14, path.length * 0.8)),
+            now,
+            nodes,
+          );
+        freight.set(house, next);
+        progress = next / n;
+      }
       if (progress < 0 || progress > (truck ? 1 : kind === "stop" ? 2.5 : 1.4))
         return;
       const n = path.length - 1,
@@ -222,9 +249,15 @@ export function streetLife(scene: T.Scene) {
     for (const trip of [...trips, ...scheduled]) {
       const { walk, style, bike } = trip;
       if (!trip.kind)
-        trip.t +=
+        trip.t = advance(
+          trip.from,
+          trip.to,
+          trip.t,
           (dt * (bike ? 0.72 : walk ? 0.31 : 0.99 + (style % 4) * 0.11)) /
-          Math.max(0.5, distance(position(trip.from), position(trip.to)));
+            Math.max(0.5, distance(position(trip.from), position(trip.to))),
+          now,
+          walk || bike ? empty : nodes,
+        );
       if (!trip.kind && trip.t >= 1) {
         const from = trip.to,
           choices = bike

@@ -387,9 +387,12 @@ function basePlan(city: City, c: Build, owner?: string) {
     return result("locked");
   if (!inside(city, at) || !inside(city, end)) return result("area");
   if (city.multiLot && building(type) && sizes[type].some((n) => n > 1)) {
-    const options = fronts.flatMap(([dx, dz], turn) =>
-      board[key({ x: at.x + dx, z: at.z + dz })]?.kind === "road" ? [turn] : [],
-    );
+    const options = fronts.flatMap(([dx, dz], turn) => {
+      const q = board[key({ x: at.x + dx, z: at.z + dz })];
+      return q?.kind === "road" && (type !== "parking" || !carFree(q.road))
+        ? [turn]
+        : [];
+    });
     cost = price(type, city.legacy);
     let first: ReturnType<typeof result> | undefined;
     for (const turn of options.length ? options : [0])

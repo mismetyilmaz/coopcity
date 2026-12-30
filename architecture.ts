@@ -10,6 +10,7 @@ export const groups = {
     "stadium",
     "station",
     "airport",
+    "parking",
     "park",
     "garden",
     "sports",
