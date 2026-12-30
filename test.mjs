@@ -121,7 +121,7 @@ test("Tüm hizmetlerde %75 sınırı ve uzak hizmet", () => {
   assert.equal(
     report({
       ...s,
-      board: { ...s.board, "12,1": { kind: "park", x: 12, z: 1 } },
+      board: { ...s.board, "13,1": { kind: "park", x: 13, z: 1 } },
     }).houses.get(s.board["0,1"]).bonus,
     70,
   );
@@ -620,22 +620,21 @@ test("Aynı yapı için nüfus basamakları ve geri alma", () => {
 });
 test("Yerel işyerleri, tür ve mesafe sınırı, ihtiyaçlar", () => {
   let s = { ...fresh(21), peak: 200, cash: 30000 };
+  s = run(s, cmd("road", 14, 0, { x: 0, z: 0 }));
   s = run(s, cmd("house", 14, 1));
-  s = run(s, cmd("market", 14, -2));
+  s = run(s, cmd("market", 13, 1));
   const info = () => report(s).houses.get(s.board["14,1"]);
   assert.equal(info().happy, 40);
   assert(!needs(info().covered).shops.includes("market"));
-  s = run(s, cmd("market", 13, 0));
+  s = run(s, cmd("market", 12, 1));
   assert.equal(info().shopMood, 5);
-  s = run(s, cmd("road", 13, -1, { x: 7, z: -1 }));
-  s = run(s, cmd("cafe", 7, 0));
-  s = run(s, cmd("road", 12, -1, { x: 12, z: 2 }));
+  s = run(s, cmd("cafe", 4, 1));
   assert.equal(info().shopMood, 5);
   for (const [x, z, k] of [
-    [13, 1, "bakery"],
-    [11, 1, "pharmacy"],
-    [11, 0, "book"],
-    [13, -2, "flower"],
+    [11, 1, "bakery"],
+    [10, 1, "pharmacy"],
+    [9, 1, "book"],
+    [8, 1, "flower"],
   ]) {
     s = run(s, cmd(k, x, z));
     assert.equal(s.board[x + "," + z]?.kind, k);
@@ -733,4 +732,51 @@ test("Büyük arsa sınır, su ve yol denetiminden geçer", () => {
   assert.equal(plan(c, cmd("mall", 8, 5)).error, "access");
   const s = run(c, cmd("road", 14, 0, { x: -1, z: 0 }));
   assert.equal(plan(s, cmd("university", -1, -1)).error, "flat");
+});
+import { range, walk } from "./reach.ts";
+const localCity = () => ({ ...fresh(21), peak: 500, cash: 30000 });
+test("Yakın paralel sokaklarda hizmet için gerçek bağlantı gerekir, en kısa güzergâh kullanılır", () => {
+  let s = localCity();
+  for (const z of [0, -1]) s = run(s, cmd("road", 14, z, { x: 6, z }));
+  s = run(s, cmd("park", 13, 1));
+  s = run(s, cmd("house", 13, -2));
+  function check(c, steps, bonus) {
+    const b = report(c);
+    assert.equal(
+      walk(c.board, [c.board["13,1"]], 100, b.active).get("13,-1"),
+      steps,
+    );
+    assert.equal(b.houses.get(c.board["13,-2"]).bonus, bonus);
+  }
+  check(s, undefined, 0);
+  s = run(s, cmd("road", 7, 0, { x: 7, z: -1 }));
+  check(s, 13, 0);
+  s = run(s, cmd("road", 10, 0, { x: 10, z: -1 }));
+  check(s, 7, 10);
+  check(run(s, { type: "undo" }), 13, 0);
+});
+test("Köprü kareleri mesafeye dahildir, menzil sınırında ev hizmet alır", () => {
+  let s = run(localCity(), cmd("road", 14, 0, { x: -8, z: 0 }));
+  s = run(s, cmd("park", 6, 1));
+  for (const x of [-6, -7]) s = run(s, cmd("house", x, 1));
+  const r = report(s);
+  assert.equal(r.houses.get(s.board["-6,1"]).bonus, 10);
+  assert.equal(r.houses.get(s.board["-7,1"]).bonus, 0);
+  assert(!report(run(s, cmd("remove", -3, 0))).active.has("-6,1"));
+});
+test("Hastane uzun bir yolun öbür ucuna erişir, sağlık ocağı erişmez", () => {
+  const start = localCity();
+  start.sides.west = 50;
+  let s = run(start, cmd("road", 14, 0, { x: -32, z: 0 }));
+  s = run(s, cmd("house", -31, 1));
+  const result = (k) =>
+    report(run(s, cmd(k, 12, 1))).houses.get(s.board["-31,1"]).bonus;
+  assert.equal(result("clinic"), 0);
+  assert.equal(result("hospital"), 26);
+  assert.equal(range("fund"), 0);
+  for (const k of [
+    ...Object.keys(config.services),
+    ...Object.keys(config.shops),
+  ])
+    if (k !== "fund") assert(range(k) > 0);
 });

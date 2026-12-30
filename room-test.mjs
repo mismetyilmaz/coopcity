@@ -263,3 +263,30 @@ test("Eski 1×1 bina korunur, aynı şehirde yeni arsa tekrar yüklenir", () => 
   assert.equal(r.city.board["11,1"].plot.w, 2);
   assert.deepEqual(r, replay());
 });
+test("4.6 kaydındaki günler korunur ve 4.7 gününde yol ağı kullanılır", () => {
+  let r;
+  const event = (n, uid, action, time = 0, v = 7) => {
+    r = step(r, {
+      uid,
+      n,
+      time,
+      join: action.type === "join",
+      body: JSON.stringify({ v, seed: 21, title: "Dere", action, seq: 1 }),
+    });
+  };
+  event(0, "a", { type: "join", name: "Ada" });
+  event(1, "b", { type: "join", name: "Bora" });
+  event(2, "a", {
+    type: "play",
+    cmd: { type: "house", at: { x: 14, z: 1 }, turn: 0 },
+  });
+  event(3, "b", {
+    type: "play",
+    cmd: { type: "market", at: { x: 14, z: -2 }, turn: 0 },
+  });
+  event(4, "a", { type: "tick" }, 30000);
+  assert.equal(r.players.a.cash, 1908);
+  event(5, "a", { type: "tick" }, 60000, 8);
+  assert.equal(r.players.a.cash, 1911);
+  assert.equal(r.players.b.cash, 1852);
+});

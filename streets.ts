@@ -8,6 +8,7 @@ export const directions = [
   [-1, 0],
   [0, -1],
 ];
+export const asphaltColor = "#535a60";
 export const roadHeight = (x: number, z: number, cuts: Cuts) =>
   Math.max(0, elevation(x, z, cuts)) + 0.057;
 export function links(board: Board, p: Piece) {
@@ -59,7 +60,7 @@ export function pavement(p: Piece, board: Board, box: Box) {
     vertical = near.some((q) => p.z !== q.z);
   const axis = vertical && !horizontal ? 1 : horizontal ? 0 : (p.dir ?? 0) % 2;
   const crossing = horizontal && vertical;
-  const asphalt = "#535a60",
+  const asphalt = asphaltColor,
     curb = "#c5beb0";
   function strip(
     a: number,

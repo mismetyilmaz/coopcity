@@ -44,7 +44,10 @@ try {
   assert.match(await p.innerText("#lot-university"), /150/);
   await click("cat-shops");
   await click("lot-market");
-  await put(-2);
+  await p.mouse.click(
+    600 + (760 / 12) * 0.65 * 0.5,
+    380 + (760 / 12) * 0.65 * 0.747 * 3.7,
+  );
   await click("move");
   await put(1);
   await p.waitForSelector("output.needs");

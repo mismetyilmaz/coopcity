@@ -83,6 +83,7 @@ type Change = {
   owner: string;
 };
 export type City = {
+  legacyRadius?: boolean;
   multiLot?: boolean;
   routes?: boolean;
   districts?: boolean;

@@ -172,6 +172,7 @@ export function apply(
             false,
             r.city.seed !== undefined,
             !!r.city.districts,
+            !!r.city.legacyRadius,
           ).net,
       );
     r.city = { ...advance(r.city), cash: 0 };

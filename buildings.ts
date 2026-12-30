@@ -8,7 +8,7 @@ import {
 } from "./landmarks.ts";
 import { shopSigns } from "./signs.ts";
 import { commercial, houseStyles } from "./architecture.ts";
-import { pavement } from "./streets.ts";
+import { pavement, asphaltColor } from "./streets.ts";
 import { elevation, type Cuts } from "./world.ts";
 import { shop } from "./config.ts";
 
@@ -34,11 +34,11 @@ function roadBox(w: number, d: number) {
   if (!shapes.has(id)) shapes.set(id, new T.BoxGeometry(1, 1, 1, nx, 1, nz));
   return shapes.get(id)!;
 }
-export function layer(scene: T.Scene, ghost = false) {
+export function layer(scene: T.Scene, ghost = false, highlight = false) {
   const mat = new T.MeshStandardMaterial({
     transparent: ghost,
     opacity: ghost ? 0.78 : 1,
-    depthTest: !ghost,
+    depthTest: highlight || !ghost,
     depthWrite: !ghost,
   });
   const roadMat = mat.clone();
@@ -139,6 +139,16 @@ export function layer(scene: T.Scene, ghost = false) {
           tints.push(tint.r, tint.g, tint.b);
         }
         for (const i of shape.index!.array) indices.push(i + off);
+      }
+      if (highlight && piece) {
+        if (piece.kind === "bridge")
+          box(0, 0.066, 0, 1, 0.006, 0.72, "#23ea89");
+        else
+          pavement(piece, board, (x, y, z, w, h, d, color, slant, yaw) => {
+            if (color === asphaltColor)
+              box(x, 0.057, z, w, 0.005, d, color, slant, yaw);
+          });
+        continue;
       }
       if (ghost && (bad || piece?.kind !== "road"))
         box(0, 0.04, 0, width - 0.03, 0.05, depth - 0.03, shade);

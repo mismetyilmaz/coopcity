@@ -1,3 +1,5 @@
+import { range, walk } from "./reach";
+import type { Piece, Board } from "./city";
 import { occupied, center, anchor as plotAnchor, sizeText } from "./plots";
 import { menuText } from "./tr";
 import { online } from "./online";
@@ -162,7 +164,7 @@ function catalogue() {
              " 🪙 · +%" +
              data.bonus +
              " · " +
-             data.radius +
+             range(k) +
              " " +
              eco.radius
            : "+" +
@@ -173,7 +175,7 @@ function catalogue() {
                : " · +" +
                  config.commerce.points +
                  " 🙂 · " +
-                 config.commerce.radius +
+                 range(k) +
                  " " +
                  eco.radius);
      return `<button id="lot-${k}" ${locked ? "disabled" : ""}><div>${home(k) ? emojis[i % 5] : shop(k) ? "🏪" : "🏛️"} ${ui[k]}</div><em>${sizeText(k)} · ${price(k)} 🪙 ${locked ? " · 🔒 " + required + " 👥" : ""}</em><em>${detail}</em></button>`;
@@ -271,7 +273,7 @@ const coop = online(
       clearInterval(timer);
       soloName = "";
     }
-    city = { ...next, multiLot: true };
+    city = { ...next, multiLot: true, legacyRadius: false };
     hud();
     if (changed) rebuild();
     refresh();
@@ -283,7 +285,9 @@ const coop = online(
   },
   (title, save) => {
     soloName = title;
-    city = save ? { ...save.city, multiLot: true } : fresh();
+    city = save
+      ? { ...save.city, multiLot: true, legacyRadius: false }
+      : fresh();
     state = save?.camera ?? { ...arrival };
     choose("move");
     hud();
@@ -400,39 +404,25 @@ function openPanel(which: typeof mode) {
   panel.showModal();
 }
 stats.onclick = () => openPanel("budget");
-const ring = new T.Mesh(
-  new T.RingGeometry(0.98, 1, 80).rotateX(-Math.PI / 2),
-  new T.MeshBasicMaterial({
-    color: 0xfff6b0,
-    depthTest: false,
-    transparent: true,
-    opacity: 0.96,
-  }),
-);
-const disk = new T.Mesh(
-  new T.CircleGeometry(1, 80).rotateX(-Math.PI / 2),
-  new T.MeshBasicMaterial({
-    color: 0x49ffab,
-    depthTest: false,
-    transparent: true,
-    opacity: 0.19,
-  }),
-);
-ring.renderOrder = 6;
-disk.renderOrder = 5;
-scene.add(ring, disk);
-let previewCenter: Point | undefined;
-function coverage(p: Point | null, k: string) {
-  ring.visible = disk.visible = false;
-  if (p && (service(k) || shop(k))) {
-    for (const m of [ring, disk]) {
-      m.visible = true;
-      m.position.set(p.x, surface(p.x, p.z, ground(city)) + 0.11, p.z);
-      m.scale.setScalar(
-        service(k) ? config.services[k].radius : config.commerce.radius,
-      );
-    }
-  }
+
+const greenRoads = layer(scene, true, true);
+let suggested: Piece | undefined,
+  shown: Piece | undefined,
+  shownBoard: Board | undefined;
+function coverage(source?: Piece) {
+  if (!source || !range(source.kind)) source = undefined;
+  if (source === shown && (!source || shownBoard === city.board)) return;
+  shown = source;
+  shownBoard = city.board;
+  const roads = source
+    ? [
+        ...walk(city.board, [source], range(source.kind), report.active).keys(),
+      ].map((id) => city.board[id])
+    : [];
+  greenRoads(city.board, roads, false, ground(city));
+}
+function reachText(k: string) {
+  return range(k) ? " · " + range(k) + " " + eco.radius : "";
 }
 function inspect(p: Point) {
   const item = city.board[key(p)];
@@ -447,7 +437,8 @@ function inspect(p: Point) {
       " · " +
       ui.isolated
     );
-  if (shop(k)) return ui[k] + " · +" + config.shops[k].tax + " 🪙";
+  if (shop(k))
+    return ui[k] + " · +" + config.shops[k].tax + " 🪙" + reachText(k);
   if (h) {
     const missing = needs(h.covered);
     const names = (items: Lot[]) =>
@@ -489,7 +480,8 @@ function inspect(p: Point) {
       " · −" +
       config.services[k].fee +
       " 🪙 · +%" +
-      config.services[k].bonus
+      config.services[k].bonus +
+      reachText(k)
     );
   return ui[k] + " · " + ui.linked;
 }
@@ -500,6 +492,7 @@ life.update(performance.now());
 hud();
 
 function refresh() {
+  suggested = undefined;
   dirty = true;
   money.textContent = "🪙 " + city.cash.toLocaleString("tr-TR");
   for (const k of Object.keys(buttons))
@@ -535,9 +528,8 @@ function refresh() {
     return;
   }
   const r = plan(city, draft);
-  previewCenter = building(draft.type)
-    ? center(r.board[key(draft.at)] ?? draft.at)
-    : undefined;
+  if (building(draft.type) && (!r.error || r.error === "funds"))
+    suggested = r.board[key(draft.at)];
   el("ok").disabled = !!r.error;
   tip = r.error
     ? (r.error === "flat" && building(draft.type) ? tr.dryLand : ui[r.error]) +
@@ -557,6 +549,7 @@ function refresh() {
     !connected(r.board).has(key(draft.at))
   )
     tip += " · " + ui.isolated;
+  else if (suggested && !r.error) tip += reachText(suggested.kind);
   if (!r.error && draft.type === "road") {
     const count = r.cells.filter(
       (p) => r.board[key(p)]?.kind === "bridge" && !city.board[key(p)],
@@ -692,12 +685,7 @@ function draw() {
   marker.visible = !!t;
   if (t) marker.position.set(t.x, surface(t.x, t.z, ground(city)) + 0.08, t.z);
   coverage(
-    draft
-      ? (previewCenter ?? draft.at)
-      : t
-        ? center(city.board[key(t)] ?? t)
-        : null,
-    draft?.type ?? (t ? city.board[key(t)]?.kind : ""),
+    draft ? suggested : tool === "move" && t ? city.board[key(t)] : undefined,
   );
   const msg =
     tip ||

@@ -1,6 +1,6 @@
 # Çiykent • Söğüt Vadisi
 
-Aşama 4.6 / 5. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
+Aşama 4.7 / 5. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
 
 ## Ana menü
 
@@ -20,11 +20,11 @@ Aşama 4.6 / 5. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimi�
 
 ## Firebase kurulumu
 
-Çiykent 4.6, GitHub Pages üzerinde Firebase Anonymous Authentication ve Realtime Database ile çalışır. Spark planı yeterlidir. Cloud Functions, Firestore, Node.js sunucusu ve Blaze planı gerekmez. Web yapılandırması `citycoop-11a6f` projesi için hazırdır.
+Çiykent 4.7, GitHub Pages üzerinde Firebase Anonymous Authentication ve Realtime Database ile çalışır. Spark planı yeterlidir. Cloud Functions, Firestore, Node.js sunucusu ve Blaze planı gerekmez. Web yapılandırması `citycoop-11a6f` projesi için hazırdır.
 
 1. Firebase Authentication → Sign-in method altında Anonymous seçeneğini aç. Settings → Authorized domains listesinde `mismetyilmaz.github.io` bulunmalı.
 2. [Realtime Database → Rules](https://console.firebase.google.com/project/citycoop-11a6f/database/citycoop-11a6f-default-rtdb/rules) ekranında doğru veritabanının seçildiğini doğrula. Bu oyun için ayrılmış veritabanına [database.rules.json](database.rules.json) içeriğinin tamamını yapıştırıp **Publish / Yayınla** düğmesine bas. Başka uygulama kurallarını ezme. Herkese okuma ve yazma yetkisi verme.
-3. [Oyunu aç](https://mismetyilmaz.github.io/coopcity/?v=46), Çok oyunculu düğmesiyle bir şehir kur. Davet bağlantısını farklı bir tarayıcı profilinde açıp ikinci oyuncuyla katıl. GitHub Pages güncellemesi Firebase kurallarını kendiliğinden yayımlamaz.
+3. [Oyunu aç](https://mismetyilmaz.github.io/coopcity/?v=47), Çok oyunculu düğmesiyle bir şehir kur. Davet bağlantısını farklı bir tarayıcı profilinde açıp ikinci oyuncuyla katıl. GitHub Pages güncellemesi Firebase kurallarını kendiliğinden yayımlamaz.
 4. Başka bir projeye geçersen web uygulamasının herkese açık SDK bilgilerini, özellikle Realtime Database adresini [docs/firebase-config.json](docs/firebase-config.json) ve [public/firebase-config.json](public/firebase-config.json) içinde güncelle. Özel anahtar veya yönetici kimlik bilgisi ekleme.
 
 Konsol yerine Firebase CLI ile kural yayımlamak istersen proje kökünde şu komutları kullanabilirsin.
@@ -118,13 +118,17 @@ Bağımsız bir sokak ve yanına yapılar kurabilirsin. Dışarıya yol yoksa ü
 
 ## Kasabanı büyüt
 
-2.000 para ile beş standart yol karesi, dört küçük ev ve bir park kurduğunda 1.150 paran kalır. Yapılar düğmesi Evler, Kamu binaları ve İşyerleri sekmelerini açar. Kamu yapılarının kartlarında sırasıyla bakım, bonus ve yarıçap gösterilir. Yerleştirmeden önce görünen çember, arsa merkezleri arasındaki kuş uçuşu mesafeyi kullanır. Gez modunda bir evin tabanına dokunarak seviyesini, mutluluğunu, bonusunu ve vergisini incele.
+2.000 para ile beş standart yol karesi, dört küçük ev ve bir park kurduğunda 1.150 paran kalır. Yapılar düğmesi Evler, Kamu binaları ve İşyerleri sekmelerini açar. Yapı kartında hizmet mesafesi yol karesi olarak gösterilir. Yerleştirme önizlemesinde veya Gez modunda bir hizmet binasını seçtiğinde ulaşılabilen yollar yeşil olur. Gez modunda bir evin tabanına dokunarak seviyesini, mutluluğunu, bonusunu ve vergisini incele.
 
 Üstteki gün ve nüfus düğmesi bütçeyi açar. Her 30 saniyede bir konut ve işyeri vergileri toplanır, toplam en yakın tam sayıya yuvarlanır ve bakım düşülür. Kasa sıfırın altına inmez. Gelir yoksa yıkım iadesiyle tekrar inşa edebilirsin. Vergi değişiklikleri de geri alınabilir.
 
+### Yoldan erişim
+
+Hizmet binasının arsasına bitişik aktif yol kareleri sıfırdan başlar. Her bağlı yol veya köprü karesine geçiş bir adım sayılır. Evin arsasına dokunan yollardan birine en kısa yürüyüş mesafesi kadar adımda ulaşmak yeterlidir. Örneğin park 12 adım uzaktaki eve hizmet verir. 13 adım gerekiyorsa bir kestirme açabilirsin. Yayalar tek yönlü yolları iki yönde de kullanır. Bağlantısız paralel sokaklar ve binaların içi geçiş sağlamaz. Ortak Fon bir transfer noktasıdır ve çevresine mutluluk dağıtmaz.
+
 ### Mahalle ihtiyaçları ve nüfus
 
-Gez modunda bir ev seç. Eksikler listesinde yeşil alan, eğitim, sağlık, güvenlik, alışveriş, yeme içme ve eczane ihtiyaçları için öneriler görünür. Örneğin fırın, kafe ihtiyacını da karşılar. Aktif işyerleri dört kare içinde farklı tür başına 5 mutluluk puanı verir. Ev başına üst sınır 20 puandır. Kamu binalarının vergi bonusu ayrı hesaplanır.
+Gez modunda bir ev seç. Eksikler listesinde yeşil alan, eğitim, sağlık, güvenlik, alışveriş, yeme içme ve eczane ihtiyaçları için öneriler görünür. Örneğin fırın, kafe ihtiyacını da karşılar. Aktif işyerleri kendi erişim mesafelerinde farklı tür başına 5 mutluluk puanı verir. Ev başına üst sınır 20 puandır. Kamu binalarının vergi bonusu ayrı hesaplanır.
 
 Tablolardaki hedef ilk bina içindir. Aynı türde her ek işyeri için ilk hedef veya 20, her ek kamu binası için ilk hedef veya 32 kadar nüfus daha gerekir. İki değerden büyük olanı kullanılır. Örneğin market 0, 20, 40 ve lise 64, 128, 192 kişide açılır. Tüm oyuncuların yapıları birlikte sayılır. Şehrin ulaştığı en yüksek nüfus esas alınır. Yıkılan yapı sayımdan çıkar.
 
@@ -132,7 +136,7 @@ Tablolardaki hedef ilk bina içindir. Aynı türde her ek işyeri için ilk hede
 
 ### Evler
 
-| Yapı | Nüfus hedefi | Fiyat | Günlük vergi veya bakım | Bonus | Yarıçap |
+| Yapı | Nüfus hedefi | Fiyat | Günlük vergi veya bakım | Bonus | Yol karesi |
 |---|---:|---:|---:|---:|---:|
 Dağ evi | 0 | 140 | +19 | — | —
 Bungalov | 0 | 160 | +21 | — | —
@@ -152,57 +156,57 @@ Konut kulesi | 52 | 1100 | +145 | — | —
 
 ### Kamu binaları
 
-| Yapı | Nüfus hedefi | Fiyat | Günlük vergi veya bakım | Bonus | Yarıçap |
+| Yapı | Nüfus hedefi | Fiyat | Günlük vergi veya bakım | Bonus | Yol karesi |
 |---|---:|---:|---:|---:|---:|
-Park | 0 | 400 | −5 | %10 | 3
-Anaokulu | 4 | 608 | −12 | %11 | 3
-Zabıta merkezi | 6 | 752 | −14 | %12 | 4
-Botanik bahçesi | 6 | 720 | −14 | %13 | 4
-Diş kliniği | 10 | 880 | −18 | %13 | 4
-Karakol | 12 | 1088 | −23 | %16 | 5
-Yüzme havuzu | 12 | 928 | −18 | %14 | 4
-İlkokul | 12 | 1280 | −30 | %20 | 5
-Spor salonu | 14 | 1040 | −20 | %16 | 5
-Ambulans merkezi | 16 | 1056 | −21 | %15 | 5
-Kütüphane | 16 | 960 | −20 | %15 | 4
-Ortaokul | 32 | 1520 | −34 | %21 | 5
-Tiyatro | 48 | 1312 | −25 | %18 | 5
-İtfaiye | 20 | 1120 | −25 | %15 | 4
-Arama kurtarma | 22 | 1264 | −26 | %17 | 5
-Sağlık ocağı | 24 | 1440 | −35 | %20 | 5
-Lise | 64 | 1840 | −40 | %22 | 6
-Müze | 60 | 1504 | −30 | %20 | 6
-Hastane | 90 | 2480 | −52 | %26 | 7
-Üniversite | 150 | 3040 | −60 | %28 | 8
+Park | 0 | 400 | −5 | %10 | 12
+Anaokulu | 4 | 608 | −12 | %11 | 24
+Zabıta merkezi | 6 | 752 | −14 | %12 | 23
+Botanik bahçesi | 6 | 720 | −14 | %13 | 34
+Diş kliniği | 10 | 880 | −18 | %13 | 15
+Karakol | 12 | 1088 | −23 | %16 | 42
+Yüzme havuzu | 12 | 928 | −18 | %14 | 44
+İlkokul | 12 | 1280 | −30 | %20 | 33
+Spor salonu | 14 | 1040 | −20 | %16 | 45
+Ambulans merkezi | 16 | 1056 | −21 | %15 | 32
+Kütüphane | 16 | 960 | −20 | %15 | 25
+Ortaokul | 32 | 1520 | −34 | %21 | 49
+Tiyatro | 48 | 1312 | −25 | %18 | 36
+İtfaiye | 20 | 1120 | −25 | %15 | 40
+Arama kurtarma | 22 | 1264 | −26 | %17 | 31
+Sağlık ocağı | 24 | 1440 | −35 | %20 | 16
+Lise | 64 | 1840 | −40 | %22 | 60
+Müze | 60 | 1504 | −30 | %20 | 50
+Hastane | 90 | 2480 | −52 | %26 | 120
+Üniversite | 150 | 3040 | −60 | %28 | 144
 
 ### İşyerleri
 
-| Yapı | Nüfus hedefi | Fiyat | Günlük vergi veya bakım | Bonus | Yarıçap |
+| Yapı | Nüfus hedefi | Fiyat | Günlük vergi veya bakım | Bonus | Yol karesi |
 |---|---:|---:|---:|---:|---:|
-Market | 0 | 180 | +16 | — | —
-Çiçekçi | 0 | 120 | +12 | — | —
-Kafe | 0 | 160 | +16 | — | —
-Fırın | 0 | 180 | +18 | — | —
-Kuaför | 0 | 160 | +16 | — | —
-Eczane | 4 | 230 | +22 | — | —
-Dondurmacı | 4 | 140 | +14 | — | —
-Bisikletçi | 4 | 200 | +19 | — | —
-Kitapçı | 6 | 240 | +22 | — | —
-Oyuncakçı | 6 | 220 | +20 | — | —
-Pastane | 6 | 240 | +23 | — | —
-Giyim mağazası | 8 | 330 | +30 | — | —
-Pizzacı | 8 | 260 | +25 | — | —
-Burgerci | 8 | 280 | +27 | — | —
-Veteriner | 8 | 320 | +29 | — | —
-Restoran | 20 | 350 | +34 | — | —
-Fitness merkezi | 12 | 390 | +36 | — | —
-Elektronik mağazası | 28 | 500 | +46 | — | —
-Mobilyacı | 16 | 480 | +44 | — | —
-Sinema | 56 | 720 | +66 | — | —
-Banka | 48 | 800 | +74 | — | —
-Otel | 72 | 960 | +89 | — | —
-Ofis kulesi | 96 | 1200 | +110 | — | —
-AVM | 120 | 1450 | +130 | — | —
+Market | 0 | 180 | +16 | — | 13
+Çiçekçi | 0 | 120 | +12 | — | 8
+Kafe | 0 | 160 | +16 | — | 9
+Fırın | 0 | 180 | +18 | — | 20
+Kuaför | 0 | 160 | +16 | — | 7
+Eczane | 4 | 230 | +22 | — | 17
+Dondurmacı | 4 | 140 | +14 | — | 6
+Bisikletçi | 4 | 200 | +19 | — | 19
+Kitapçı | 6 | 240 | +22 | — | 11
+Oyuncakçı | 6 | 220 | +20 | — | 10
+Pastane | 6 | 240 | +23 | — | 21
+Giyim mağazası | 8 | 330 | +30 | — | 28
+Pizzacı | 8 | 260 | +25 | — | 14
+Burgerci | 8 | 280 | +27 | — | 22
+Veteriner | 8 | 320 | +29 | — | 18
+Restoran | 20 | 350 | +34 | — | 29
+Fitness merkezi | 12 | 390 | +36 | — | 27
+Elektronik mağazası | 28 | 500 | +46 | — | 30
+Mobilyacı | 16 | 480 | +44 | — | 47
+Sinema | 56 | 720 | +66 | — | 46
+Banka | 48 | 800 | +74 | — | 26
+Otel | 72 | 960 | +89 | — | 48
+Ofis kulesi | 96 | 1200 | +110 | — | 39
+AVM | 120 | 1450 | +130 | — | 96
 
 - Tablodaki konut vergileri taban değerlerdir. Seviye, hizmet bonusu ve vergi oranından sonra mutluluk payı uygulanır. %25 altında 😢 %10, %25–39 arasında 😟 %20, %40–49 arasında 😐 %50, %50–69 arasında 🙂 %70, %70 ve üzerinde 😄 %100 tahsil edilir. Normal oranda hizmet almayan küçük ev günde 3 kazandırır. İşyerleri bu kesintiden etkilenmez.
 - Hizmet bonusları tür başına bir kez uygulanır. Toplam bonus en fazla %75 olur. Normal vergide mutluluk %35 ile başlar. Hizmet bonusunun her puanı 3,5 mutluluk puanı getirir. Park tek başına mutluluğu %70’e yükseltir. Düşük vergi ×0,8 ve +10 puan, normal ×1 ve yüksek ×1,25 ve −20 puan getirir.
@@ -219,7 +223,7 @@ Node.js 24 ve WebGL 2 destekli bir tarayıcı kullan. Proje kökünde sırasıyl
 ## Test
 
 `npm test` komut ve arazi testlerini çalıştırır. `npm run build` TypeScript denetimi yapar ve dist klasörünü üretir.
-Tarayıcı denemeleri için yerel önizlemede node plots-test.mjs, node place-test.mjs, node menu-test.mjs, node growth-test.mjs ve node road-test.mjs çalıştır. Eski aşamalardaki ekran koordinatlarına dayalı testler önceki arayüz sürümlerine aittir.
+Tarayıcı denemeleri için yerel önizlemede node reach-test.mjs, node plots-test.mjs, node place-test.mjs, node menu-test.mjs, node growth-test.mjs ve node road-test.mjs çalıştır. Eski aşamalardaki ekran koordinatlarına dayalı testler önceki arayüz sürümlerine aittir.
 
 ## GitHub Pages
 

@@ -38,18 +38,19 @@ export function step(before: Room | undefined, e: Event) {
   if (!before) {
     if (!e.join || e.n !== 0) throw Error("code");
     const first = createRoom(title, e.uid, action.name, e.time);
-    if (v === 3 || v === 4 || v === 5 || v === 6 || v === 7) {
+    if (v === 3 || v === 4 || v === 5 || v === 6 || v === 7 || v === 8) {
       first.city = fresh(Number.isSafeInteger(seed) && seed > 0 ? seed : 1);
       first.city.districts = v >= 4;
       first.city.routes = v >= 5;
-      first.city.multiLot = v === 7;
+      first.city.multiLot = v >= 7;
     } else if (v !== 2) {
       first.city.legacy = true;
       first.city.sides = undefined;
       first.players[e.uid].cash = config.legacyCash;
     }
-    if (!first.city.legacy && v !== 6 && v !== 7)
+    if (!first.city.legacy && v !== 6 && v !== 7 && v !== 8)
       first.players[e.uid].cash = config.previousCash;
+    first.city.legacyRadius = v !== 8;
     return first;
   }
   // The city reducer returns immutable boards. Copy only the mutable wallet and log data.
@@ -62,8 +63,10 @@ export function step(before: Room | undefined, e: Event) {
   if (v === 3 && r.city.seed === undefined) r.city = { ...r.city, seed: 0 };
   if (v === 4 && !r.city.districts)
     r.city = { ...upgraded(r).city, routes: false };
-  if (v === 5 || v === 6 || v === 7) r.city = upgraded(r).city;
+  if (v === 5 || v === 6 || v === 7 || v === 8) r.city = upgraded(r).city;
   if (v === 7 && !r.city.multiLot) r.city = { ...r.city, multiLot: true };
+  if (v === 8 && (!r.city.multiLot || r.city.legacyRadius))
+    r.city = { ...r.city, multiLot: true, legacyRadius: false };
   const changed = apply(r, e.uid, action, e.time, seq);
   // Keep the original allocation when replaying historical joins.
   if (
@@ -71,7 +74,8 @@ export function step(before: Room | undefined, e: Event) {
     !Object.hasOwn(before.players, e.uid) &&
     !r.city.legacy &&
     v !== 6 &&
-    v !== 7
+    v !== 7 &&
+    v !== 8
   )
     r.players[e.uid].cash = config.previousCash;
   return changed ? r : before;
@@ -117,7 +121,7 @@ export function channel(db: Database, uid: string, code: string) {
           action,
           title,
           seq,
-          v: 7,
+          v: 8,
           seed:
             n === 0
               ? crypto.getRandomValues(new Uint32Array(1))[0] || 1

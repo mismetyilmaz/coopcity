@@ -1,3 +1,4 @@
+import { served } from "./reach.ts";
 import { center } from "./plots.ts";
 import { connected, key } from "./network.ts";
 import { config as c, shop, home, service, type Rate } from "./config.ts";
@@ -12,8 +13,10 @@ export function budget(
   legacy = false,
   adjust = true,
   districts = true,
+  legacyRadius = false,
 ) {
   const active = connected(board);
+  const routes = legacyRadius ? undefined : served(board, active);
   const all = Object.values(board).filter((p) => active.has(key(p)));
   const nearby = all.flatMap((p) =>
     service(p.kind) ? [{ ...p, ...c.services[p.kind] }] : [],
@@ -41,25 +44,34 @@ export function budget(
       total += c.shops[p.kind].tax * c.rates[rate].factor;
     if (!home(p.kind)) continue;
     const types = new Map<string, number>();
-    for (const s of nearby)
-      if (
-        Math.hypot(center(s).x - center(p).x, center(s).z - center(p).z) <=
-        s.radius
-      )
-        types.set(s.kind, s.bonus);
+    const reach = routes?.get(key(p));
+    if (routes) {
+      for (const k of reach ?? [])
+        if (service(k)) types.set(k, c.services[k].bonus);
+    } else
+      for (const s of nearby)
+        if (
+          Math.hypot(center(s).x - center(p).x, center(s).z - center(p).z) <=
+          s.radius
+        )
+          types.set(s.kind, s.bonus);
     const bonus = Math.min(
       c.maxBonus,
       [...types.values()].reduce((a, b) => a + b, 0),
     );
-    const local = new Set(
-      stores
-        .filter(
-          (s) =>
-            Math.hypot(center(s).x - center(p).x, center(s).z - center(p).z) <=
-            c.commerce.radius,
-        )
-        .map((s) => s.kind),
-    );
+    const local = routes
+      ? new Set(districts ? [...(reach ?? [])].filter(shop) : [])
+      : new Set(
+          stores
+            .filter(
+              (s) =>
+                Math.hypot(
+                  center(s).x - center(p).x,
+                  center(s).z - center(p).z,
+                ) <= c.commerce.radius,
+            )
+            .map((s) => s.kind),
+        );
     const shopMood = Math.min(c.commerce.max, local.size * c.commerce.points);
     const covered = new Set([...types.keys(), ...local]);
     const happy = Math.min(
@@ -100,6 +112,7 @@ export function advance(city: City): City {
     city.legacy,
     city.seed !== undefined,
     !!city.districts,
+    !!city.legacyRadius,
   );
   const board = { ...city.board };
   for (const [id, p] of Object.entries(board)) {
