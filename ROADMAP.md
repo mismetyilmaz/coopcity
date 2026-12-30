@@ -31,7 +31,7 @@ Her adım ayrı oynanabilir sürüm. Komut ve kayıt uyumluluğu, otomatik test,
 - 5.6a • Yerinde yol genişletme.
 - 5.6b • Çift yönlü 1 + 1 üst geçitler, rampalar, kolonlar, zemine indirme ve sökme.
 - 5.6c • Tüneller ve yer altı görünümü.
-- Serbest açı, çapraz yol ve dönel kavşak için yol grafiği ile eski kayıt dönüşümü.
+- 5.6d • Serbest açı, çapraz yol ve dönel kavşak için yol grafiği ile eski kayıt dönüşümü.
 - Refüjlü ve ağaçlı bulvar, yaya ve bisiklet yolu, ışık, otopark, otobüs, tren ve tramvay hatları.
 
 ## 5.7 • Şehir hikâyesi

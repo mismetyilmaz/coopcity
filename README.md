@@ -1,6 +1,6 @@
 # Çiykent • Söğüt Vadisi
 
-Sürüm 5.6b. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
+Sürüm 5.6c. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
 
 ## Ana menü
 
@@ -403,3 +403,15 @@ Hedef genişlikteki kareler ücretsiz geçilir. Mevcut yönler, bağlantılar ve
 - Çevrimiçi tüm oyuncular güncel sayfayı yüklemeli. Eski kayıtlar açılır. Yeni Firebase kuralı gerekmez.
 
 Üretim derlemesini 127.0.0.1 üzerinde 4181 portunda sunarken `node lift-test.mjs` ile masaüstü ve iki mobil ekran yönünde yükseltme, indirme ve geri alma akışlarını dene.
+
+## 5.6c • Tüneller
+
+**Yol → Tünel → Tünel aç** ile iki uç arasında düz bir hat çiz. Başlangıç ve bitiş dahil 7–32 kare seç. İlk ve son kare boş veya sana ait çift yönlü 1 + 1 yol olabilir. Her iki uçtan sonraki ikişer kare giriş ve iniş için boş olmalı. Mobilde önizlemeyi **Onayla** ile tamamla.
+
+- Tünel orta bölümde tepelerin, evlerin ve yolların altından geçer. Yüzeydeki yapılar yerinde kalır. Araçlar ve yayalar iki uçtan girip çıkar. Üstteki yola kendiliğinden kavşak açılmaz. Hizmetlerin yürüme mesafesi tüm hattı kapsar.
+- **Katmanlar → Yer altı** görünümünde turuncu halkalar girişleri, mavi çizgiler bağlantıları gösterir. Alt etikete dokunarak kapatabilirsin. Tünel aracı açıkken de mevcut hatlar görünür.
+- İki uç arasındaki her iç kare 76 altın tutar. Bu tutara 10 altın yol ve 66 altın kazı dahildir. Yeni açılan her uç için ayrıca 10 altın ödenir. Dokuz boş karede toplam bedel 552 altındır.
+- **Yol → Tünel → Tüneli sök** ile kendi hattını seç. İki uç ve yüzeydeki yapılar kalır. İç karelerin bedelinin yarısı iade edilir. İşlem geri alınabilir.
+- Bu sürüm tek yer altı katı ve düz 1 + 1 yolları destekler. Su, dış otoyol, diğer tüneller ve viyadüklerle aynı kareden geçilemez. Bağımsız hatları yüzey yollarıyla bağlayabilirsin.
+
+Çevrimiçi oyuncular güncel sayfayı yüklemeli. Firebase kuralları değişmedi. Üretim derlemesini 127.0.0.1 üzerinde 4181 portunda sunarken `node tunnel-test.mjs` ile inşa, yer altı görünümü, sökme ve geri alma adımlarını üç ekran boyutunda dene.

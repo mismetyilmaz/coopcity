@@ -1,7 +1,7 @@
 import {
   decks,
   validDecks,
-  flyover,
+  planSpan,
   run,
   type Lift,
   type Deck,
@@ -50,6 +50,7 @@ export type Build = {
   turn: number;
 };
 export type Piece = Point & {
+  tunnel?: true;
   span?: Point;
   deck?: Deck;
   shared?: boolean;
@@ -255,6 +256,9 @@ function basePlan(city: City, c: Build, owner?: string) {
   const result = (
     error:
       | ""
+      | "tunnelPick"
+      | "tunnelMouth"
+      | "tunnelWater"
       | "liftLength"
       | "liftBusy"
       | "liftRamp"
@@ -414,23 +418,29 @@ function basePlan(city: City, c: Build, owner?: string) {
     return first!;
   }
   if (type === "road" && c.lift) {
-    if (c.widen || !["raise", "lower", "dismantle"].includes(c.lift))
+    if (
+      c.widen ||
+      !["bore", "unbore", "raise", "lower", "dismantle"].includes(c.lift)
+    )
       return result("bounds");
     const p = city.board[key(at)],
       d = decks(city.board).get(key(at))?.deck;
-    if (c.lift !== "raise" && !p?.span && !d) return result("liftPick");
-    const path =
-      c.lift === "raise"
-        ? run(at, end)
-        : d
-          ? run(d.start, d.end)
-          : run(at, p.span!);
+    const create = c.lift === "raise" || c.lift === "bore";
+    const below = c.lift === "bore" || c.lift === "unbore";
+    if (!create && ((!p?.span && !d) || below !== !!(d?.tunnel || p?.tunnel)))
+      return result(below ? "tunnelPick" : "liftPick");
+    const path = create
+      ? run(at, end)
+      : d
+        ? run(d.start, d.end)
+        : run(at, p.span!);
     if (!path.length) return result("liftLength");
     cells = path;
     if (path.some((q) => !inside(city, q))) return result("area");
     if (path.some((q) => motorway(q.x, q.z))) return result("motorway");
-    if (path.some((q) => valid(q)?.water)) return result("flat");
-    const amount = flyover(board, path, c.lift, owner);
+    if (path.some((q) => valid(q)?.water))
+      return result(below ? "tunnelWater" : "flat");
+    const amount = planSpan(board, path, c.lift, owner);
     if (typeof amount === "string") return result(amount);
     cost = amount;
     return result(cost > city.cash ? "funds" : "");

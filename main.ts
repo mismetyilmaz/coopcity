@@ -1,4 +1,5 @@
-import { decks, type Lift } from "./viaduct.ts";
+import { tunnelOverlay } from "./tunnels.ts";
+import { decks, surfaceCells, type Lift } from "./viaduct.ts";
 import { wardUI } from "./ward-ui";
 import { middle, palette } from "./wards";
 import { joint, projectPrice } from "./config";
@@ -300,8 +301,10 @@ function catalogue() {
 let zFirst: boolean | undefined;
 let upgradeTab = false,
   flyTab = false,
+  tunnelTab = false,
   lift: Lift | undefined;
-function roadMenu(upgrade = false, fly = false) {
+function roadMenu(upgrade = false, fly = false, tunnel = false) {
+  tunnelTab = tunnel;
   flyTab = fly;
   upgradeTab = upgrade;
   panel.dataset.view = "roads";
@@ -313,7 +316,7 @@ function roadMenu(upgrade = false, fly = false) {
   const keys = (Object.keys(roads) as Road[]).filter(
     (k) => !upgrade || differences(k).length,
   );
-  panel.innerHTML = `<div class="heading">${tabs.roads}<button id="hideMenu" aria-label="${tr.close}">×</button></div><div class="tabs"><button id="newRoad" aria-pressed="${!upgrade && !fly}">${tabs.newRoad}</button><button id="widen" aria-pressed="${upgrade}">${tabs.widen}</button><button id="fly" aria-pressed="${fly}">${tabs.fly}</button></div><div class="goal">${upgrade ? tabs.widenHint : tabs.drag}</div><div class="roadChoices">${keys
+  panel.innerHTML = `<div class="heading">${tabs.roads}<button id="hideMenu" aria-label="${tr.close}">×</button></div><div class="tabs"><button id="newRoad" aria-pressed="${!upgrade && !fly && !tunnel}">${tabs.newRoad}</button><button id="widen" aria-pressed="${upgrade}">${tabs.widen}</button><button id="fly" aria-pressed="${fly}">${tabs.fly}</button><button id="tunnel" aria-pressed="${tunnel}">${tabs.tunnel}</button></div><div class="goal">${upgrade ? tabs.widenHint : tabs.drag}</div><div class="roadChoices">${keys
     .map((k) => {
       const r = roads[k];
       return `<button id="way-${k}"><b>${Array.from({ length: r.lanes }, (_, i) => (!r.one && i < r.lanes / 2 ? "←" : "→")).join("")}</b>${tabs[k]}<em>${upgrade ? differences(k).join(" / ") : r.cost} 🪙</em></button>`;
@@ -325,15 +328,21 @@ function roadMenu(upgrade = false, fly = false) {
   el("newRoad").onclick = () => roadMenu();
   el("widen").onclick = () => roadMenu(true);
   el("fly").onclick = () => roadMenu(false, true);
-  if (fly) {
-    panel.querySelector(".goal")!.textContent = tabs.liftHint;
-    panel.querySelector("p")!.textContent =
-      tabs.liftRate + " · " + config.viaduct + " 🪙";
-    const choices: Lift[] = ["raise", "lower", "dismantle"];
+  el("tunnel").onclick = () => roadMenu(false, false, true);
+  if (fly || tunnel) {
+    panel.querySelector(".goal")!.textContent = tunnel
+      ? tabs.tunnelHint
+      : tabs.liftHint;
+    panel.querySelector("p")!.textContent = tunnel
+      ? tabs.tunnelRate + " · " + (config.tunnel + roads.street.cost) + " 🪙"
+      : tabs.liftRate + " · " + config.viaduct + " 🪙";
+    const choices: Lift[] = tunnel
+      ? ["bore", "unbore"]
+      : ["raise", "lower", "dismantle"];
     panel.querySelector(".roadChoices")!.innerHTML = choices
       .map(
         (k, i) =>
-          `<button id="lift-${k}"><b><svg width="50" height="16" viewBox="0 0 50 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="${["M2 13L15 4H35L48 13M17 4V13M33 4V13", "M3 13H47M25 2V10M20 6L25 11L30 6", "M19 2L31 14M31 2L19 14"][i]}"/></svg></b>${tabs[k]}<em>${i ? "" : tabs.street}</em></button>`,
+          `<button id="lift-${k}"><b><svg width="50" height="16" viewBox="0 0 50 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="${tunnel && !i ? "M3 13H12Q12 2 25 2Q38 2 38 13H47M18 13Q18 6 25 6Q32 6 32 13" : ["M2 13L15 4H35L48 13M17 4V13M33 4V13", "M3 13H47M25 2V10M20 6L25 11L30 6", "M19 2L31 14M31 2L19 14"][tunnel ? 2 : i]}"/></svg></b>${tabs[k]}<em>${i ? "" : tabs.street}</em></button>`,
       )
       .join("");
     for (const k of choices)
@@ -520,6 +529,10 @@ const coop = online(
   },
 );
 let view: View = "off";
+const overlay = tunnelOverlay();
+const isBore = (k?: Lift) => k === "bore" || k === "unbore";
+let underground = false,
+  tunnelDraft: { cells: Point[]; bad: boolean } | undefined;
 const mapBtn = document.createElement("button");
 mapBtn.id = "layers";
 mapBtn.title = mapText.title;
@@ -557,7 +570,27 @@ const neighborhoods = wardUI(
     dirty = true;
   },
 );
-picker.append(neighborhoods.shortcut);
+const belowBtn = document.createElement("button");
+belowBtn.id = "map-tunnel";
+belowBtn.textContent = tabs.underground;
+belowBtn.onclick = () => {
+  selectMap("off");
+  choose("move");
+  underground = true;
+  mapBtn.setAttribute("aria-pressed", "true");
+  belowBtn.setAttribute("aria-pressed", "true");
+  el("map-off").setAttribute("aria-pressed", "false");
+  legend.hidden = false;
+  legend.textContent =
+    tabs.underground +
+    " · " +
+    (Object.values(city.board).some((p) => p.tunnel)
+      ? tabs.portals
+      : tabs.emptyTunnel) +
+    "  ✕";
+  dirty = true;
+};
+picker.append(belowBtn, neighborhoods.shortcut);
 neighborhoods.shortcut.onclick = () => {
   selectMap("off");
   choose("move");
@@ -566,6 +599,7 @@ neighborhoods.shortcut.onclick = () => {
 legend.onclick = () => selectMap("off");
 function selectMap(k: View) {
   if (neighborhoods.active) neighborhoods.stop();
+  underground = false;
   view = k;
   picker.hidePopover();
   for (const b of picker.children)
@@ -755,7 +789,7 @@ function renderPanel() {
   if (mode === "supply") return supplyPanel();
   if (mode === "families") return familyPanel();
   if (mode === "decor") return decorPanel();
-  if (mode === "roads") return roadMenu(upgradeTab, flyTab);
+  if (mode === "roads") return roadMenu(upgradeTab, flyTab, tunnelTab);
   if (mode === "catalog") return catalogue();
   panel.dataset.view = "budget";
 
@@ -813,7 +847,7 @@ function renderPanel() {
 }
 function openPanel(which: typeof mode) {
   mode = which;
-  upgradeTab = flyTab = false;
+  upgradeTab = flyTab = tunnelTab = false;
   if (mode === "catalog") {
     query = "";
     filterBy = "all";
@@ -948,7 +982,7 @@ function inspect(p: Point) {
   return ui[k] + " · " + ui.linked;
 }
 clearLots(
-  new Set([...Object.keys(occupied(city.board)), ...decks(city.board).keys()]),
+  new Set([...Object.keys(occupied(city.board)), ...surfaceCells(city.board)]),
   ground(city),
 );
 cityLayer.reset(city.board, ground(city), report.houses);
@@ -962,6 +996,7 @@ life.update(performance.now());
 hud();
 
 function refresh() {
+  tunnelDraft = undefined;
   suggested = undefined;
   dirty = true;
   money.textContent = "🪙 " + city.cash.toLocaleString("tr-TR");
@@ -1039,7 +1074,7 @@ function refresh() {
       ? edits.move + " · " + ui[tool] + " · 0 🪙"
       : tool === "road"
         ? lift
-          ? tabs.fly + " · " + tabs[lift]
+          ? (isBore(lift) ? tabs.tunnel : tabs.fly) + " · " + tabs[lift]
           : widening
             ? tabs.widen + " · " + tabs[road]
             : tabs[road] + " · " + roads[road].cost + " 🪙"
@@ -1095,7 +1130,9 @@ function refresh() {
         ? " · " + threshold(city, draft.type) + " 👥"
         : "")
     : (draft.lift
-        ? tabs.fly + " · " + tabs[draft.lift]
+        ? (isBore(draft.lift) ? tabs.tunnel : tabs.fly) +
+          " · " +
+          tabs[draft.lift]
         : draft.widen
           ? tabs.widen + " · " + tabs[road]
           : draft.decor
@@ -1139,6 +1176,15 @@ function refresh() {
     ).length;
     if (count) tip += " · " + ui.bridge + " × " + count;
   }
+  if (isBore(draft.lift)) {
+    tunnelDraft = {
+      cells:
+        r.error === "liftLength" && draft.end ? [draft.at, draft.end] : r.cells,
+      bad: !!r.error || draft.lift === "unbore",
+    };
+    preview({});
+    return;
+  }
   preview(
     draft.type === "remove"
       ? city.board
@@ -1156,7 +1202,7 @@ function refresh() {
 }
 function choose(k: Tool | "move") {
   if (neighborhoods.active) neighborhoods.stop();
-  if (k !== "move" && view !== "off") selectMap("off");
+  if (underground || (k !== "move" && view !== "off")) selectMap("off");
   moving = undefined;
   batch = undefined;
   tool = k;
@@ -1391,7 +1437,16 @@ function draw() {
     renderer.shadowMap.needsUpdate = true;
   }
   camera.updateMatrixWorld();
-  parcel.draw(camera, x, z, unit, tool === "road" && !!lift);
+  const boring = tool === "road" && isBore(lift);
+  overlay.draw(
+    camera,
+    city.board,
+    ground(city),
+    unit,
+    underground ? "map" : boring ? "tool" : null,
+    boring ? tunnelDraft : undefined,
+  );
+  parcel.draw(camera, x, z, unit, underground || (tool === "road" && !!lift));
   marker.visible = !!t;
   if (t) marker.position.set(t.x, surface(t.x, t.z, ground(city)) + 0.08, t.z);
   coverage(
@@ -1703,6 +1758,10 @@ canvas.onpointerup = (e) => {
   } else send({ type: "clear" });
 };
 function pick(e: PointerEvent) {
+  if (tool === "road" && lift === "unbore") {
+    const hit = overlay.pick(e.clientX, e.clientY, unit);
+    if (hit) return hit;
+  }
   const ray = new T.Raycaster();
   ray.setFromCamera(
     new T.Vector2(
@@ -1717,7 +1776,7 @@ function pick(e: PointerEvent) {
     ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -y), v);
     y = surface(v.x, v.z, ground(city));
   }
-  if (tool === "road" && lift && lift !== "raise") {
+  if (tool === "road" && lift && !isBore(lift) && lift !== "raise") {
     const above = new T.Vector3();
     for (const offset of [0.91, 0.65, 0.35]) {
       ray.ray.intersectPlane(
@@ -1741,7 +1800,7 @@ function rebuild() {
   clearLots(
     new Set([
       ...Object.keys(occupied(city.board)),
-      ...decks(city.board).keys(),
+      ...surfaceCells(city.board),
     ]),
     ground(city),
   );

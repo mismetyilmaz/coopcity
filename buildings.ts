@@ -1,4 +1,5 @@
-import { rise } from "./viaduct.ts";
+import { doorway } from "./tunnels.ts";
+import { rise, portal, roadSurface } from "./viaduct.ts";
 import { joint } from "./config.ts";
 import { monument } from "./monuments.ts";
 import { ornament } from "./decorations.ts";
@@ -94,8 +95,11 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
                 ? piece.turn
                 : frontage(board, piece, piece.turn)
               : 0;
+      let mouth = false;
       const height = (x: number, z: number) =>
-        Math.max(0, elevation(x, z, cuts)) + (deck ? rise(deck, x, z) : 0);
+        mouth
+          ? Math.max(0, elevation(x, z, cuts))
+          : roadSurface(deck, x, z, cuts);
       const base = height(p.x, p.z);
       const origin = piece ? center(piece) : p;
       const [width, depth] =
@@ -124,9 +128,10 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
       // Sample in world coordinates so adjoining tiles share a continuous surface.
       const bend =
         piece?.kind === "road" &&
-        [0, -0.5, 0.5].some((dx) =>
-          [0, -0.5, 0.5].some((dz) => height(p.x + dx, p.z + dz) > 0),
-        );
+        (!!deck?.tunnel ||
+          [0, -0.5, 0.5].some((dx) =>
+            [0, -0.5, 0.5].some((dz) => height(p.x + dx, p.z + dz) > 0),
+          ));
       function box(
         x: number,
         y: number,
@@ -216,6 +221,19 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
         pavement(piece, board, box);
         if (deck) {
           const vertical = deck.start.x === deck.end.x;
+          if (deck.tunnel) {
+            if (portal(piece)) {
+              mouth = true;
+              doorway(
+                box,
+                vertical,
+                (vertical ? p.z - deck.start.z : p.x - deck.start.x) === 1
+                  ? 1
+                  : -1,
+              );
+            }
+            continue;
+          }
           const cross = (
             a: number,
             y: number,

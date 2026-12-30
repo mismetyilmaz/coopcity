@@ -32,3 +32,5 @@ Müzik ve işlem sesleri sound.ts içinde özgün nota dizileri ve Web Audio API
 5.4 ortak yapıları monuments.ts ve buildings.ts içinde Three.js geometrileriyle üretildi.
 
 5.6b üst geçit tabliyesi, korkulukları, taşıyıcı kolonları ve rampaları Three.js ile kodda üretildi. Menü simgeleri özgün SVG çizimleridir.
+
+5.6c tünel girişleri, ikaz lambaları ve havalandırma ızgaraları Three.js ile kodda üretildi. Yer altı hatları Canvas API, menü simgeleri SVG ile çizildi.

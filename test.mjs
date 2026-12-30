@@ -1234,3 +1234,83 @@ test("Başkasının alt yolunu değiştirmeden geçit kurma ve sökme", () => {
   assert.equal(decks(e.board).size, 0);
   assert.equal(e.board["6,0"], c.board["6,0"]);
 });
+
+import { roadSurface, surfaceCells } from "./viaduct.ts";
+import { elevation as hillHeight } from "./world.ts";
+const bore = { ...flyCmd, lift: "bore" };
+test("Tünel tepenin altında, üst yol ve ev bağımsız kalır", () => {
+  const c = flyCity();
+  c.cuts = Array.from({ length: 4 }, () => ({
+    x: 6,
+    z: 0,
+    sculpt: "raise",
+    target: 0,
+  }));
+  const h = execute(c, { type: "house", at: { x: 5, z: 0 }, turn: 0 }, "local");
+  assert.equal(h.board["5,0"].kind, "house");
+  const d = execute(h, bore, "local");
+  assert.equal(h.cash - d.cash, 532);
+  const p = decks(d.board).get("6,0");
+  assert(p.deck.tunnel);
+  assert(hillHeight(6, 0, ground(d)) > 1);
+  assert.equal(roadSurface(p.deck, 6, 0, ground(d)), -0.8);
+  assert.equal(
+    roadSurface(p.deck, 2.5, 0, ground(d)),
+    Math.max(0, hillHeight(2.5, 0, ground(d))),
+  );
+  assert.equal(d.board["5,0"], h.board["5,0"]);
+  assert.equal(d.board["6,0"], h.board["6,0"]);
+  const active = roadNetwork(d.board);
+  assert(active.has("2,0") && !active.has("6,0"));
+  assert.equal(walk(d.board, [{ x: 10, z: 1 }], 8, active).get("2,0"), 8);
+  assert(
+    surfaceCells(d.board).includes("3,0") &&
+      surfaceCells(d.board).includes("9,0") &&
+      !surfaceCells(d.board).includes("6,0"),
+  );
+  const removed = execute(
+    d,
+    { ...bore, lift: "unbore", at: { x: 5, z: 0 } },
+    "local",
+  );
+  assert.equal(removed.cash - d.cash, 266);
+  assert.equal(removed.board["5,0"], h.board["5,0"]);
+  assert.equal(decks(removed.board).size, 0);
+  assert.deepEqual(execute(removed, { type: "undo" }, "local").board, d.board);
+});
+test("Tünel kaydı, eksik ağız, katman ve bütçe denetimleri", () => {
+  const c = flyCity(),
+    d = execute(c, bore, "local");
+  assert.equal(plan({ ...c, cash: 531 }, bore).error, "funds");
+  assert.equal(plan(d, { ...flyCmd, lift: "lower" }).error, "liftPick");
+  assert.equal(plan(d, { ...flyCmd, lift: "dismantle" }).error, "liftPick");
+  assert.equal(
+    plan(execute(c, flyCmd, "local"), { ...bore, lift: "unbore" }).error,
+    "tunnelPick",
+  );
+  const raw = portable({ city: d, title: "Koru", camera: start });
+  assert(decks(restore(raw).city.board).get("6,0").deck.tunnel);
+  const bad = JSON.parse(raw);
+  delete bad.city.board["10,0"].tunnel;
+  assert.throws(() => restore(JSON.stringify(bad)));
+  assert.equal(plan(c, { ...bore, at: { x: 4, z: 0 } }).error, "tunnelMouth");
+  assert.equal(plan(c, { ...bore, at: { x: -10, z: 0 } }).error, "tunnelWater");
+});
+test("Tünelin üstüne yüzey yolu çizilir, giriş korunur", () => {
+  const c = execute(
+    fresh(21),
+    { ...bore, at: { x: 8, z: -4 }, end: { x: 8, z: 4 } },
+    "local",
+  );
+  assert.equal(
+    plan(c, { type: "road", at: { x: 8, z: 3 }, turn: 0 }).error,
+    "liftBusy",
+  );
+  const d = execute(
+    c,
+    { type: "road", at: { x: 14, z: 0 }, end: { x: 5, z: 0 }, turn: 0 },
+    "local",
+  );
+  assert.equal(links(d.board, d.board["8,0"]).length, 2);
+  assert(!roadNetwork(d.board).has("8,4"));
+});

@@ -312,6 +312,22 @@ try {
   await back.send({ type: "play", cmd: { ...liftRoad, lift: "lower" } });
   await back.send({ type: "play", cmd: { type: "undo" } });
   stopLift();
+  const tunnel = {
+    ...liftRoad,
+    at: { x: 5, z: 9 },
+    end: { x: 13, z: 9 },
+    lift: "bore",
+  };
+  await back.send({ type: "play", cmd: tunnel });
+  const removeTunnel = { type: "play", cmd: { ...tunnel, lift: "unbore" } };
+  await assert.rejects((await joinAgain(players[9])).send(removeTunnel));
+  const tunnelVisitor = await joinAgain(players[8]);
+  const endTunnel = tunnelVisitor.listen((r) => (snapshot = r), console.error);
+  assert.equal(snapshot.city.board["5,9"].tunnel, true);
+  await tunnelVisitor.send(removeTunnel);
+  await tunnelVisitor.send({ type: "play", cmd: { type: "undo" } });
+  endTunnel();
+  console.log("PASS tunnel, ownership, replay, refund, undo");
   console.log("PASS viaduct, replay, lower, undo and ownership");
   console.log("PASS widening, ownership, replay, undo");
   console.log("PASS neighborhood race, replay, ownership");

@@ -1,4 +1,4 @@
-import { rise } from "./viaduct.ts";
+import { roadSurface } from "./viaduct.ts";
 import { freewayCars } from "./highway.ts";
 import * as T from "three";
 import type { Board, Piece } from "./city.ts";
@@ -177,7 +177,7 @@ export function streetLife(scene: T.Scene) {
         z = from.z + dz * t + dx * side * fade;
       const deck = from.deck ?? to.deck;
       const surface = (a: number, b: number) =>
-        roadHeight(a, b, cuts) + (deck ? rise(deck, a, b) : 0);
+        deck ? roadSurface(deck, a, b, cuts) + 0.057 : roadHeight(a, b, cuts);
       const h =
         surface(x, z) +
         (walk ? 0.021 : 0) +

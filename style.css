@@ -1479,3 +1479,7 @@ output.editable:has(#familyBtn) #familyBtn{grid-column:1/-1;grid-row:3}
 body.wardMode :is(section,output,#actions),body.wardMode #pins div:not(.wardLabel){display:none!important}
 #pins .wardLabel{font-size:15px;max-width:190px;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:580px){#wardBar b{flex-basis:100%;text-align:center}#wards{padding:12px}#wards button{font-size:13px;padding:7px}}
+#tunnelOverlay { z-index:-1; pointer-events:none; width:100vw; height:100dvh; }
+#tunnelOverlay[hidden]{display:none}
+body:has(#tunnelOverlay:not([hidden])) #pins {visibility:hidden}
+@media(max-width:520px){[data-view="roads"] .tabs{display:grid;grid-template-columns:1fr 1fr}[data-view="roads"] .tabs button{min-height:44px}}
