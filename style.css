@@ -1557,3 +1557,7 @@ body:has(#tunnelOverlay:not([hidden])) #pins {visibility:hidden}
 #pins .wardLabel{color:white}
 #parcel p{white-space:pre-line;line-height:1.65}
 #coop #rearGo{display:block;width:100%;margin-top:10px}
+#publicLedger{margin-top:12px;padding:0 12px;border-radius:16px;background:#e6eed8;text-align:left;overflow-wrap:anywhere}
+#publicLedger summary{cursor:pointer;padding:14px 0;font-weight:800}
+#publicLedger article{padding:9px 0;border-top:1px solid #bad4be;font-size:13px;line-height:1.6}
+#publicLedger strong{display:block;color:#17654e}

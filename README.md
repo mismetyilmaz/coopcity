@@ -1,6 +1,6 @@
 # Çiykent • Söğüt Vadisi
 
-Sürüm 6.1. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
+Sürüm 6.2. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
 
 ## Ana menü
 
@@ -512,3 +512,13 @@ Tatlı Rekabet odalarında mahalle seçtikten sonra **Çevrimiçi → Arka sın�
 - Doğudaki ilk alım otoyolun 6 karelik koridorunu atlar. Koridorun bedeli yoktur. Geçit otomatik açılır ve çıkış ağzı 48 yeni kareden birini kullanır. Mahalle yolunu girişin önündeki son kareye kadar uzat. Önceden tam bu noktaya uzanan bir yol varsa otomatik bağlanır. Yeni yolunu karşıdaki çıkıştan devam ettir.
 - 6.0 odaları desteklenir. Herkes güncel sürümü açmalı. Oyuncu ve şehir bilgileri mevcut Firebase olay defterinde tutulur. Yeni bir Firebase kuralı gerekmez.
 - Yerel denetim için `npm test` ve `npm run build` çalıştır. Firebase emülatörleriyle `node boulevard-race.mjs` komutu satın almanın tekrarını da denetler. Derleme 127.0.0.1:4181 adresinde sunulurken `node rear-test.mjs` ile masaüstü, dikey ve yatay mobil akışlarını çalıştır.
+
+## 6.2 • Mahalle ekonomisi
+
+Tatlı Rekabet odasında günlük göstergeye dokun. **Mahallemin vergisi** ile kendi evlerinin ve işletmelerinin oranını seç. Komşularının vergi kararı sana uygulanmaz. Yeni oran günlük hesaplamaya, evlerin mutluluğuna ve gelişimine yansır. Ortak nüfus ve mutluluk şehir genelini gösterir. Eski odadaki son vergi, değiştirilene kadar herkese başlangıç değeri olur. Klasik odada vergi kararı hâlâ oda sahibindedir.
+
+**Ortak hizmetler** bölümünde aktif, bakım gideri olan kamu yapılarının sahibi, hizmet alan oyuncu ve mahalleler, ev koordinatları ve günlük destek görünür. Aynı hizmet türü için ev başına en yakın yapı sayılır. Yol mesafeleri eşitse koordinat anahtarı belirleyicidir. Sözleşmeyle alınan uzak hizmet, normal erişim yoksa sayılır. Başka oyuncunun en az bir aktif evine hizmet veren özel kamu binasının bakımının yarısı yukarı yuvarlanarak sahibine ödenir. Her binaya günde en fazla bir ödeme yapılır. Bu destek oyun ekonomisinden gelir, Ortak Fon bakiyelerinden kesilmez.
+
+Tüm çevrimiçi odalarda komşuya ait veya ortak bir binanın son dış bağlantısını kesen işlemler reddedilir. Önce ikinci bir güzergâh bağla. Tek kişilik oyunda kurallar değişmedi.
+
+Olay defteri sürümü 25. Eski olaylar kendi kurallarıyla okunur. Birlikte oynayan herkes sayfayı yenilemeli. Firebase kuralları değişmedi. Yerel Firebase emülatörleri ve 127.0.0.1:4181 üzerinde üretim derlemesi açıkken `node municipal-test.mjs` ile iki komşu ve üçüncü oyuncunun bütçe ekranı sınanır.

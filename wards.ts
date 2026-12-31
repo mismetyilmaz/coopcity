@@ -168,7 +168,9 @@ export function compareWards(city: City, b: ReturnType<typeof budget>) {
     r.income +=
       h?.tax ??
       b.commerce?.records.get(p)?.income ??
-      (service(p.kind) ? -config.services[p.kind].fee : 0);
+      (service(p.kind)
+        ? -config.services[p.kind].fee + (b.support.get(p)?.credit ?? 0)
+        : 0);
   }
   return rows;
 }

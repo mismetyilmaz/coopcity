@@ -1,3 +1,4 @@
+import { connected } from "./network.ts";
 import { claim, extendRear } from "./boulevard.ts";
 import { settle } from "./story.ts";
 import { council, guard, type Council, type CivicAction } from "./council.ts";
@@ -18,6 +19,7 @@ export type Player = { name: string; cash: number; seq: number };
 export type Room = {
   council?: Council;
   strictLedger?: boolean;
+  protectLinks?: boolean;
   title: string;
   host: string;
   players: Record<string, Player>;
@@ -90,6 +92,7 @@ function point(p: Point) {
 }
 function play(r: Room, uid: string, cmd: Command) {
   const c = view(r, uid);
+  if (c.localRates) c.rate = c.localRates[uid] ?? c.rate;
   check(cmd && typeof cmd.type === "string" && cmd.type !== "day");
   check(!joint(cmd.type) || cmd.type === "bridge", "rejected");
   if (c.boulevard) check(cmd.type !== "ward" && cmd.type !== "expand", "owner");
@@ -103,7 +106,10 @@ function play(r: Room, uid: string, cmd: Command) {
       action = { type: "undo" };
       break;
     case "rate":
-      check(uid === r.host, "host");
+      check(
+        c.localRates ? c.wards?.some((w) => w.owner === uid) : uid === r.host,
+        "host",
+      );
       check(Object.hasOwn(config.rates, cmd.rate));
       action = { type: "rate", rate: cmd.rate };
       break;
@@ -198,6 +204,20 @@ function play(r: Room, uid: string, cmd: Command) {
       }
     }
   }
+  if (r.protectLinks && c.board !== next.board) {
+    const before = connected(c.board),
+      after = connected(next.board);
+    for (const id of before) {
+      const p = c.board[id];
+      if (building(p.kind) && (p.shared || p.owner !== uid))
+        check(after.has(id), "lastLink");
+    }
+  }
+  if (c.localRates) {
+    if (next.rate !== c.rate)
+      next.localRates = { ...c.localRates, [uid]: next.rate };
+    next.rate = r.city.rate;
+  }
   guard(r, uid, next, action);
   r.players[uid].cash = next.cash;
   // Ownership replaces pieces after planning. Drop caches keyed by the draft board.
@@ -250,6 +270,7 @@ export function apply(
             !!r.city.legacyRadius,
             !!r.city.jobs,
             !!r.city.production,
+            r.city.localRates,
           ).net,
       );
     r.city = settle(

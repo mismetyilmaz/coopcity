@@ -28,7 +28,7 @@ const int = (v: number, min = 0, max = Number.MAX_SAFE_INTEGER) =>
 const point = (p: Point) =>
   int(p.x, -1000000, 1000000) && int(p.z, -1000000, 1000000);
 export function portable(save: Save) {
-  const { history, last, singleUndo, ...city } = save.city;
+  const { localRates, history, last, singleUndo, ...city } = save.city;
   const board = Object.fromEntries(
     Object.entries(city.board).map(([id, { owner, contracts, ...piece }]) => [
       id,

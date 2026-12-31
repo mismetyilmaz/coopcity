@@ -1,4 +1,5 @@
 export const config = {
+  neighborSupport: 0.5,
   rotary: 220,
   viaduct: 40,
   tunnel: 66,

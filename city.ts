@@ -139,6 +139,7 @@ type Change = {
 };
 export type City = {
   boulevard?: boolean;
+  localRates?: Record<string, Rate>;
   story?: Story;
   wards?: Ward[];
   wardSerial?: number;
@@ -1035,7 +1036,15 @@ function perform(
       for (const p of Object.values(board)) {
         const cells = squares(p);
         for (const q of cells) {
-          if (used.has(key(q)) || (!fixed(q) && !inside(space, q))) return city;
+          // Permanent boulevard tails extend beyond the playable area.
+          const tail =
+            city.localRates &&
+            q.x === 10 &&
+            p.kind === "road" &&
+            !p.owner &&
+            Math.abs(q.z) <= 116;
+          if (used.has(key(q)) || (!tail && !fixed(q) && !inside(space, q)))
+            return city;
           if (
             edit?.sculpt &&
             Math.abs(q.x - edit.x) <= 2 &&

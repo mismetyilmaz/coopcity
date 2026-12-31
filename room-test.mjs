@@ -684,3 +684,186 @@ test("Önceden sınıra ulaşmış yol yeni alt geçide bağlanır", () => {
   assert(!before.ports.includes("21,-8"));
   assert(finances53(r.city.board, r.city.rate).active.has("27,-8"));
 });
+
+function economyRoom(boulevard = true) {
+  const r = step(undefined, {
+    n: 0,
+    uid: "a",
+    join: true,
+    time: 0,
+    body: JSON.stringify({
+      v: 25,
+      seed: 21,
+      title: "Komşular",
+      seq: 1,
+      action: { type: "join", name: "Ada", boulevard },
+    }),
+  });
+  apply(r, "b", { type: "join", name: "Bora" }, 0);
+  if (boulevard) {
+    settleLot(r, "a", 4);
+    settleLot(r, "b", 5);
+    play(r, "a", "house", 9, -8);
+    play(r, "b", "house", 11, -8);
+  }
+  return r;
+}
+const levy = (r, id, rate) =>
+  send(r, id, { type: "play", cmd: { type: "rate", rate } });
+const balance62 = (r, id) =>
+  finances53(
+    r.city.board,
+    r.city.rate,
+    id,
+    false,
+    true,
+    true,
+    false,
+    true,
+    true,
+    r.city.localRates,
+  );
+test("Mahalle vergisi komşunun mutluluğunu ve gelirini değiştirmez, geri alınır", () => {
+  const r = economyRoom();
+  const base = balance62(r, "a").net;
+  levy(r, "b", "high");
+  const b = r.city.board["11,-8"];
+  assert.equal(balance62(r, "a").houses.get(b).happy, 15);
+  assert.equal(balance62(r, "a").net, base);
+  levy(r, "a", "low");
+  assert.equal(balance62(r, "b").houses.get(r.city.board["9,-8"]).happy, 45);
+  send(r, "b", { type: "play", cmd: { type: "undo" } });
+  assert.equal(r.city.localRates.a, "low");
+  assert.equal(r.city.localRates.b, "normal");
+  assert.equal(balance62(r, "b").net, base);
+});
+test("Park bakım desteği tek kez ödenir, günlük kasa ve gelişim mahalle vergisine uyar", () => {
+  const r = economyRoom();
+  play(r, "a", "park", 9, -7);
+  levy(r, "b", "high");
+  const a = balance62(r, "a"),
+    b = balance62(r, "b");
+  assert.equal(a.credit, 3);
+  assert.equal(b.credit, 0);
+  assert.equal(a.net, a.gross - 5 + 3);
+  assert.equal(a.support.get(r.city.board["9,-7"]).homes.length, 2);
+  const cash = r.players.a.cash;
+  apply(r, "a", { type: "tick" }, 30000);
+  assert.equal(r.players.a.cash, cash + a.net + (r.city.story.paid.a ?? 0));
+  assert.equal(r.city.board["9,-8"].progress, 1);
+  assert.equal(r.city.board["11,-8"].progress, 0);
+  r.city = { ...r.city, peak: 500 };
+  play(r, "a", "park", 9, -9);
+  assert.equal(balance62(r, "a").credit, 3);
+  play(r, "b", "remove", 11, -8);
+  assert.equal(balance62(r, "a").credit, 0);
+});
+test("Klasik odada komşunun son çıkışı korunur, alternatif yola izin verilir", () => {
+  const r = economyRoom(false);
+  assert.throws(() => levy(r, "b", "low"), /host/);
+  const street = (x, z, X, Z) =>
+    send(r, "a", {
+      type: "play",
+      cmd: { type: "road", at: { x, z }, end: { x: X, z: Z }, turn: 0 },
+    });
+  street(14, 0, 6, 0);
+  play(r, "b", "house", 6, 1);
+  assert.throws(() => play(r, "a", "remove", 11, 0), /lastLink/);
+  assert.throws(
+    () =>
+      send(r, "a", {
+        type: "play",
+        cmd: {
+          type: "remove",
+          batch: [
+            { x: 11, z: 0 },
+            { x: 10, z: 0 },
+          ],
+        },
+      }),
+    /lastLink/,
+  );
+  street(12, 0, 12, -2);
+  street(12, -2, 9, -2);
+  street(9, -2, 9, 0);
+  play(r, "a", "remove", 11, 0);
+  assert(balance62(r, "b").active.has("6,1"));
+});
+test("6.1 defteri ilk yeni komutla yükseltilir ve eski oran korunur", () => {
+  const r = newBoulevard();
+  settleLot(r, "a", 4);
+  levy(r, "a", "high");
+  assert.equal(r.city.rate, "high");
+  assert.equal(r.city.localRates, undefined);
+  const next = step(r, {
+    n: 3,
+    uid: "b",
+    time: 20,
+    join: true,
+    body: JSON.stringify({
+      v: 25,
+      seq: 1,
+      action: { type: "join", name: "Bora" },
+    }),
+  });
+  settleLot(next, "b", 5);
+  levy(next, "b", "low");
+  assert.equal(next.city.rate, "high");
+  assert.equal(next.city.localRates.b, "low");
+  assert(!r.city.localRates);
+});
+
+test("Komşunun vergi kararı market gelirine yansımaz", () => {
+  const r = economyRoom();
+  play(r, "b", "market", 11, -7);
+  const income = () =>
+    balance62(r, "a").commerce.records.get(r.city.board["11,-7"]).income;
+  const base = income();
+  assert(base > 0);
+  levy(r, "a", "low");
+  assert.equal(income(), base);
+  levy(r, "b", "high");
+  assert.equal(income(), base * 1.25);
+});
+test("6.2 defterinde farklı vergi oranları ve destek aynı bakiyelerle yeniden oynatılır", () => {
+  const events = [];
+  const add = (uid, action) =>
+    events.push({
+      uid,
+      n: events.length,
+      time: action.type === "tick" ? 30000 : 0,
+      join: action.type === "join",
+      body: JSON.stringify({
+        v: 25,
+        seed: 21,
+        title: "Yaka",
+        seq: events.filter((e) => e.uid === uid && !e.join).length + 1,
+        action,
+      }),
+    });
+  for (const [uid, slot, x] of [
+    ["a", 4, 9],
+    ["b", 5, 11],
+  ]) {
+    add(uid, { type: "join", name: "Oyuncu" + uid, boulevard: true });
+    add(uid, { type: "settle", name: "Semt" + uid, slot });
+    add(uid, {
+      type: "play",
+      cmd: { type: "house", at: { x, z: -8 }, turn: 0 },
+    });
+    add(uid, {
+      type: "play",
+      cmd: { type: "rate", rate: x === 9 ? "low" : "high" },
+    });
+  }
+  add("a", {
+    type: "play",
+    cmd: { type: "park", at: { x: 9, z: -7 }, turn: 0 },
+  });
+  add("a", { type: "tick" });
+  const replay = () => events.reduce(step, undefined);
+  const r = replay();
+  assert.deepEqual(r.city.localRates, { a: "low", b: "high" });
+  assert.equal(balance62(r, "a").credit, 3);
+  assert.deepEqual(replay().players, r.players);
+});

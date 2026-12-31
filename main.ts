@@ -1,3 +1,4 @@
+import { town62 } from "./tr";
 import { climate, ambience, looks, type Look } from "./climate";
 import { atmosphere } from "./atmosphere";
 import { skies } from "./tr";
@@ -909,6 +910,7 @@ function hud() {
     false,
     !!city.jobs,
     !!city.production,
+    city.localRates,
   );
   pins.replaceChildren();
   labels = [];
@@ -1129,13 +1131,23 @@ function renderPanel() {
   const extent = bounds(city),
     width = extent.east + extent.west + 1;
   const rates = Object.keys(config.rates) as Rate[];
+  const local = city.localRates;
+  const myRate = local?.[coop.uid] ?? city.rate;
+  const mine = city.wards?.find((w) => w.owner === coop.uid);
+  const opened = panel.querySelector<HTMLDetailsElement>("#publicLedger")?.open;
+  const wardName = (id?: string) =>
+    [city.wards?.find((w) => w.owner === id)?.name, coop.owner(id)]
+      .filter(Boolean)
+      .join(" · ") || town62.player;
   panel.innerHTML =
-    `<div class="heading">${eco[mode]}<button aria-label="${tr.close}">×</button></div>
+    `<div class="heading">${local ? town62.title : eco[mode]}<button aria-label="${tr.close}">×</button></div>
  <button id="storyOpen">🏅 ${ct57.names[rank(city.peak)]} · ${ct57.title} ›<small>📰 ${ct57.paper} · ${ct57.tabs[1]}</small></button><div class="goal">${target}</div><button id="supplyBtn">🌾 ${st.title} ›</button>` +
     `<div class="rows">${[
       [eco.tax, b.gross],
       [eco.fees, b.fees],
+      ...(local ? [[town62.credit, signed(b.credit)]] : []),
       [eco.net, signed(b.net)],
+      ...(local ? [[town62.city, ""]] : []),
       [eco.population, b.people],
       [ct.jobs, b.labor.employed + " / " + b.labor.slots],
       [ct.idle, b.labor.workers - b.labor.employed],
@@ -1151,7 +1163,7 @@ function renderPanel() {
     ]
       .map(([k, v]) => "<div>" + k + "<b>" + v + "</b></div>")
       .join("")}</div>
- ${eco.rate}<div class="rates">${rates.map((k) => '<button id="rate-' + k + '" aria-pressed="' + (k === city.rate) + '">' + eco[k] + "<em>×" + config.rates[k].factor + " · " + signed(config.rates[k].mood) + " 🙂</em></button>").join("")}</div><p>${eco.growth}</p>`;
+ ${local ? town62.rate : eco.rate}<div class="rates">${rates.map((k) => '<button id="rate-' + k + '" aria-pressed="' + (k === myRate) + '">' + eco[k] + "<em>×" + config.rates[k].factor + " · " + signed(config.rates[k].mood) + " 🙂</em></button>").join("")}</div><div id="municipal"></div><p>${eco.growth}</p>`;
   panel.querySelector("button")!.onclick = () => panel.close();
   el("storyOpen").onclick = () => {
     mode = "story";
@@ -1163,8 +1175,55 @@ function renderPanel() {
     panel.scrollTop = 0;
   };
   for (const rate of rates) {
-    el("rate-" + rate).disabled = !coop.host;
+    el("rate-" + rate).disabled = local ? !mine : !coop.host;
     el("rate-" + rate).onclick = () => commit({ type: "rate", rate });
+  }
+  if (local) {
+    const wrap = el("municipal");
+    if (!mine) wrap.textContent = town62.choose;
+    const details = document.createElement("details");
+    details.id = "publicLedger";
+    details.open = !!opened;
+    const summary = document.createElement("summary");
+    summary.textContent = town62.shared + " · " + b.support.size;
+    const hint = document.createElement("p");
+    hint.textContent = town62.hint;
+    details.append(summary, hint);
+    for (const [p, g] of b.support) {
+      const row = document.createElement("article"),
+        title = document.createElement("strong");
+      title.textContent =
+        ui[p.kind] +
+        " (" +
+        key(p) +
+        ") · " +
+        wardName(p.owner) +
+        " · +" +
+        g.credit +
+        " 🪙";
+      row.append(title);
+      const users = new Map<string, Piece[]>();
+      for (const h of g.homes) {
+        const id = h.owner ?? "";
+        if (!users.has(id)) users.set(id, []);
+        users.get(id)!.push(h);
+      }
+      if (!users.size) row.append(document.createTextNode(town62.none));
+      for (const [id, homes] of users) {
+        const line = document.createElement("div");
+        line.textContent =
+          wardName(id) +
+          " · " +
+          homes.length +
+          " " +
+          town62.home +
+          " · " +
+          homes.map((h) => "(" + key(h) + ")").join(", ");
+        row.append(line);
+      }
+      details.append(row);
+    }
+    wrap.append(details);
   }
 }
 function openPanel(which: typeof mode) {
@@ -1331,7 +1390,18 @@ function inspect(p: Point) {
       " 🪙 · +%" +
       config.services[k].bonus +
       staff +
-      reachText(k)
+      reachText(k) +
+      (report.support.has(item)
+        ? "\n" +
+          report.support.get(item)!.homes.length +
+          " " +
+          town62.home +
+          " · " +
+          town62.credit +
+          " +" +
+          report.support.get(item)!.credit +
+          " 🪙"
+        : "")
     );
   return ui[k] + " · " + ui.linked;
 }

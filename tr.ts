@@ -401,6 +401,8 @@ export const onlineText = {
     taken: "Bu isim kullanılıyor.",
     name: "1–24 karakterlik bir isim gir.",
     host: "Vergi oranını şehir kurucusu değiştirebilir.",
+    lastLink:
+      "Önce alternatif bir yol bağla. Bu işlem komşunun veya ortak yapının son dış bağlantısını kesiyor.",
     owner: "Bu işlem yalnızca sahibine açık.",
     fund: "Dış yola bağlı Ortak Fon gerekli.",
     amount: "Alıcıyı ve kullanılabilir bütçeni kontrol et.",
@@ -909,4 +911,17 @@ export const rearText = {
   tunnel:
     "Otoyolun ötesine ücretsiz alt geçit açılır. Yolunu girişe kadar uzat.",
   cash: "Bütçen · ",
+};
+
+export const town62 = {
+  title: "Mahalle bütçem",
+  rate: "Mahallemin vergisi",
+  credit: "Belediye desteği",
+  shared: "Ortak hizmetler",
+  city: "Şehir geneli",
+  hint: "Komşuya da hizmet veren kamu yapılarının bakımının yarısını belediye karşılar. Aynı türdeki en yakın yapı sayılır.",
+  home: "ev",
+  player: "Ortak",
+  none: "Henüz hizmet alan ev yok.",
+  choose: "Vergi seçmek için önce bir mahalleye yerleş.",
 };

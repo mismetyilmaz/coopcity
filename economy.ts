@@ -1,3 +1,4 @@
+import { grants, type Grant } from "./municipal.ts";
 import { isTrack } from "./rail.ts";
 import { employment, adults, population } from "./families.ts";
 import { workforce, beauty } from "./config.ts";
@@ -44,14 +45,38 @@ export function budget(
   legacyRadius = false,
   jobs = false,
   production = false,
+  localRates?: City["localRates"],
 ) {
   const active = connected(board);
   const routes = legacyRadius ? undefined : served(board, active);
   const all = Object.values(board).filter((p) => active.has(key(p)));
   const labor = employment(board, all, production);
-  const commerce = production
+  const support = localRates ? grants(board, active) : new Map<Piece, Grant>();
+  const localRate = (p: Piece) =>
+    p.owner ? (localRates?.[p.owner] ?? rate) : rate;
+  const base = production
     ? trade(board, all, active, labor.employers, rate)
     : undefined;
+  const commerce =
+    base && localRates
+      ? {
+          ...base,
+          records: new Map(
+            [...base.records].map(([p, r]) => [
+              p,
+              {
+                ...r,
+                income:
+                  r.income *
+                  (c.rates[localRate(p)].factor / c.rates[rate].factor),
+              },
+            ]),
+          ),
+        }
+      : base;
+  let credit = 0;
+  for (const [p, g] of support)
+    if (!owner || p.owner === owner) credit += g.credit;
   const nearby = all.flatMap((p) =>
     service(p.kind) ? [{ ...p, ...c.services[p.kind] }] : [],
   );
@@ -76,6 +101,7 @@ export function budget(
     }
   >();
   for (const p of all) {
+    const rate = localRate(p);
     if (!owner || owner === p.owner) {
       if (commerce) total += commerce.records.get(p)?.income ?? 0;
       else if (shop(p.kind))
@@ -158,7 +184,9 @@ export function budget(
     people,
     fees,
     gross: Math.round(total),
-    net: Math.round(total) - fees,
+    support,
+    credit,
+    net: Math.round(total) - fees + credit,
     happiness: houses.size ? Math.round(totalMood / houses.size) : 0,
   };
 }
@@ -173,6 +201,7 @@ export function advance(city: City): City {
     !!city.legacyRadius,
     !!city.jobs,
     !!city.production,
+    city.localRates,
   );
   const board = { ...city.board };
   for (const [id, p] of Object.entries(board)) {

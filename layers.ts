@@ -36,7 +36,7 @@ export function badge(
         ? 0
         : (b.commerce?.records.get(p)?.income ??
           (service(p.kind)
-            ? -config.services[p.kind].fee
+            ? -config.services[p.kind].fee + (b.support.get(p)?.credit ?? 0)
             : shop(p.kind)
               ? config.shops[p.kind].tax * config.rates[rate].factor
               : (h?.tax ?? 0)));
