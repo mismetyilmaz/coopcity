@@ -1,4 +1,4 @@
-import { claim } from "./boulevard.ts";
+import { claim, extendRear } from "./boulevard.ts";
 import { settle } from "./story.ts";
 import { council, guard, type Council, type CivicAction } from "./council.ts";
 import { joint, decorCost, landCost } from "./config.ts";
@@ -29,6 +29,7 @@ export type Room = {
 export type Command = Parameters<typeof execute>[1];
 export type Action =
   | CivicAction
+  | { type: "grow"; tier: number; price: number }
   | { type: "settle"; slot: number; name: string }
   | { type: "join"; boulevard?: boolean; name: string }
   | { type: "tick" }
@@ -265,7 +266,14 @@ export function apply(
   }
   if (a.type === "tick" || a.type === "join") return changed;
 
-  if (a.type === "settle") {
+  if (a.type === "grow") {
+    const city = extendRear(r.city, uid, a.tier, a.price);
+    check(city, "rejected");
+    check(me.cash >= a.price, "funds");
+    me.cash -= a.price;
+    r.city = city;
+    r.rev++;
+  } else if (a.type === "settle") {
     const city = claim(r.city, uid, a.slot, a.name);
     check(city, "rejected");
     r.city = city;

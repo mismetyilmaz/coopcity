@@ -1555,3 +1555,5 @@ body:has(#tunnelOverlay:not([hidden])) #pins {visibility:hidden}
 #coop .lotGrid .picked{box-shadow:0 0 0 3px #efb545}
 #coop .lotGrid .picked:before{content:"✓ "}
 #pins .wardLabel{color:white}
+#parcel p{white-space:pre-line;line-height:1.65}
+#coop #rearGo{display:block;width:100%;margin-top:10px}

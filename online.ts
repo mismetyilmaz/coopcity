@@ -11,8 +11,8 @@ import { onlineText as t, ui } from "./tr";
 import { config } from "./config";
 import { view, funded, type Room, type Command, type Action } from "./room";
 import type { City, Point } from "./city";
-import { lots } from "./boulevard";
-import { avenue } from "./tr";
+import { lots, rearOffer } from "./boulevard";
+import { avenue, rearText } from "./tr";
 import type { connect } from "./firebase-client";
 
 export function online(
@@ -280,7 +280,6 @@ export function online(
         title: room!.title,
         city: {
           ...view(room!, uid),
-          boulevard: undefined,
           story: room!.city.story
             ? localStory(room!.city.story, uid)
             : undefined,
@@ -342,7 +341,26 @@ export function online(
     if (!r.city.boulevard) return;
     const mine = r.city.wards?.find((w) => w.owner === uid);
     if (mine) {
-      box.textContent = avenue.own + " · " + mine.name;
+      const d = rearOffer(r.city, uid);
+      if (!d) return;
+      if (box.dataset.size === String(mine.cells.length)) return;
+      box.dataset.size = String(mine.cells.length);
+      box.textContent =
+        avenue.own +
+        " · " +
+        mine.name +
+        " · " +
+        mine.cells.length +
+        rearText.unit;
+      const b = document.createElement("button");
+      b.id = "rearGo";
+      b.textContent = rearText.find + " · " + d.price + " 🪙";
+      b.onclick = () => {
+        panel.close();
+        choose("move");
+        focus({ x: d.edge, z: d.z });
+      };
+      box.append(b);
       return;
     }
     if (!box.childElementCount) {
@@ -446,6 +464,7 @@ export function online(
     if (room) note(t.offline);
   });
   return {
+    grow: (tier: number, price: number) => act({ type: "grow", tier, price }),
     get council() {
       return room?.council;
     },

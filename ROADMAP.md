@@ -50,7 +50,7 @@ Her adım ayrı oynanabilir sürüm. Komut ve kayıt uyumluluğu, otomatik test,
 | Sürüm | İçerik |
 |---|---|
 | 6.0 • Tamamlandı | İsteğe bağlı rekabet odası, ana yol, 12 aday, kişi başı tek ücretsiz 10×12 parsel, mülkiyet, ortak hizmet erişimi ve yeniden katılma |
-| 6.1 | Arkaya büyüme. Batı parselleri yalnız batıya, doğu parselleri yalnız doğuya genişler. Cephe hep 12 kare kalır. Dörder sıra için ilk fiyatlar 250, 400 ve 600. Otoyolu geçmek için korunan geçit ve su ağırlıklı alanlara fiyat indirimi. Yanal ihale yok. |
+| 6.1 • Tamamlandı | Arkaya büyüme. Batı parselleri yalnız batıya, doğu parselleri yalnız doğuya genişler. Cephe hep 12 kare kalır. Dörder sıra için ilk fiyatlar 250, 400 ve 600. Otoyolu geçmek için korunan geçit ve su ağırlıklı alanlara fiyat indirimi. Yanal ihale yok. |
 | 6.2 | Mahalle vergileri, hizmet alan komşu sayısı, ortak bakıma belediye katkısı ve son dış bağlantının korunması |
 | 6.3 | Ticari rekabet, müşteri tercihleri, yerel başarılar ve işletme seviyeleri |
 | 6.4a | Hedef bina paneli, ücret, olasılık, girişim kaydı, 7 günlük bekleme, hasar ve onarım. İlk deney yangın ve gürültülü etkinlik. |

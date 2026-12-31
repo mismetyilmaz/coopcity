@@ -900,3 +900,13 @@ export const avenue = {
   again: "Bu parsel veya isim alınmış olabilir. Başka bir seçim dene.",
   road: "Ana yol",
 };
+export const rearText = {
+  find: "Arka sınıra git",
+  unit: " kare",
+  title: "Mahalleni genişlet",
+  rows: "4 sıra · 48 yeni kare",
+  water: " su karesi için indirim −",
+  tunnel:
+    "Otoyolun ötesine ücretsiz alt geçit açılır. Yolunu girişe kadar uzat.",
+  cash: "Bütçen · ",
+};

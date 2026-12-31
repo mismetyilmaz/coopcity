@@ -1,8 +1,15 @@
+import { rearOffer } from "./boulevard";
+import { rearText } from "./tr";
 import * as T from "three";
 import { bounds, offer, directions, type City, type Side } from "./city";
 import { landText as t, ui } from "./tr";
 
-export function land(scene: T.Scene, buy: (side: Side, size: number) => void) {
+export function land(
+  scene: T.Scene,
+  buy: (side: Side, size: number) => void,
+  grow: (tier: number, price: number) => Promise<boolean>,
+) {
+  let rear: ReturnType<typeof rearOffer>;
   const group = new T.Group(),
     model = new T.PlaneGeometry().rotateX(-Math.PI / 2);
   scene.add(group);
@@ -46,6 +53,31 @@ export function land(scene: T.Scene, buy: (side: Side, size: number) => void) {
   modal.append(title, detail, yes, no);
   document.body.append(modal);
   function show(side: Side) {
+    if (rear && side === rear.side) {
+      const d = rear;
+      selected = side;
+      title.textContent = t[side] + " · " + rearText.title;
+      detail.textContent =
+        rearText.rows +
+        " · " +
+        d.price +
+        " 🪙" +
+        (d.water ? "\n" + d.water + rearText.water + d.discount + " 🪙" : "") +
+        (d.pass ? "\n" + rearText.tunnel : "") +
+        "\n" +
+        rearText.cash +
+        city.cash +
+        " 🪙";
+      yes.disabled = city.cash < d.price;
+      yes.textContent = yes.disabled ? ui.funds : t.buy;
+      yes.onclick = async () => {
+        yes.disabled = true;
+        modal.close();
+        await grow(d.tier, d.price);
+      };
+      if (!modal.open) modal.showModal();
+      return;
+    }
     const deal = offer(city, side);
     if (!deal) {
       modal.close();
@@ -84,11 +116,12 @@ export function land(scene: T.Scene, buy: (side: Side, size: number) => void) {
   });
   function update(c: City, uid?: string) {
     city = c;
+    rear = uid ? rearOffer(c, uid) : undefined;
     if (modal.open && selected) show(selected);
     const b = bounds(c),
       w = c.boulevard && c.wards?.find((w) => w.owner === uid),
       ps = w ? w.cells.map((k) => k.split(",").map(Number)) : [],
-      id = JSON.stringify([b, w && w.id]);
+      id = JSON.stringify([b, w && w.id, rear?.tier]);
     if (previous === id) return;
     previous = id;
     group.clear();
@@ -122,26 +155,28 @@ export function land(scene: T.Scene, buy: (side: Side, size: number) => void) {
     for (const { side, button } of controls) {
       const horizontal = side === "east" || side === "west",
         s = side === "west" || side === "north" ? -1 : 1;
-      const out = s * (b[side] + 1.65),
+      const out = rear ? rear.edge + s * 1.25 : s * (b[side] + 1.65),
         a = Math.min(b.east - 2, Math.max(-b.west + 2, x)),
         f = Math.min(b.south - 2, Math.max(-b.north + 2, z));
       const v = new T.Vector3(
         horizontal ? out : a,
         0,
         horizontal
-          ? side === "east" && Math.abs(f + 1) < 92 / unit
-            ? -1 + (f > 0 ? 92 : -92) / unit
-            : f
+          ? rear
+            ? rear.z + 0.5
+            : side === "east" && Math.abs(f + 1) < 92 / unit
+              ? -1 + (f > 0 ? 92 : -92) / unit
+              : f
           : out,
       ).project(camera);
       const left = ((1 + v.x) * innerWidth) / 2,
         top = ((1 - v.y) * innerHeight) / 2;
       button.hidden =
         hide ||
-        !offer(city, side) ||
+        (rear ? rear.side !== side : !offer(city, side)) ||
         left < 24 ||
         Math.abs(out - (horizontal ? x : z)) > 11 ||
-        left > innerWidth - 95 ||
+        left > innerWidth - (rear ? 74 : 95) ||
         top < 100 ||
         top > innerHeight - 87;
       button.style.left = left + "px";

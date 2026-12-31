@@ -41,6 +41,19 @@ export function portable(save: Save) {
     title: save.title,
     city: {
       ...city,
+      // The shared boulevard extends past the playable limits. Include its
+      // ends and the minimum solo bounds when converting a room to a save.
+      ...(city.boulevard && city.sides
+        ? {
+            boulevard: undefined,
+            sides: {
+              ...city.sides,
+              west: Math.max(14, city.sides.west),
+              north: Math.max(116, city.sides.north),
+              south: Math.max(116, city.sides.south),
+            },
+          }
+        : {}),
       story: city.story ? localStory(city.story) : undefined,
       wards: city.wards?.map(({ owner, ...w }) => w),
       seed: city.seed ?? 0,

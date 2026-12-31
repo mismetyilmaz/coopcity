@@ -710,8 +710,10 @@ function label(point: Point, txt: string, height: number, isGate = false) {
   pins.append(node);
   labels.push({ node, point: center(point), height });
 }
-const parcel = land(scene, (side, size) =>
-  commit({ type: "expand", side, size }),
+const parcel = land(
+  scene,
+  (side, size) => commit({ type: "expand", side, size }),
+  (tier, price) => coop.grow(tier, price),
 );
 let onlineStarted = false,
   soloName = "",
@@ -756,6 +758,13 @@ const coop = online(
         angle: 0,
         scale: innerWidth < innerHeight ? 0.65 : 0.78,
       };
+    const previousLot =
+      city.boulevard && city.wards?.find((w) => w.owner === coop.uid);
+    if (mine && previousLot && mine.cells.length > previousLot.cells.length) {
+      const [x, z] = mine.cells.at(-48)!.split(",").map(Number);
+      state = { ...state, x: x + 1.5, z: z + 5.5, selected: null };
+      play("expand");
+    }
     city = { ...next, multiLot: true, legacyRadius: false };
     hud();
     if (changed) rebuild();

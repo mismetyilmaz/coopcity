@@ -594,3 +594,93 @@ test("İki cephe aynı parktan yararlanır, bakım park sahibinde kalır", () =>
   assert.equal(report("a").fees, 5);
   assert.equal(report("b").fees, 0);
 });
+
+import { rearOffer, extendRear } from "./boulevard.ts";
+import { validDecks as validCrossing } from "./viaduct.ts";
+const growLot = (r, id = "a") => {
+  const { tier, price } = rearOffer(r.city, id);
+  send(r, id, { type: "grow", tier, price });
+  return price;
+};
+test("Doğu genişlemesinde otoyol geçidi korunur ve yeni ev dışarıya bağlanır", () => {
+  const r = newBoulevard();
+  settleLot(r, "a", 5);
+  assert.equal(growLot(r), 250);
+  assert.equal(r.city.sides.east, 30);
+  assert(validCrossing(r.city.board));
+  const z = -8;
+  const road = (x, to) =>
+    send(r, "a", {
+      type: "play",
+      cmd: { type: "road", at: { x, z }, end: { x: to, z }, turn: 0 },
+    });
+  road(10, 20);
+  road(27, 30);
+  play(r, "a", "house", 29, z + 1);
+  assert(finances53(r.city.board, r.city.rate).active.has("29,-7"));
+  assert.throws(() => play(r, "a", "remove", 27, z));
+  assert.equal(growLot(r), 400);
+  assert.equal(growLot(r), 600);
+  assert.equal(r.players.a.cash < 750, true);
+});
+test("Batı su indirimi ve art arda genişlemelerde cephe sabit", () => {
+  const r = newBoulevard();
+  settleLot(r, "a", 4);
+  let wet = 0;
+  for (let i = 0; i < 40; i++) {
+    const d = rearOffer(r.city, "a");
+    wet += d.water;
+    if (d.water) assert(d.discount > 0);
+    r.city = extendRear(r.city, "a", i, d.price);
+    assert.equal(r.city.sides.west, 4 * (i + 1));
+    const cells = r.city.wards[0].cells;
+    assert.equal(new Set(cells.map((k) => k.split(",")[1])).size, 12);
+    assert.equal(cells.length, 120 + 48 * (i + 1));
+  }
+  assert(wet > 0);
+});
+test("Teklif eskiyse veya bakiye yetmezse büyüme reddedilir, başka oyuncunun alanı korunur", () => {
+  const r = newBoulevard();
+  apply(r, "b", { type: "join", name: "Bora" }, 0);
+  settleLot(r, "a", 5);
+  settleLot(r, "b", 3);
+  const order = (price) => send(r, "a", { type: "grow", tier: 0, price });
+  assert.throws(() => order(1));
+  r.players.a.cash = 249;
+  assert.throws(() => order(250));
+  r.players.a.cash = 250;
+  order(250);
+  assert.equal(r.players.a.cash, 0);
+  assert.throws(() => order(250));
+  assert.equal(r.city.wards[1].cells.length, 120);
+  assert.throws(() => play(r, "b", "road", 28, -8));
+  assert.equal(growLot(r, "b"), 250);
+  assert.equal(r.city.wards[1].cells.length, 168);
+});
+
+import { portable as copy61, restore as read61 } from "./archive.ts";
+import { start as camera61 } from "./world.ts";
+test("Mahalleli oda alt geçitle birlikte tek kişilik kopyaya dönüşür", () => {
+  const r = newBoulevard();
+  settleLot(r, "a", 5);
+  growLot(r);
+  const save = read61(
+    copy61({ title: "Göl", city: view(r, "a"), camera: camera61 }),
+  );
+  assert.equal(save.city.boulevard, undefined);
+  assert.equal(save.city.wards[0].cells.length, 168);
+  assert.equal(save.city.board["21,-8"].tunnel, true);
+});
+
+test("Önceden sınıra ulaşmış yol yeni alt geçide bağlanır", () => {
+  const r = newBoulevard();
+  settleLot(r, "a", 5);
+  send(r, "a", {
+    type: "play",
+    cmd: { type: "road", at: { x: 10, z: -8 }, end: { x: 20, z: -8 }, turn: 0 },
+  });
+  const before = r.city.board["20,-8"];
+  growLot(r);
+  assert(!before.ports.includes("21,-8"));
+  assert(finances53(r.city.board, r.city.rate).active.has("27,-8"));
+});

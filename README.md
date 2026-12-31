@@ -1,6 +1,6 @@
 # Çiykent • Söğüt Vadisi
 
-Sürüm 6.0. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
+Sürüm 6.1. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
 
 ## Ana menü
 
@@ -499,6 +499,16 @@ Arayüz testi için üretim derlemesini 127.0.0.1 adresinde 4181 numaralı portt
 
 Her oyuncunun bir adet 10×12 parsel hakkı var. On oyuncu için 12 seçenek bulunur. Seçim kalıcıdır. Beyaz sınır kendi mahalleni gösterir. İlk evi doğrudan ana yola bakan kenara koyabilir veya ana yoldan içeriye yol çizebilirsin. Hizmetler ve işletmeler mevcut yol erişimi kurallarına göre komşulara ulaşır. Mahalle istatistikleri Katmanlar menüsündedir. Özel parsellerde bağımsız arsa ve bina satışı kapalıdır. Hizmet anlaşmaları sürer. Ortak projeyi kendi alanında öner.
 
-Bu sürümde rekabet odaları sabit büyüklükte. Genişleme ve sabotajlar sonraki aşamalarda. Ana yol kamera sınırlarının ötesine uzanır ve merkezde dış otoyola bağlanır. Eski şehirler ve tek kişilik oyun önceki kuralları kullanır. Çevrimdışı kopya kişisel inşa kısıtını kaldırır.
+6.1 ile rekabet odalarında arkaya genişleme açıldı. Sabotajlar sonraki aşamalarda. Ana yol kamera sınırlarının ötesine uzanır ve merkezde dış otoyola bağlanır. Eski şehirler ve tek kişilik oyun önceki kuralları kullanır. Çevrimdışı kopya kişisel inşa kısıtını kaldırır.
 
 Mevcut Firebase emülatörleri çalışırken `node boulevard-race.mjs` aynı parsel için yarış ve 10 oyuncuyla yeniden oynatma testi yapar. Üretim derlemesi 127.0.0.1 üzerinde 4181 portunda sunulurken `node boulevard-test.mjs` iki tarayıcı bağlamıyla katılımı, seçimleri ve yeniden bağlanmayı sınar. Denetimler mevcut RTDB olay defterinden istemcide yürütülür. Kurallar ve sunucu altyapısı değişmedi.
+
+## 6.1 • Arka sınırdan büyüme
+
+Tatlı Rekabet odalarında mahalle seçtikten sonra **Çevrimiçi → Arka sınıra git** düğmesine bas veya haritayı arka sınıra kaydır. Beyaz çizginin dışındaki **+** düğmesi fiyatı ve varsa su indirimini gösterir. **Alanı büyüt** ile kalıcı satın almayı onayla. Kamera yeni alanı gösterir. İlk genişlemede 120 kareden 168 kareye çıkarsın.
+
+- Cephe 12 kare kalır. Her alım batıda batıya, doğuda doğuya 4 sıra ekler. Komşuların sınırı ve bütçesi değişmez.
+- İlk üç taban fiyat 250, 400 ve 600 altındır. Sonrasında taban fiyat alım başına 200 artar. Su oranının %75’i kadar indirim en yakın altına yuvarlanır. Su kareleri alanın parçasıdır ve köprü kuralları geçerlidir.
+- Doğudaki ilk alım otoyolun 6 karelik koridorunu atlar. Koridorun bedeli yoktur. Geçit otomatik açılır ve çıkış ağzı 48 yeni kareden birini kullanır. Mahalle yolunu girişin önündeki son kareye kadar uzat. Önceden tam bu noktaya uzanan bir yol varsa otomatik bağlanır. Yeni yolunu karşıdaki çıkıştan devam ettir.
+- 6.0 odaları desteklenir. Herkes güncel sürümü açmalı. Oyuncu ve şehir bilgileri mevcut Firebase olay defterinde tutulur. Yeni bir Firebase kuralı gerekmez.
+- Yerel denetim için `npm test` ve `npm run build` çalıştır. Firebase emülatörleriyle `node boulevard-race.mjs` komutu satın almanın tekrarını da denetler. Derleme 127.0.0.1:4181 adresinde sunulurken `node rear-test.mjs` ile masaüstü, dikey ve yatay mobil akışlarını çalıştır.

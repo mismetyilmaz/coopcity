@@ -59,13 +59,22 @@ try {
   await take(results[0].status === "fulfilled" ? b : a, 5);
   for (let i = 2; i < 10; i++)
     await take(players[i], [0, 1, 2, 3, 6, 7, 8, 9][i - 2]);
+  const east = results[0].status === "fulfilled" ? b : a;
+  const purchase = { type: "grow", tier: 0, price: 250 };
+  await east.session.send(purchase);
+  await assert.rejects(east.session.send(purchase));
   const orders = (await get(ref(a.db, a.path + "/orders"))).val();
   const { step } = await import("./rtdb.ts");
   const r = Object.values(orders)
     .sort((a, b) => a.n - b.n)
     .reduce(step, undefined);
   assert.equal(r.city.wards.length, 10);
-  assert.equal(new Set(r.city.wards.flatMap((w) => w.cells)).size, 1200);
+  assert.equal(new Set(r.city.wards.flatMap((w) => w.cells)).size, 1248);
+  assert.equal(r.players[east.uid].cash, 1750);
+  assert.equal(
+    r.city.wards.find((w) => w.owner === east.uid).cells.length,
+    168,
+  );
   console.log("PASS race, 10 unique lots and replay");
 } finally {
   for (const app of apps) goOffline(getDatabase(app));
