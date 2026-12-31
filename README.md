@@ -1,6 +1,6 @@
 # Çiykent • Söğüt Vadisi
 
-Sürüm 6.5. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
+Sürüm 6.6. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
 
 ## Ana menü
 
@@ -581,3 +581,19 @@ Mahalle rekabeti açık şehirde parselini seç. Sol üstteki menüden **Diploma
 - **Sabotaj sigortası** 60 altındır. 10 gün içinde sana karşı ilk başarılı sabotajda 120 altın ödenir ve sigorta biter. Olayın etkisi devam eder. Ödeme olay günlüğünde görülür.
 
 Süreler şehir günleriyle ilerler. Tek kişilik dışa aktarıma sözleşmeler taşınmaz. Firebase kuralı değişmedi. Tüm oyuncular sayfayı yenilemeli. Emülatörler ve 127.0.0.1:4181 önizlemesi açıkken `node pact-test.mjs` ile teklif, ortaklık, sigorta ve yeniden bağlanma akışını sınayabilirsin.
+
+## 6.6 • Mahalle uzmanlığı
+
+Mahalle rekabeti açık bir şehirde kendine ait, dış yola bağlı evlerde en az 8 sakin olduğunda sol üst menüden **Mahalle uzmanlığı** bölümünü aç. İlk seçim ücretsizdir. Her oyuncu kendi uzmanlığını seçer. Birden çok oyuncu aynı alanı seçebilir.
+
+| Uzmanlık | Temel avantaj | Dönüşüm | Özel bina faalken toplam avantaj |
+|---|---|---|---|
+| Bahçecilik | Evlerde +4 mutluluk | Park → Çiçek Serası, 360 altın | +8 mutluluk |
+| Ticaret | İşletmelerde +%12 gelir | Fırın → Kapalı Çarşı, 420 altın | +%24 gelir |
+| Bilim | Tam istihdamda +%10 konut vergisi | Kütüphane → Yıldız Gözlemevi, 500 altın | Tam istihdamda +%20 konut vergisi |
+
+Seçimden sonra aynı bölümde kendi bağlı yapılarından birini seçip dönüşümü onayla. En az 8 sakin ve yeterli bütçe gerekir. Dönüşüm yapının adını, kapladığı alanı, temel hizmetini ve işletme seviyesini korur. Normal hizmetlerden yol mesafesine göre diğer mahalleler de yararlanabilir. Uzmanlık bonusu sahibinin yapılarına uygulanır. Bilim bonusu evdeki çalışma oranıyla orantılıdır. Ticaret bonusu kira ve ortaklık payından önce hesaplanır.
+
+Aynı anda tek özel bina olabilir. Bağlantı koparsa veya özel binada bir olay sürüyorsa yalnız temel avantaj geçerlidir. Son seçimden 14 oyun günü sonra 150 altına uzmanlık değiştirilebilir. Özel bina eski hâline döner ve dönüşüm bedeli geri ödenmez. Tek kişilik kopyaya temel binalar aktarılır.
+
+Tüm oyuncular sayfayı yenilemeli. Yeni Firebase kuralı gerekmez. RTDB ve Auth emülatörleri ile 127.0.0.1:4181 önizlemesi açıkken `node specialty-test.mjs` iki oyuncunun seçimlerini ve yeniden bağlantıyı sınar. `node model-test.mjs` üç modeli oyun çizim koduyla görüntüler.

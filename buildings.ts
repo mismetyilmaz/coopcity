@@ -1,3 +1,4 @@
+import { signature } from "./signature.ts";
 import { scaffold } from "./worksite.ts";
 import { railway } from "./rail-model.ts";
 import { isTrack, trackFor } from "./rail.ts";
@@ -239,6 +240,10 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
           continue;
         }
         box(0, 0.008, 0, width - 0.027, 0.054, depth - 0.027, "#d3c4ae");
+        if (piece.signature) {
+          signature(piece.signature, box, shape);
+          continue;
+        }
         if (
           piece.plot &&
           (piece.kind === "mall" ||

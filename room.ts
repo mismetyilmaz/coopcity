@@ -31,7 +31,13 @@ export type Room = {
   log: { uid: string; text: string; amount?: number; to?: string }[];
 };
 export type Command = Parameters<typeof execute>[1];
+import {
+  specialize,
+  guardSpecialties,
+  type SpecialtyAction,
+} from "./specialty.ts";
 export type Action =
+  | SpecialtyAction
   | PactAction
   | IncidentAction
   | CivicAction
@@ -229,6 +235,7 @@ function play(r: Room, uid: string, cmd: Command) {
     for (const [id, p] of Object.entries(next.board))
       if (!c.board[id] && shop(p.kind) && p.owner === uid)
         check(allowed(c, uid, [p]), "owner");
+  guardSpecialties(next);
   guardDeals(c, next);
   guard(r, uid, next, action);
   r.players[uid].cash = next.cash;
@@ -285,6 +292,7 @@ export function apply(
             r.city.localRates,
             !!r.city.competition,
             r.city.pacts,
+            r.city.specialties,
           ).net,
       );
     r.city = settle(
@@ -302,7 +310,8 @@ export function apply(
   }
   if (a.type === "tick" || a.type === "join") return changed;
 
-  if (a.type === "pact") negotiate(r, uid, a);
+  if (a.type === "specialty") specialize(r, uid, a);
+  else if (a.type === "pact") negotiate(r, uid, a);
   else if (a.type === "attempt" || a.type === "repair")
     incidentCommand(r, uid, a, now);
   else if (a.type === "pricing") {

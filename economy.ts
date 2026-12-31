@@ -50,6 +50,7 @@ export function budget(
   localRates?: City["localRates"],
   competition = false,
   pacts?: City["pacts"],
+  specialties?: City["specialties"],
 ) {
   const active = connected(board);
   const parties: Piece[] = [];
@@ -59,6 +60,17 @@ export function budget(
   }
   const routes = legacyRadius ? undefined : served(board, active);
   const all = Object.values(board).filter((p) => active.has(key(p)));
+  const improved = new Set(
+    all.filter((p) => p.signature && !p.incident).map((p) => p.owner),
+  );
+  const strength = (p: Piece, kind: import("./specialty").Path) =>
+    p.owner && specialties?.[p.owner]?.path === kind
+      ? improved.has(p.owner)
+        ? 2
+        : 1
+      : 0;
+  const marketFactor = (p: Piece) =>
+    shop(p.kind) ? 1 + strength(p, "bazaar") * 0.12 : 1;
   const labor = employment(board, all, production);
   const support = localRates ? grants(board, active) : new Map<Piece, Grant>();
   const localRate = (p: Piece) =>
@@ -77,9 +89,11 @@ export function budget(
                 ...r,
                 soloIncome:
                   r.soloIncome *
+                  marketFactor(p) *
                   (c.rates[localRate(p)].factor / c.rates[rate].factor),
                 income:
                   r.income *
+                  marketFactor(p) *
                   (c.rates[localRate(p)].factor / c.rates[rate].factor),
               },
             ]),
@@ -175,6 +189,7 @@ export function budget(
           c.rates[rate].mood +
           shopMood +
           bonusDecor +
+          strength(p, "green") * 4 +
           work -
           (parties.some((q) => affected(p, q)) ? noiseLoss : 0),
       ),
@@ -183,6 +198,7 @@ export function budget(
       factor = c.levels[p.level - 1];
     const tax =
       def.tax *
+      (1 + share * 0.1 * strength(p, "science")) *
       (1 + share * workforce.income) *
       factor *
       (1 + bonus / 100) *
@@ -230,6 +246,8 @@ export function advance(city: City): City {
     !!city.production,
     city.localRates,
     !!city.competition,
+    city.pacts,
+    city.specialties,
   );
   const competition = city.competition ? { ...city.competition } : undefined;
   const board = { ...city.board };

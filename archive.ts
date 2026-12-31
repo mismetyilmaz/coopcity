@@ -29,6 +29,7 @@ const point = (p: Point) =>
   int(p.x, -1000000, 1000000) && int(p.z, -1000000, 1000000);
 export function portable(save: Save) {
   const {
+    specialties,
     pacts,
     pactSerial,
     contributors,
@@ -43,7 +44,10 @@ export function portable(save: Save) {
   } = save.city;
   const board = Object.fromEntries(
     Object.entries(city.board).map(
-      ([id, { incident, price, owner, contracts, ...piece }]) => [id, piece],
+      ([id, { signature, incident, price, owner, contracts, ...piece }]) => [
+        id,
+        piece,
+      ],
     ),
   );
   return JSON.stringify({
@@ -209,6 +213,7 @@ export function restore(raw: string): Save {
       p.span === undefined ||
         (!!p.span && point(p.span) && inside(city, p.span)),
     );
+    valid(p.signature === undefined);
     city.board[id] = p;
   }
   valid(validDecks(city.board) && validAlignment(city.board));

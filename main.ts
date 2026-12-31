@@ -1,3 +1,5 @@
+import { paths } from "./specialty";
+import { specialText } from "./tr";
 import { treatyText } from "./tr";
 import { symbols } from "./incidents";
 import { incidentUI } from "./incident-ui";
@@ -926,6 +928,7 @@ function hud() {
     city.localRates,
     !!city.competition,
     city.pacts,
+    city.specialties,
   );
   pins.replaceChildren();
   labels = [];
@@ -943,7 +946,8 @@ function hud() {
   for (const p of Object.values(city.board))
     if (p.incident) label(p, symbols[p.incident.kind], 1.35, true);
   for (const w of city.wards ?? []) {
-    label(middle(w), w.name, 0.55, true);
+    const path = w.owner && city.specialties?.[w.owner]?.path;
+    label(middle(w), (path ? paths[path].icon + " " : "") + w.name, 0.55, true);
     const n = labels.at(-1)!.node;
     n.className = "placeTag wardLabel";
     n.style.background = palette[w.color];
@@ -1360,6 +1364,7 @@ function inspect(p: Point) {
       " · " +
       ui.isolated
     );
+  const display = item.signature ? specialText[item.signature].name : ui[k];
   const staff = capacity(item)
     ? " · 💼 " + (report.labor.employers.get(item) ?? 0) + "/" + capacity(item)
     : "";
@@ -1405,7 +1410,7 @@ function inspect(p: Point) {
           Math.round(sale.bonus * 100)
         : "";
     return (
-      ui[k] +
+      display +
       staff +
       " · +" +
       sale.income.toFixed(2) +
@@ -1455,7 +1460,7 @@ function inspect(p: Point) {
   if (k === "fund") return ui.fund;
   if (service(k))
     return (
-      ui[k] +
+      display +
       " · −" +
       config.services[k].fee +
       " 🪙 · +%" +

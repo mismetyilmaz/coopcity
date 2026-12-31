@@ -392,6 +392,8 @@ export const onlineText = {
   price: "Dış yola bağlı bir Ortak Fon kurarak herkese transfer aç.",
   init: "Şehir kur veya katıl",
   errors: {
+    specialty:
+      "Uzmanlık koşullarını, seçtiğin binayı ve mahalle nüfusunu kontrol et.",
     pact: "Anlaşma koşulları sağlanmadı. Seçimi, süreyi ve bakiyeyi kontrol et.",
     rules:
       "Şehre erişim reddedildi. Firebase Realtime Database kurallarını kontrol et.",
@@ -1074,4 +1076,43 @@ export const treatyText = {
   location: "Teklif yeri",
   paid: "Sigortadan +120 🪙",
   received: "Gelen teklif",
+};
+
+export const specialText = {
+  title: "Mahalle uzmanlığı",
+  residents: "Bağlı nüfus",
+  guide:
+    "8 sakinle ilk seçim ücretsiz. 14 gün sonra 150 altına değiştirebilirsin. Değiştirince özel bina eski hâline döner.",
+  green: {
+    title: "Bahçecilik",
+    name: "Çiçek Serası",
+    bonus: "Evlerde +4 mutluluk",
+    boost: "Evlerde +8 mutluluk",
+  },
+  bazaar: {
+    title: "Ticaret",
+    name: "Kapalı Çarşı",
+    bonus: "İşletme geliri +%12",
+    boost: "İşletme geliri +%24",
+  },
+  science: {
+    title: "Bilim",
+    name: "Yıldız Gözlemevi",
+    bonus: "Tam istihdamda konut vergisi +%10",
+    boost: "Tam istihdamda konut vergisi +%20",
+  },
+  choose: "Seç",
+  change: "Değiştir · 150 🪙",
+  upgrade: "Dönüştür",
+  show: "Haritada gör",
+  active: "Etkin",
+  paused: "Özel bina devre dışı",
+  need: "Yola bağlı, sana ait bir yapı gerekli",
+  wait: "Değişime kalan gün",
+  cash: "Bütçe",
+  confirm: "Onayla",
+  cancel: "Vazgeç",
+  more: "Özel binayla",
+  one: "Mahalle başına bir özel bina. Dönüşüm bedeli iade edilmez. Mevcut ad ve hizmet korunur.",
+  select: "Yapıyı seç",
 };

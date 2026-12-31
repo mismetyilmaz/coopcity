@@ -1,3 +1,4 @@
+import { specialties } from "./specialty-ui";
 import { diplomacy } from "./diplomacy";
 import { treatyText } from "./tr";
 import { clash } from "./tr";
@@ -316,7 +317,7 @@ export function online(
   function dashboard() {
     panel.innerHTML =
       header +
-      `<div class="account"><div id="boulevardMap"></div><details id="diplomacy" hidden></details><div class="pair"><input id="invite" readonly><button id="copy">${t.copy}</button></div>
+      `<div class="account"><div id="boulevardMap"></div><details id="specialties" hidden></details><details id="diplomacy" hidden></details><div class="pair"><input id="invite" readonly><button id="copy">${t.copy}</button></div>
  <h3>${t.players}</h3><div id="players"></div>
  <details id="jointMenu"><summary>${civic.title} · ${civic.landTitle}</summary><div id="council"></div></details>
  <h3>🏛 ${t.fund}</h3><div id="needFund"><p>${t.price}</p><button id="buildFund">${t.build} · ${config.fund} 🪙</button></div>
@@ -479,6 +480,11 @@ export function online(
   function paint() {
     if (!room) return;
     plots(room);
+    specialties(get("specialties"), room, uid, act, (p) => {
+      panel.close();
+      choose("move");
+      focus(p);
+    });
     diplomacy(
       get("diplomacy"),
       room,

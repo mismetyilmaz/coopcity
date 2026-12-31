@@ -65,6 +65,7 @@ export type Build = {
   turn: number;
 };
 export type Piece = Point & {
+  signature?: import("./specialty.ts").Path;
   incident?: import("./incidents.ts").Incident;
   price?: Rate;
   stopOrder?: number;
@@ -140,6 +141,7 @@ type Change = {
   owner: string;
 };
 export type City = {
+  specialties?: import("./specialty.ts").Specialties;
   pacts?: import("./pacts.ts").Pact[];
   pactSerial?: number;
   contributors?: string[];
@@ -936,6 +938,7 @@ function checkedPlan(
       ...(home(src.kind)
         ? { family: identity(src, city.seed), arrived: src.arrived }
         : {}),
+      ...(src.signature ? { signature: src.signature } : {}),
       ...(src.price ? { price: src.price } : {}),
       paid: src.paid,
       owner: src.owner,

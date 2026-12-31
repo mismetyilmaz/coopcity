@@ -1193,3 +1193,102 @@ test("6.5 · gerçek gün kapanışında iki kasaya doğru pay yatırılır",()=
  run65(r,1)
  for(const id of ["a","b"])assert.equal(r.players[id].cash,balances[id]+(r.city.story?.paid[id]??0))
 })
+
+import {status as specStatus} from "./specialty.ts"
+const pick66=(r,path,uid="a")=>send(r,uid,{type:"specialty",op:"choose",path})
+const upgrade66=(r,path,x,z)=>send(r,"a",{type:"specialty",op:"upgrade",path,at:{x,z}})
+const report66=(r,id="a")=>finances53(r.city.board,r.city.rate,id,false,true,true,false,true,true,r.city.localRates,true,r.city.pacts,r.city.specialties)
+function town66(){
+ const r=marketRoom()
+ r.players.a.cash=6000
+ play(r,"a","house",9,-9)
+ return r
+}
+test("6.6 · nüfus kişisel, ilk seçim ücretsiz, klasik şehir kapalı",()=>{
+ const r=town66(),money=r.players.a.cash
+ assert.throws(()=>pick66(r,"green","b"))
+ assert.throws(()=>pick66(r,"bogus"))
+ pick66(r,"green")
+ assert.equal(r.players.a.cash,money)
+ assert.throws(()=>pick66(r,"science"))
+ assert.throws(()=>pick66(economyRoom(false),"green"))
+})
+test("6.6 · sera yalnız kendi evlerinde bonusu ikiye katlar ve adı korunur",()=>{
+ const r=town66()
+ play(r,"a","park",9,-10)
+ send(r,"a",{type:"play",cmd:{type:"rename",name:"Lale",axis:"place",at:{x:9,z:-10}}})
+ const mood=x=>report66(r).houses.get(r.city.board[x+",-8"]).happy
+ const mine=mood(9),neighbor=mood(11)
+ pick66(r,"green")
+ assert.equal(mood(9),mine+4)
+ const money=r.players.a.cash
+ upgrade66(r,"green",9,-10)
+ assert.equal(mood(9),mine+8)
+ assert.equal(r.city.board["9,-10"].names.place,"Lale")
+ assert.equal(mood(11),neighbor)
+ assert.equal(r.players.a.cash,money-360)
+ assert.throws(()=>upgrade66(r,"green",9,-10))
+ assert.equal(r.players.a.cash,money-360)
+ assert(specStatus(r.city,"a").enabled)
+})
+test("6.6 · çarşı bonusu, olayda duraklama, değişim süresi ve eski yapıya dönüş",()=>{
+ const r=town66()
+ const sale=()=>report66(r).commerce.records.get(r.city.board["9,-7"]).income
+ const before=sale()
+ pick66(r,"bazaar");assert(Math.abs(sale()-before*1.12)<1e-6)
+ upgrade66(r,"bazaar",9,-7);assert(Math.abs(sale()-before*1.24)<1e-6)
+ const old=r.city.board
+ r.city.board={...old,"9,-7":{...old["9,-7"],incident:{kind:"party",until:r.city.day+2,repair:0}}}
+ assert(!specStatus(r.city,"a").enabled)
+ assert(Math.abs(sale()-before*1.12)<1e-6)
+ r.city.board=old
+ run65(r,13);assert.throws(()=>pick66(r,"green"));run65(r,1)
+ const money=r.players.a.cash
+ pick66(r,"green")
+ assert.equal(r.players.a.cash,money-150)
+ assert(!r.city.board["9,-7"].signature)
+ assert.equal(r.city.board["9,-7"].kind,"bakery")
+})
+test("6.6 · gözlemevi çalışan hanelerin vergisini artırır",()=>{
+ const r=town66()
+ play(r,"a","house",9,-11)
+ play(r,"a","library",9,-5)
+ const tax=()=>report66(r).houses.get(r.city.board["9,-8"]).tax
+ const start=tax()
+ pick66(r,"science");const first=tax()
+ upgrade66(r,"science",9,-5)
+ assert(first>start&&tax()>first)
+ assert.equal(r.city.board["9,-5"].signature,"science")
+})
+test("6.6 · hatalı hedef, yetersiz bakiye ve yıkımı geri alma",()=>{
+ const r=town66();pick66(r,"bazaar")
+ assert.throws(()=>upgrade66(r,"bazaar",11,-7))
+ assert.throws(()=>upgrade66(r,"green",9,-7))
+ r.players.a.cash=419;assert.throws(()=>upgrade66(r,"bazaar",9,-7))
+ assert.equal(r.players.a.cash,419)
+ r.players.a.cash=500;upgrade66(r,"bazaar",9,-7)
+ play(r,"a","remove",9,-7)
+ assert(!specStatus(r.city,"a").landmark)
+ send(r,"a",{type:"play",cmd:{type:"undo"}})
+ assert(specStatus(r.city,"a").enabled)
+})
+test("6.6 · tek kişilik kopya temel binayı korur",()=>{
+ const r=town66()
+ pick66(r,"bazaar")
+ upgrade66(r,"bazaar",9,-7)
+ const save=read61(copy61({title:"Kavak",city:view(r,"a"),camera:camera61}))
+ assert.equal(save.city.board["9,-7"].kind,"bakery")
+ assert(!save.city.board["9,-7"].signature)
+ assert(!save.city.specialties)
+})
+test("6.6 · ticaret primi ortaklık payından önce hesaplanır",()=>{
+ const r=town66()
+ pick66(r,"bazaar");upgrade66(r,"bazaar",9,-7)
+ const before=report66(r,"b").net
+ const revenue=report66(r).commerce.records.get(r.city.board["9,-7"]).income
+ offer65(r,"share",{x:9,z:-7});accept65(r)
+ assert.equal(report66(r,"b").net-before,Math.floor(revenue*.3))
+ const expected=r.players.b.cash+report66(r,"b").net
+ run65(r,1)
+ assert.equal(r.players.b.cash,expected+(r.city.story?.paid.b??0))
+})

@@ -56,7 +56,7 @@ Her adım ayrı oynanabilir sürüm. Komut ve kayıt uyumluluğu, otomatik test,
 | 6.4a • Tamamlandı | Hedef bina paneli, ücret, olasılık, girişim kaydı, 7 günlük bekleme, hasar ve onarım. İlk deney yangın ve gürültülü etkinlik. |
 | 6.4b • Tamamlandı | Sağlık krizi, arıza, lojistik, festival ve itibar olayları. Görsel efektler, çevrimdışı rapor ve savunma seçenekleri. |
 | 6.5 • Tamamlandı | Diplomasi, kiralama, ortak işletme ve sigorta |
-| 6.6 | Mahalle uzmanlıkları ve özel binalar |
+| 6.6 • Tamamlandı | Mahalle uzmanlıkları ve özel binalar |
 | 6.7 | Seçimler, meclis ve ortak bütçe |
 | 6.8 | Mahalleler ligi, ödüller ve Çiykent Postası |
 | 6.9 | 10 oyunculu denge, tekrarlı girişim ve performans testleri |
