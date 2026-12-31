@@ -1,3 +1,4 @@
+import { utilityReport } from "./infrastructure.ts";
 import { wastePenalty } from "./government.ts";
 import { grants, type Grant } from "./municipal.ts";
 import { affected, noiseLoss } from "./incidents.ts";
@@ -54,6 +55,7 @@ export function budget(
   specialties?: City["specialties"],
   gov?: City["gov"],
   steady = false,
+  grid?: City["grid"],
 ) {
   const active = connected(board);
   const parties: Piece[] = [];
@@ -110,9 +112,12 @@ export function budget(
     service(p.kind) ? [{ ...p, ...c.services[p.kind] }] : [],
   );
   const stores = districts ? all.filter((p) => shop(p.kind)) : [];
-  const fees = nearby
-    .filter((p) => !owner || p.owner === owner)
-    .reduce((s, p) => s + p.fee, 0);
+  const utilities = grid ? utilityReport(board, active, grid) : undefined;
+  const fees =
+    (utilities?.fee ?? 0) +
+    nearby
+      .filter((p) => !owner || p.owner === owner)
+      .reduce((s, p) => s + p.fee, 0);
   let people = 0,
     total = 0,
     totalMood = 0;
@@ -199,6 +204,7 @@ export function budget(
           (gov ? (gov.programs.gardens ? 6 : 0) - wastePenalty(gov) : 0) +
           strength(p, "green") * 4 +
           work -
+          (utilities?.penalty(p) ?? 0) -
           (parties.some((q) => affected(p, q)) ? noiseLoss : 0),
       ),
     );
@@ -215,7 +221,7 @@ export function budget(
     const residents = Math.round(def.people * factor);
     if (!owner || owner === p.owner) total += tax;
     people += residents;
-    totalMood += happy;
+    totalMood += happy * residents;
     houses.set(p, {
       work,
       beauty: bonusDecor,
@@ -238,14 +244,15 @@ export function budget(
     support,
     credit,
     net: Math.round(total) - fees + credit,
-    happiness: houses.size ? Math.round(totalMood / houses.size) : 0,
+    utilities,
+    happiness: people ? Math.round(totalMood / people) : 0,
   };
 }
-export function advance(city: City): City {
-  const b = budget(
+export function cityBudget(city: City, owner?: string) {
+  return budget(
     city.board,
     city.rate,
-    undefined,
+    owner,
     city.legacy,
     city.seed !== undefined,
     !!city.districts,
@@ -258,7 +265,11 @@ export function advance(city: City): City {
     city.specialties,
     city.gov,
     city.steady,
+    city.grid,
   );
+}
+export function advance(city: City): City {
+  const b = cityBudget(city);
   const competition = city.competition ? { ...city.competition } : undefined;
   const board = { ...city.board };
   for (const [id, p] of Object.entries(board)) {
@@ -298,6 +309,7 @@ export function advance(city: City): City {
     ...city,
     ...(competition ? { competition } : {}),
     board,
+    ...(b.utilities ? { grid: b.utilities.collect(b.people) } : {}),
     day: city.day + 1,
     cash: Math.max(0, city.cash + b.net),
     peak: Math.max(city.peak, budget(board, city.rate).people),

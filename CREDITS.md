@@ -1,5 +1,9 @@
 # Çiykent kaynakları
 
+Yeni geliştirme dalı dışarıdan alınmış CC0 modeller ve dokular içerir. [Kaynak ve lisans dökümü](ASSET-MANIFEST.md) ile [dosya listesi](asset-manifest.json) bu sürüme aittir.
+
+## Önceki sürümlerin kayıtları
+
 Arazi, ağaçlar, çiçekler, taşlar ve su Three.js geometrileriyle kod içinde üretildi. Logo ve düğmeler özgün SVG çizimleridir. Sistem yazı tipi kullanılır. Harici görsel, model veya ses dosyası yoktur.
 
 - [Three.js](https://threejs.org/) — MIT

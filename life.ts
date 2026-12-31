@@ -24,6 +24,7 @@ type Trip = {
   side: number;
   style: number;
   kind?: Outing["kind"];
+  vehicle?: Outing["vehicle"];
   waiting?: boolean;
 };
 export function streetLife(scene: T.Scene) {
@@ -37,6 +38,33 @@ export function streetLife(scene: T.Scene) {
     new T.MeshStandardMaterial(),
     2800,
   );
+  const peopleMesh = new T.InstancedMesh(
+    new T.SphereGeometry(0.5, 8, 6),
+    new T.MeshStandardMaterial(),
+    1800,
+  );
+  peopleMesh.frustumCulled = false;
+  peopleMesh.count = 0;
+  scene.add(peopleMesh);
+  function body(
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+    c: string,
+    tilt = 0,
+  ) {
+    if (peopleMesh.count >= 1800) return;
+    work
+      .makeRotationZ(tilt)
+      .scale(new T.Vector3(w, h, d))
+      .setPosition(x, y, z)
+      .premultiply(moving);
+    peopleMesh.setMatrixAt(peopleMesh.count, work);
+    peopleMesh.setColorAt(peopleMesh.count++, color.set(c));
+  }
   models.frustumCulled = false;
   models.count = 0;
   scene.add(models);
@@ -101,11 +129,15 @@ export function streetLife(scene: T.Scene) {
       }
     }
     buses = next;
-    if (lastDay !== day) arrived.clear();
+    if (lastDay !== day) {
+      arrived.clear();
+      missions.clear();
+    }
     // Keep scheduled pedestrians on their current path when destinations change.
     if (lastDay === day) {
       const retained: Outing[] = [];
       for (const o of plans) {
+        if (o.vehicle) continue;
         const path = o.path.map((p) => b[key(p)]);
         if (
           path.some(
@@ -118,7 +150,9 @@ export function streetLife(scene: T.Scene) {
       const ids = new Set(retained.map((o) => o.house && key(o.house)));
       plans = [
         ...retained,
-        ...outings.filter((o) => o.house && !ids.has(key(o.house))),
+        ...outings.filter(
+          (o) => o.vehicle || (o.house && !ids.has(key(o.house))),
+        ),
       ].slice(0, 96);
     } else plans = outings;
     for (const a of plans)
@@ -354,6 +388,8 @@ export function streetLife(scene: T.Scene) {
     }
   }
 
+  const traffic = new Map<string, number>();
+  const missions = new Map<string, number>();
   let last = 0;
   function update(now: number, rain = false, night = 0) {
     covers.count = beams.count = 0;
@@ -365,6 +401,7 @@ export function streetLife(scene: T.Scene) {
     trains.update(network.routes, cuts);
     n = 0;
     tyres.count = 0;
+    peopleMesh.count = 0;
     wheels.count = 0;
     // Visual commutes repeat independently of the tax clock.
     const phase = (Math.max(0, now - epoch) % 30000) / 30000;
@@ -392,6 +429,23 @@ export function streetLife(scene: T.Scene) {
         truck && house
           ? (now - departures.get(house)!) / Math.min(14000, path.length * 800)
           : (phase - start) / (evening ? 0.21 : kind === "stop" ? 0.19 : 0.33);
+      if (outing.vehicle) {
+        const id =
+          outing.vehicle +
+          "-" +
+          key(path[0]) +
+          "-" +
+          key(path[path.length - 1]);
+        const n = path.length - 1,
+          previous = missions.get(id) ?? 0,
+          i = Math.min(n - 1, Math.floor(previous));
+        if (previous >= n) return;
+        const next =
+          i +
+          advance(path[i], path[i + 1], previous - i, dt * 0.86, now, nodes);
+        missions.set(id, next);
+        progress = next / n;
+      }
       if (truck && house && nodes.size) {
         const n = path.length - 1,
           old = freight.get(house) ?? 0,
@@ -431,6 +485,7 @@ export function streetLife(scene: T.Scene) {
         from: path[j],
         to: path[j + 1],
         walk: !truck,
+        vehicle: outing.vehicle,
         style: i,
         side,
         kind,
@@ -438,9 +493,22 @@ export function streetLife(scene: T.Scene) {
         waiting: progress >= 1,
       });
     });
+    traffic.clear();
+    const headway = new Map<Piece, Map<Piece, number[]>>();
+    for (const v of trips)
+      if (!v.walk && !v.bike) {
+        let lanes = headway.get(v.from);
+        if (!lanes) {
+          lanes = new Map();
+          headway.set(v.from, lanes);
+        }
+        if (!lanes.has(v.to)) lanes.set(v.to, []);
+        lanes.get(v.to)!.push(v.t);
+      }
     for (const trip of [...trips, ...scheduled]) {
       const { walk, style, bike } = trip;
-      if (!trip.kind)
+      if (!trip.kind) {
+        const before = trip.t;
         trip.t = advance(
           trip.from,
           trip.to,
@@ -450,6 +518,11 @@ export function streetLife(scene: T.Scene) {
           now,
           walk || bike ? empty : nodes,
         );
+        if (!walk && !bike)
+          for (const ahead of headway.get(trip.from)?.get(trip.to) ?? [])
+            if (ahead > before)
+              trip.t = Math.max(before, Math.min(trip.t, ahead - 0.39));
+      }
       if (!trip.kind && trip.t >= 1) {
         const from = trip.to,
           choices = bike
@@ -481,6 +554,10 @@ export function streetLife(scene: T.Scene) {
         }
       }
       const { from, to, t } = trip;
+      if (!walk && !bike) {
+        const id = key(t < 0.5 ? from : to);
+        traffic.set(id, (traffic.get(id) ?? 0) + 1);
+      }
       const path = motion(board, from, to, t),
         { dx, dz } = path;
       const spec = roads[from.road ?? "street"];
@@ -525,12 +602,12 @@ export function streetLife(scene: T.Scene) {
         .multiply(new T.Matrix4().makeRotationZ(pitch))
         .setPosition(x, h, z);
       const paint = [
-        "#ef9a38",
+        "#c8c5b7",
         "#d34c38",
         "#5383ad",
         "#fff3d5",
         "#438576",
-        "#9c6789",
+        "#49525a",
       ][style % 6];
       if (trip.bus) {
         const bus = trip.bus,
@@ -568,6 +645,7 @@ export function streetLife(scene: T.Scene) {
         continue;
       }
       if (walk) {
+        moving.scale(new T.Vector3(0.55, 0.67, 0.53));
         if (trip.kind === "student") {
           moving.scale(new T.Vector3(0.81, 0.81, 0.81));
           cube(-0.04, 0.14, 0, 0.046, 0.09, 0.084, "#eeac37");
@@ -582,16 +660,78 @@ export function streetLife(scene: T.Scene) {
           );
         }
         const stride = trip.waiting ? 0 : Math.sin(now * 0.008 + style) * 0.48;
-        cube(0, 0.132, 0, 0.055, 0.087, 0.078, paint);
-        cube(0, 0.201, 0, 0.057, 0.061, 0.056, "#e2a276");
-        cube(-0.008, 0.23, 0, 0.068, 0.026, 0.064, "#573928");
+
+        const skin = ["#c58c6b", "#d3a388", "#a46b53"][style % 3],
+          pants = style % 2 ? "#303844" : "#3f4850";
+        body(0, 0.139, 0, 0.063, 0.109, 0.079, paint);
+        body(0, 0.204, 0, 0.047, 0.064, 0.049, skin);
+        body(-0.007, 0.221, 0, 0.049, 0.039, 0.052, "#41322a");
         for (const s of [-1, 1]) {
-          cube(0, 0.056, 0.019 * s, 0.027, 0.096, 0.029, "#334558", s * stride);
-          cube(0, 0.132, 0.05 * s, 0.023, 0.076, 0.02, paint, -s * stride);
+          const a = s * stride,
+            dx = Math.sin(a) * 0.022;
+          body(dx, 0.081, 0.019 * s, 0.033, 0.065, 0.033, pants, a);
+          body(
+            2.5 * dx,
+            0.033,
+            0.019 * s,
+            0.025,
+            0.061,
+            0.029,
+            pants,
+            a * 0.67,
+          );
+          body(
+            3 * dx + 0.009,
+            0.009,
+            0.019 * s,
+            0.053,
+            0.019,
+            0.026,
+            "#26272c",
+          );
+          body(-dx, 0.144, 0.042 * s, 0.025, 0.065, 0.024, paint, -a);
+          body(
+            -dx * 2 + 0.009,
+            0.102,
+            0.042 * s,
+            0.021,
+            0.051,
+            0.02,
+            skin,
+            -a + 0.38,
+          );
         }
       } else {
-        car(paint);
-        if (trip.kind === "truck") {
+        moving.scale(new T.Vector3(0.89, 0.8, 0.91));
+        car(trip.vehicle ? "#e5e8e9" : paint);
+        if (trip.vehicle) {
+          const stripe =
+            trip.vehicle === "refuse"
+              ? "#257361"
+              : trip.vehicle === "police"
+                ? "#26538b"
+                : "#bd362c";
+          if (trip.vehicle !== "police")
+            cube(
+              -0.088,
+              0.158,
+              0,
+              0.29,
+              0.225,
+              0.202,
+              trip.vehicle === "fire" ? stripe : "#e1e0da",
+            );
+          cube(-0.023, 0.126, 0, 0.373, 0.043, 0.21, stripe);
+          cube(
+            0.067,
+            trip.vehicle === "police" ? 0.182 : 0.252,
+            0,
+            0.041,
+            0.024,
+            0.137,
+            trip.vehicle === "refuse" ? "#e0a442" : "#4788be",
+          );
+        } else if (trip.kind === "truck") {
           cube(-0.065, 0.175, 0, 0.29, 0.226, 0.207, "#ffedcc");
           cube(-0.065, 0.19, 0, 0.293, 0.048, 0.21, "#398770");
           cube(0.143, 0.14, 0, 0.13, 0.087, 0.18, "#388877");
@@ -630,12 +770,15 @@ export function streetLife(scene: T.Scene) {
       tyres.instanceMatrix.needsUpdate = true;
       tyres.instanceColor!.needsUpdate = true;
     }
+    peopleMesh.instanceMatrix.needsUpdate = true;
+    if (peopleMesh.instanceColor) peopleMesh.instanceColor.needsUpdate = true;
     wheels.instanceMatrix.needsUpdate = true;
     models.count = n;
     models.instanceMatrix.needsUpdate = true;
     if (models.instanceColor) models.instanceColor.needsUpdate = true;
   }
   return {
+    flow: () => traffic,
     positions: () => trips.map((t) => [key(t.from), key(t.to), t.t, t.style]),
     reset,
     update,

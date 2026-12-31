@@ -7,6 +7,7 @@ import { light } from "./traffic.ts";
 export function signals(scene: T.Scene) {
   const group = new T.Group();
   scene.add(group);
+  const lens = new T.SphereGeometry(0.5, 12, 8);
   const geometry = new T.BoxGeometry(),
     dark = new T.MeshStandardMaterial({ color: 0x254044 }),
     glow = new T.MeshBasicMaterial();
@@ -19,7 +20,7 @@ export function signals(scene: T.Scene) {
     heads.length = 0;
     last = -1;
     const posts = new T.InstancedMesh(geometry, dark, nodes.size * 8);
-    lamps = new T.InstancedMesh(geometry, glow, nodes.size * 12);
+    lamps = new T.InstancedMesh(lens, glow, nodes.size * 12);
     posts.count = lamps.count = 0;
     group.add(posts, lamps);
     for (const [p, arms] of nodes)
@@ -42,16 +43,10 @@ export function signals(scene: T.Scene) {
             m.count++,
             new T.Matrix4().makeScale(w, b, d).setPosition(x, y + h, z),
           );
-        put(posts, 0.17, 0.024, 0.39, 0.024);
-        put(posts, 0.41, dx ? 0.058 : 0.103, 0.215, dz ? 0.058 : 0.103);
+        put(posts, 0.17, 0.013, 0.39, 0.013);
+        put(posts, 0.41, dx ? 0.034 : 0.065, 0.168, dz ? 0.034 : 0.065);
         for (let i = 0; i < 3; i++)
-          put(
-            lamps,
-            0.475 - i * 0.065,
-            dx ? 0.067 : 0.056,
-            0.048,
-            dz ? 0.067 : 0.056,
-          );
+          put(lamps, 0.462 - i * 0.052, 0.048, 0.048, 0.048);
       }
   }
   const colors = [0xff3933, 0xffc334, 0x32ff94].map((c) => new T.Color(c)),

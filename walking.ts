@@ -104,7 +104,7 @@ export function walking(
     yaw = next ? Math.atan2(street.x - next.x, street.z - next.z) : 0;
     pos.x = street.x + 0.28 * Math.cos(yaw);
     pos.z = street.z - 0.28 * Math.sin(yaw);
-    pitch = -0.04;
+    pitch = 0.058;
     active = true;
     last = performance.now();
     document.body.classList.add("walking");
@@ -147,7 +147,7 @@ export function walking(
     const p = cell(pos.x, pos.z);
     const eye =
       roadSurface(p?.deck, pos.x, pos.z, cuts) +
-      (p?.kind === "bridge" ? 0.45 : 0.32);
+      (p?.kind === "bridge" ? 0.4 : 0.236);
     camera.position.set(pos.x, eye, pos.z);
     camera.rotation.set(pitch, yaw, 0, "YXZ");
     if (camera.aspect !== innerWidth / innerHeight) {

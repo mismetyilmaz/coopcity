@@ -10,12 +10,25 @@ function treeMaterial(file: string) {
   if (map) map.colorSpace = T.SRGBColorSpace;
   const material = new T.MeshStandardMaterial({
     map,
-    alphaTest: 0.38,
+    alphaTest: 0.21,
+    color: "#fff8cb",
     roughness: 1,
     side: T.DoubleSide,
   });
   // Face the canopy towards the camera without changing the trunk's ground position.
   material.onBeforeCompile = (shader) => {
+    // Soft canopy normals keep crowns shaded at distant mip levels. Preserve bark at the base.
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <map_fragment>",
+      `
+     #include <map_fragment>
+     vec2 crown=(vMapUv-vec2(.51,.62))*vec2(2.55,2.7);
+     float leaf=clamp((diffuseColor.g-diffuseColor.b)*8.,0.,1.);
+     float noise=sin(crown.x*19.+sin(crown.y*22.))*cos(crown.y*16.);
+     float light=clamp(.68+crown.y*.74-crown.x*.83+noise*.22,0.,1.55);
+     diffuseColor.rgb *= mix(vec3(.75,.78,.8),mix(vec3(.21,.28,.25),vec3(2.45,1.95,1.48),light),.62+.38*leaf);
+    `,
+    );
     shader.vertexShader = shader.vertexShader
       .replace(
         "#include <begin_vertex>",

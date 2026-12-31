@@ -25,7 +25,14 @@ const paint = [
 const tiles = ["#514c49", "#7b4936", "#444a50", "#8c5640", "#605954"];
 const trim = "#deded6",
   steel = "#393f42";
-export function residence(p: Piece, box: Draw, tree: Tree, lod: boolean) {
+export function residence(
+  p: Piece,
+  box: Draw,
+  tree: Tree,
+  lod: boolean,
+  gable: (w: number, h: number, d: number, y: number, c: string) => void,
+  insert?: import("./district.ts").Insert,
+) {
   const [count, w, d, id] = houseStyles[p.kind as keyof typeof houseStyles];
   const seed = Math.abs(
     Math.imul(p.x, 73856093) ^
@@ -51,7 +58,42 @@ export function residence(p: Piece, box: Draw, tree: Tree, lod: boolean) {
   }
   tree(-0.39, 0.05, -0.365, 0.41 + (seed % 5) * 0.05);
   if (!high) tree(0.385, 0.046, 0.371, 0.31 + (seed % 3) * 0.04);
-  box(0, h / 2, 0, w, h, d, wall);
+  box(0, h / 2, 0, w, h, d, seed % 4 === 2 ? "#9f6952" : wall);
+  if (!lod) {
+    for (const a of [-1, 1]) {
+      box(
+        a * (w / 2 - 0.026),
+        h / 2,
+        front + 0.009,
+        0.012,
+        h,
+        0.014,
+        "#615e56",
+      );
+      for (let j = 0; j < 4; j++)
+        tree(
+          a * (0.147 + j * 0.082),
+          0.054,
+          0.457,
+          0.132 + ((seed + j) % 4) * 0.014,
+        );
+    }
+    if (high && seed % 3 !== 0) {
+      const accent = ["#766457", "#594f48", "#84624e", "#52616a"][seed % 4];
+      for (const a of [-1, 1])
+        box(
+          a * span * 1.86,
+          h / 2,
+          front + 0.002,
+          span * 1.18,
+          h,
+          0.004,
+          accent,
+        );
+      for (let j = 1; j < floors; j++)
+        box(0, j * level + 0.054, 0, w + 0.024, 0.012, d + 0.029, trim);
+    }
+  }
   box(0, 0.088, 0, w + 0.012, 0.082, d + 0.015, "#817d75");
   for (let f = 0; f < floors; f++) {
     const y = 0.065 + f * level;
@@ -62,6 +104,19 @@ export function residence(p: Piece, box: Draw, tree: Tree, lod: boolean) {
         const bw = span * (doorway ? 0.63 : 0.59),
           bh = doorway ? 0.213 : 0.153;
         const mid = y + (doorway ? 0.1 : 0.147);
+        if (
+          (s === 1 || high) &&
+          insert?.(
+            doorway ? "entry" : seed % 2 ? "sash" : "bay",
+            x,
+            mid,
+            s * (front + 0.016),
+            bw,
+            bh,
+            s === 1 ? 0 : Math.PI,
+          )
+        )
+          continue;
         const glass = (seed + f * 11 + i * 7 + s) % 5;
         if (!lod)
           box(
@@ -103,13 +158,38 @@ export function residence(p: Piece, box: Draw, tree: Tree, lod: boolean) {
           y + 0.059,
           s * (front + 0.102),
           span * 2,
-          0.086,
+          0.027,
           0.012,
-          "#586268",
+          "#575658",
         );
+        if (!lod)
+          for (let bar = -5; bar <= 5; bar++)
+            box(
+              x + bar * span * 0.196,
+              y + 0.057,
+              s * (front + 0.105),
+              0.006,
+              0.1,
+              0.006,
+              steel,
+            );
         box(x, y + 0.105, s * (front + 0.102), span * 2, 0.009, 0.016, steel);
       }
       for (let j = -1; j <= 1; j += lod ? 2 : 1) {
+        if (
+          high &&
+          s === 1 &&
+          insert?.(
+            "sash",
+            s * (w / 2 + 0.016),
+            y + 0.15,
+            j * d * 0.295,
+            0.106,
+            0.158,
+            (s * Math.PI) / 2,
+          )
+        )
+          continue;
         box(
           s * (w / 2 + 0.006),
           y + 0.15,
@@ -176,8 +256,7 @@ export function residence(p: Piece, box: Draw, tree: Tree, lod: boolean) {
     const pitch = p.kind === "chalet" ? 0.74 : 0.37 + (seed % 5) * 0.046;
     const half = w / 2 + 0.036,
       rise = half * Math.tan(pitch);
-    for (let i = 0; i < 9; i++)
-      box(0, h + (i * rise) / 9, 0, w * (1 - i / 9), rise / 9 + 0.006, d, wall);
+    gable(w, rise, d, h, wall);
     for (const s of [-1, 1]) {
       box(
         (s * half) / 2,

@@ -1,3 +1,5 @@
+import { restoreZones } from "./zoning.ts";
+import { restoreGrid } from "./infrastructure.ts";
 import { localStory, validStory } from "./story.ts";
 import { validAlignment } from "./alignment.ts";
 import { validDecks } from "./viaduct.ts";
@@ -217,6 +219,8 @@ export function restore(raw: string): Save {
     valid(p.signature === undefined && p.town === undefined);
     city.board[id] = p;
   }
+  if (c.zones) city.zones = restoreZones(city, c.zones);
+  if (c.grid) city.grid = restoreGrid(c.grid, city.board);
   valid(validDecks(city.board) && validAlignment(city.board));
   for (const id in entrance()) valid(city.board[id]?.kind === "road");
   valid(

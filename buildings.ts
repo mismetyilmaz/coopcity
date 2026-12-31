@@ -1,3 +1,4 @@
+import { catalog, paving, brick, interiorLighting } from "./district.ts";
 import { linden, foliagePlane } from "./foliage.ts";
 import { residence } from "./residence.ts";
 import { masonry, shingles } from "./surfaces.ts";
@@ -33,12 +34,13 @@ import * as T from "three";
 import { adjacent, key, type Board, type Point } from "./city.ts";
 import { tile } from "./world.ts";
 export const windowGlass = new T.MeshStandardMaterial({
-  color: "#527687",
+  color: "#344451",
   roughness: 0.19,
   metalness: 0.22,
   emissive: "#ffbe62",
   emissiveIntensity: 0,
 });
+interiorLighting(windowGlass);
 const smallCrown = new T.DodecahedronGeometry(0.5, 0);
 const crown = new T.DodecahedronGeometry(0.5, 1);
 const forms = {
@@ -48,6 +50,22 @@ const forms = {
   cone: new T.ConeGeometry(0.5, 1, 14),
   roof: new T.ConeGeometry(0.5, 1, 4).rotateY(Math.PI / 4),
 };
+const roofProfile = new T.Shape();
+roofProfile.moveTo(-0.5, 0);
+roofProfile.lineTo(0.5, 0);
+roofProfile.lineTo(0, 1);
+roofProfile.closePath();
+const gableShape = new T.ExtrudeGeometry(roofProfile, {
+  depth: 1,
+  bevelEnabled: false,
+}).translate(0, 0, -0.5);
+gableShape.setAttribute(
+  "color",
+  new T.Float32BufferAttribute(
+    new Array(gableShape.attributes.position.count * 3).fill(1),
+    3,
+  ),
+);
 const cube = new T.BoxGeometry();
 const occlusion = [];
 for (let i = 0; i < cube.attributes.position.count; i++) {
@@ -72,6 +90,8 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
     depthTest: highlight || !ghost,
     depthWrite: !ghost,
   });
+  const formMat = mat.clone();
+  formMat.vertexColors = false;
   const tileMat = new T.MeshStandardMaterial({
     map: shingles,
     bumpMap: shingles,
@@ -101,7 +121,11 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
     const vertices: number[] = [],
       tints: number[] = [],
       indices: number[] = [];
+    const kit = catalog();
     const pieces: [T.Matrix4, string][] = [];
+    const brickwork: typeof pieces = [];
+    const asphalt: typeof pieces = [],
+      concrete: typeof pieces = [];
     const windows: typeof pieces = [];
     const leaves: typeof pieces = [];
     const extra: Record<Form, typeof pieces> = {
@@ -111,6 +135,7 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
       cone: [],
       roof: [],
     };
+    const gables: typeof pieces = [];
     const trees: typeof pieces = [];
     const roofs: typeof pieces = [];
     const shade = bad ? "#fa3841" : "#24ee84";
@@ -203,6 +228,20 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
           .setPosition(x, y, z);
         m.premultiply(root);
         if (!bend) {
+          if (!ghost && !simple && typeof document !== "undefined") {
+            if (color === "#9f6952") {
+              brickwork.push([m, "#ffffff"]);
+              return;
+            }
+            if (color === asphaltColor) {
+              asphalt.push([m, "#e2e4e6"]);
+              return;
+            }
+            if (["#c5beb0", "#c2bdb1", "#b6b4ad", "#bcb9b0"].includes(color)) {
+              concrete.push([m, "#ece6da"]);
+              return;
+            }
+          }
           if (!ghost && !simple && tiled) {
             roofs.push([m, color]);
             return;
@@ -344,14 +383,89 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
         }
         root.scale(new T.Vector3(width, 1, depth));
       }
+      const insert = ghost || simple ? undefined : kit.attach(root);
       if (piece.kind === "road") {
         pavement(piece, board, box);
         if (!deck && !piece.trace && (!piece.road || piece.road === "street")) {
           const ns = links(board, piece);
           if (ns.length === 2 && (ns[0].x === ns[1].x || ns[0].z === ns[1].z)) {
             const vertical = ns[0].x === ns[1].x;
+            if (
+              !simple &&
+              !ghost &&
+              !bend &&
+              !piece.bus &&
+              (p.x * 11 + p.z * 7) % 4 === 1
+            ) {
+              // Leave the cycle lane, crossing and through traffic clear.
+              const paint = ["#706f6b", "#c4c1b5", "#364a60", "#883b35"][
+                Math.abs(p.x + p.z) % 4
+              ];
+              const body = (
+                a: number,
+                y: number,
+                b: number,
+                l: number,
+                h: number,
+                w: number,
+                c: string,
+                roll = 0,
+              ) =>
+                box(
+                  vertical ? 0.247 + b : a,
+                  y,
+                  vertical ? a : 0.247 + b,
+                  l,
+                  h,
+                  w,
+                  c,
+                  roll,
+                  vertical ? -Math.PI / 2 : 0,
+                );
+              body(0, 0.099, 0, 0.306, 0.069, 0.127, paint);
+              body(-0.009, 0.15, 0, 0.158, 0.049, 0.112, "#2e3e48");
+              body(-0.009, 0.177, 0, 0.123, 0.009, 0.112, paint);
+              body(0.076, 0.15, 0, 0.071, 0.009, 0.112, "#48565d", -0.72);
+              body(-0.099, 0.149, 0, 0.058, 0.009, 0.112, "#374450", 0.95);
+              for (const a of [-1, 1]) {
+                body(0.153, 0.104, a * 0.041, 0.007, 0.016, 0.031, "#deded6");
+                body(-0.153, 0.104, a * 0.04, 0.007, 0.021, 0.027, "#7d241c");
+                for (const j of [-1, 1])
+                  shape(
+                    "drum",
+                    vertical ? 0.247 + a * 0.061 : j * 0.1,
+                    0.079,
+                    vertical ? j * 0.1 : 0.247 + a * 0.061,
+                    0.058,
+                    0.02,
+                    0.058,
+                    "#181b1c",
+                    vertical ? 0 : Math.PI / 2,
+                    vertical ? Math.PI / 2 : 0,
+                  );
+              }
+            }
+            if (!simple && !ghost) {
+              if (Math.abs(p.x * 11 + p.z * 5) % 5 === 1)
+                insert?.(
+                  "hydrant",
+                  vertical ? -0.4 : -0.21,
+                  0.115,
+                  vertical ? -0.21 : -0.4,
+                  0.035,
+                  0.093,
+                  0,
+                );
+              if (!bend && (p.x + p.z) % 3 === 0) {
+                const a = vertical ? 0.19 : 0,
+                  b = vertical ? 0 : 0.19;
+                shape("drum", a, 0.044, b, 0.074, 0.003, 0.074, "#272b2d");
+                for (let j = -2; j <= 2; j++)
+                  box(a, 0.046, b + j * 0.011, 0.046, 0.001, 0.004, "#55595e");
+              }
+            }
             for (const sign of [-1, 1]) {
-              if (Math.abs(piece.x * 7 + piece.z * 11 + sign) % 3 !== 0)
+              if (Math.abs(piece.x * 7 + piece.z * 11 + sign) % 2 !== 0)
                 continue;
               const x = vertical ? 0.413 * sign : 0.23,
                 z = vertical ? 0.23 : 0.413 * sign;
@@ -359,7 +473,7 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
                 x,
                 height(p.x + x, p.z + z) - base + 0.064,
                 z,
-                0.42 + (Math.abs(piece.x + piece.z) % 3) * 0.052,
+                0.52 + (Math.abs(piece.x + piece.z) % 3) * 0.072,
               );
             }
           }
@@ -549,9 +663,9 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
             ]);
         }
       } else if (plant(piece.kind)) {
-        workshop(piece.kind, box, shape, simple);
+        workshop(piece.kind, box, shape, simple, insert);
       } else if (service(piece.kind) || shop(piece.kind)) {
-        const h = commercial(piece.kind, box);
+        const h = commercial(piece.kind, box, insert);
         if (
           !simple &&
           service(piece.kind) &&
@@ -584,7 +698,21 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
           )
             lettering?.add(piece.kind, root);
       } else if (home(piece.kind)) {
-        residence(piece, box, tree, simple);
+        residence(
+          piece,
+          box,
+          tree,
+          simple,
+          (w, h, d, y, c) =>
+            gables.push([
+              new T.Matrix4()
+                .makeScale(w, h, d)
+                .setPosition(0, y, 0)
+                .premultiply(root),
+              ghost ? shade : c,
+            ]),
+          insert,
+        );
       }
     }
     for (const mesh of meshes) {
@@ -596,13 +724,23 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
       if (!parts.length) return;
       const mesh = new T.InstancedMesh(
         geometry,
-        parts === trees
-          ? linden
-          : parts === windows
-            ? windowGlass
-            : parts === roofs
-              ? tileMat
-              : mat,
+        geometry !== cube &&
+          geometry !== gableShape &&
+          geometry !== foliagePlane
+          ? formMat
+          : parts === brickwork
+            ? brick()
+            : parts === asphalt
+              ? paving("asphalt_02")
+              : parts === concrete
+                ? paving("concrete_pavement")
+                : parts === trees
+                  ? linden
+                  : parts === windows
+                    ? windowGlass
+                    : parts === roofs
+                      ? tileMat
+                      : mat,
         parts.length,
       );
       parts.forEach(([m, c], i) => {
@@ -626,8 +764,13 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
       scene.add(roads);
     }
     lettering?.finish();
+    kit.flush(scene, meshes);
+    batch(cube, brickwork);
+    batch(cube, asphalt);
+    batch(cube, concrete);
     batch(cube, pieces);
     batch(cube, windows);
+    batch(gableShape, gables);
     batch(cube, roofs);
     batch(foliagePlane, trees);
     for (const k of Object.keys(extra) as Form[])

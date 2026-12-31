@@ -72,7 +72,7 @@ export function served(board: Board, active: ReadonlySet<string>) {
       if (road.kind === "bridge") continue;
       for (const q of adjacent(road)) {
         const p = used[key(q)];
-        if (!p || !home(p.kind)) continue;
+        if (!p || !home(p.kind) || !active.has(key(p))) continue;
         const anchor = key(p);
         if (!result.has(anchor)) result.set(anchor, new Set());
         result.get(anchor)!.add(kind);

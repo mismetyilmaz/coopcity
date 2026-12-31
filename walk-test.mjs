@@ -17,7 +17,7 @@ add("market", 9, 1);
 add("park", 7, 1);
 add("school", 5, 1);
 const b = await chromium.launch({
-  executablePath: "/usr/bin/chromium",
+  executablePath: process.env.CHROME || "/usr/bin/chromium",
   args: ["--enable-unsafe-swiftshader"],
 });
 try {
@@ -40,7 +40,7 @@ try {
       camera: { ...start, x: 8, z: 1, scale: 1.3, angle: 0 },
     },
   );
-  await p.goto("http://127.0.0.1:4181");
+  await p.goto(process.env.CITY_URL || "http://127.0.0.1:4181");
   await p.click("#continue");
   for (const [width, height] of [
     [1200, 760],
@@ -54,7 +54,9 @@ try {
     await press("walk");
     await p.waitForSelector("#walkExit");
     await p.waitForTimeout(700);
-    const image = await p.screenshot({ path: "/tmp/walk" + width + ".png" });
+    const image = await p.screenshot({
+      path: (process.env.QA_PATH || "/tmp/") + "walk" + width + ".png",
+    });
     if (width === 1200) await p.keyboard.down("w");
     else {
       const box = await p.locator("#walkKeyW").boundingBox();
@@ -77,7 +79,9 @@ try {
     await p.mouse.down();
     await p.mouse.move(width / 2 - 135, height / 2 + 22);
     await p.mouse.up();
-    await p.screenshot({ path: "/tmp/look" + width + ".png" });
+    await p.screenshot({
+      path: (process.env.QA_PATH || "/tmp/") + "look" + width + ".png",
+    });
     if (width === 1200) await p.keyboard.press("Escape");
     else await press("walkExit");
     await p.waitForSelector("#catalog");

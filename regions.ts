@@ -120,5 +120,14 @@ export function districts(scene: Scene) {
     dirty.clear();
     return changed;
   }
-  return { reset, display, track, progress, stages };
+  return {
+    invalidate() {
+      for (const id of active.keys()) dirty.add(id);
+    },
+    reset,
+    display,
+    track,
+    progress,
+    stages,
+  };
 }

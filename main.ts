@@ -1,3 +1,18 @@
+import { cityBudget } from "./economy";
+import { ripples } from "./surfaces";
+import { zones, restoreZones, zoneArea, develop } from "./zoning";
+
+import { operations } from "./operations";
+import { thematic } from "./thematic";
+import { themes } from "./tr";
+import {
+  restoreGrid,
+  facilities,
+  expand,
+  services as utilitiesList,
+  load as usage,
+} from "./infrastructure";
+import { loadDistrict, glass } from "./district";
 import { simulationClock } from "./simulation";
 import { walking } from "./walking";
 import { hall, sites } from "./government";
@@ -109,6 +124,7 @@ import { tr } from "./tr";
 import "./style.css";
 import "./interface.css";
 import "./hud.css";
+import "./control.css";
 import { ix } from "./tr";
 const icons = {
   chatButton: "M4 4H20V16H11L5 21V16H4Z M8 9H16M8 12H13",
@@ -137,7 +153,13 @@ renderer.shadowMap.autoUpdate = false;
 renderer.shadowMap.needsUpdate = true;
 renderer.shadowMap.type = T.PCFShadowMap;
 const scene = new T.Scene(),
-  camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 160);
+  camera = new T.PerspectiveCamera(31, 1, 0.025, 240);
+let pitch = 0.84,
+  wheel = 0;
+let destination: Point | undefined;
+renderer.toneMapping = T.NeutralToneMapping;
+const mist = new T.Fog(0xbacddb, 20, 60);
+scene.fog = mist;
 scene.background = new T.Color("#a6dedb");
 const sun = new T.DirectionalLight(0xffecc8, 2.15);
 sun.position.set(-23, 34, 10);
@@ -160,7 +182,7 @@ const clock = simulationClock();
 let look: Look = "auto",
   lastWeatherDay = -1,
   lastSound = -1000;
-const skyDay = new T.Color("#a6dedb"),
+const skyDay = new T.Color("#b5cddd"),
   skyDusk = new T.Color("#ecb288"),
   skyNight = new T.Color("#344774");
 function updateAir(now: number) {
@@ -181,6 +203,7 @@ function updateAir(now: number) {
     look,
   );
   const rain = c.weather === "rain";
+  ripples.offset.set((now * 0.000021) % 1, (now * 0.000035) % 1);
   setSeason(c.season);
   const badge = el("skyBadge");
   if (badge) {
@@ -191,14 +214,16 @@ function updateAir(now: number) {
   }
   const night = c.night;
   sun.intensity = (rain ? 1.3 : 2.72) * (1 - 0.87 * night);
-  hemi.intensity = 1.48 - night * 0.66;
+  hemi.intensity = 0.86 - night * 0.32;
+  scene.environmentIntensity = 0.34 * (1 - 0.94 * night);
+  glass.emissiveIntensity = night * 0.74;
   hemi.color.set("#dfedff").lerp(skyNight, night * 0.64);
   sun.color.set("#fff1db").lerp(skyDusk, c.dusk).lerp(skyNight, night);
   (scene.background as T.Color)
     .copy(skyDay)
     .lerp(skyDusk, c.dusk)
     .lerp(skyNight, night);
-  windowGlass.emissiveIntensity = night * 1.27;
+  windowGlass.emissiveIntensity = night * 0.85;
   life.update(clock.motion(now), rain, night);
   const r = Math.min(
     40,
@@ -229,6 +254,7 @@ function updateAir(now: number) {
 }
 
 const life = streetLife(scene);
+const heat = thematic(scene);
 
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 let lastLife = 0;
@@ -253,6 +279,7 @@ window.addEventListener("treesReady", () => {
   dirty = true;
 });
 function send(c: Parameters<typeof reduce>[1]) {
+  if (c.type === "pan" || c.type === "clear") destination = undefined;
   state = reduce(state, c, bounds(city), ground(city));
   dirty = true;
 }
@@ -816,6 +843,11 @@ const coop = online(
       state = { ...state, x: x + 1.5, z: z + 5.5, selected: null };
       play("expand");
     }
+    if (utilitiesList.some((k) => k === view)) {
+      view = "off";
+      legend.hidden = true;
+      mapBtn.setAttribute("aria-pressed", "false");
+    }
     city = { ...next, multiLot: true, legacyRadius: false };
     hud();
     if (changed) rebuild();
@@ -840,12 +872,17 @@ const coop = online(
     city = save
       ? { ...save.city, multiLot: true, legacyRadius: false }
       : fresh();
+    if (city.zones) city.zones = restoreZones(city, city.zones);
     city.steady = true;
+    city.grid = restoreGrid(city.grid, city.board);
     clock.reset(Number(save?.elapsed) || 0, true);
     lastWeatherDay = city.day;
     city.jobs = true;
     city.production = true;
     city = begin(city, !save);
+    pitch = 0.84;
+    wheel = 0;
+    destination = undefined;
     state = save?.camera ?? { ...arrival };
     choose("move");
     hud();
@@ -867,7 +904,52 @@ const coop = online(
     }, 500);
   },
 );
+
+let zoning: number | undefined;
+const zoneMenu = document.createElement("div");
+zoneMenu.id = "zoneMenu";
+zoneMenu.popover = "auto";
+document.body.append(zoneMenu);
+zoneMenu.innerHTML =
+  "<h3>Bölgelendirme</h3><p>Haritada bir kare seç. Çevresindeki 3 × 3 alan ayrılır. Yol gelince günde en fazla bir yapı kurulur. Yapı maliyeti bütçeden düşer. 1.000 ₺ rezerv korunur.</p>";
+const zoneButton = document.createElement("button");
+zoneButton.id = "zoneButton";
+zoneButton.textContent = "Bölgeler";
+zoneButton.popoverTargetElement = zoneMenu;
+for (const [i, title] of [...zones, "Bölgeyi sil"].entries()) {
+  const btn = document.createElement("button");
+  btn.textContent = title;
+  btn.onclick = () => {
+    zoneMenu.hidePopover();
+    choose("move");
+    selectMap("off");
+    zoning = i === 3 ? -1 : i;
+    tip = title + " · 3 × 3 alan seç · Esc iptal";
+    setGrid(true);
+    dirty = true;
+  };
+  zoneMenu.append(btn);
+}
 let view: View = "off";
+const updateOperations = operations(
+  (k) => {
+    if (!soloName || coop.active) return;
+    city = expand(city, k);
+    saveGame();
+    hud();
+    refresh();
+  },
+  selectMap,
+  (i) => {
+    if (i < 2) openGroup(i ? "shops" : "homes");
+    else {
+      group = "shops";
+      sub = "production";
+      openPanel("catalog");
+    }
+  },
+);
+el("network").after(zoneButton);
 const overlay = tunnelOverlay();
 const isBore = (k?: Lift) => k === "bore" || k === "unbore";
 let underground = false,
@@ -951,6 +1033,7 @@ function selectMap(k: View) {
     b.setAttribute("aria-pressed", String(b.id === "map-" + k));
   mapBtn.setAttribute("aria-pressed", String(k !== "off"));
   legend.hidden = k === "off";
+  legend.classList.toggle("scale", Object.hasOwn(themes, k));
   if (k !== "off") {
     legend.textContent =
       maps[k] +
@@ -970,25 +1053,20 @@ function hud() {
   crest.title = ct57.title + " · " + ct57.names[rank(city.peak)];
   crest.setAttribute("aria-label", crest.title);
   parcel.update(city, coop.uid);
-  report = budget(
-    city.board,
-    city.rate,
-    coop.uid || undefined,
-    false,
-    true,
-    true,
-    false,
-    !!city.jobs,
-    !!city.production,
-    city.localRates,
-    !!city.competition,
-    city.pacts,
-    city.specialties,
-    city.gov,
-    city.steady,
-  );
+  report = cityBudget(city, coop.uid || undefined);
+  updateOperations(city, report);
+  heat(view, city, report, life.flow, true);
+  for (const k of utilitiesList) el("map-" + k).hidden = !report.utilities;
   pins.replaceChildren();
   labels = [];
+  if (view === "off")
+    for (const q of city.zones ?? []) {
+      label(q, zones[q.use][0], 0.13, true);
+      const n = labels.at(-1)!.node;
+      n.className = "mood metric";
+      n.style.background = ["#20654c", "#245e8a", "#8d6323"][q.use];
+      n.title = zones[q.use];
+    }
   neighborhoods.refresh();
   if (city.gov) {
     label(
@@ -1047,34 +1125,38 @@ function hud() {
   )
     label(entry, ui.gate, 1, true);
   if (view !== "off") {
-    for (const p of Object.values(city.board)) {
-      if (!building(p.kind) && !(p.kind === "decor" && view === "owner"))
-        continue;
-      const info =
-        view === "owner"
-          ? {
-              text: coop.owner(p.owner) || mapText.mine,
-              color: coop.ownerColor(p.owner) || "#206450",
-            }
-          : badge(view, p, report, city.rate);
-      if (!info) continue;
-      const house = report.houses.get(p);
-      label(
-        p,
-        view === "happy" && house
-          ? mood(house.happy).icon + " " + info.text
-          : info.text,
-        0.78,
-        true,
-      );
-      const node = labels.at(-1)!.node;
-      node.className = "mood metric";
-      node.style.background = info.color;
-      node.title = maps[view] + " · " + ui[p.kind] + " · " + info.text;
-    }
+    if (!Object.hasOwn(themes, view))
+      for (const p of Object.values(city.board)) {
+        if (!building(p.kind) && !(p.kind === "decor" && view === "owner"))
+          continue;
+        const info =
+          view === "owner"
+            ? {
+                text: coop.owner(p.owner) || mapText.mine,
+                color: coop.ownerColor(p.owner) || "#206450",
+              }
+            : badge(view, p, report, city.rate);
+        if (!info) continue;
+        const house = report.houses.get(p);
+        label(
+          p,
+          view === "happy" && house
+            ? mood(house.happy).icon + " " + info.text
+            : info.text,
+          0.78,
+          true,
+        );
+        const node = labels.at(-1)!.node;
+        node.className = "mood metric";
+        node.style.background = info.color;
+        node.title = maps[view] + " · " + ui[p.kind] + " · " + info.text;
+      }
   } else {
     for (const p of Object.values(city.board))
-      if (!p.incident && building(p.kind) && !report.active.has(key(p)))
+      if (building(p.kind) && report.utilities?.warning(p)) {
+        label(p, "Atık " + report.utilities.stock[key(p)], 1.7, true);
+        labels.at(-1)!.node.className = "waste offline";
+      } else if (!p.incident && building(p.kind) && !report.active.has(key(p)))
         label(p, "!", p.kind === "flats" ? 1.4 + p.level * 0.335 : 1.25);
 
     for (const [p, h] of report.houses) {
@@ -1275,7 +1357,11 @@ function renderPanel() {
  <button id="storyOpen">🏅 ${ct57.names[rank(city.peak)]} · ${ct57.title} ›<small>📰 ${ct57.paper} · ${ct57.tabs[1]}</small></button><div class="goal">${target}</div><button id="supplyBtn">🌾 ${st.title} ›</button>` +
     `<div class="rows">${[
       [eco.tax, b.gross],
-      [eco.fees, b.fees],
+      [
+        eco.fees +
+          (b.utilities ? " (altyapı dahil " + b.utilities.fee + ")" : ""),
+        b.fees,
+      ],
       ...(local ? [[town62.credit, signed(b.credit)]] : []),
       [eco.net, signed(b.net)],
       ...(local ? [[town62.city, ""]] : []),
@@ -1423,6 +1509,62 @@ for (const [index, b] of Array.from(
   b.dataset.key = String(index + 1);
   b.title = b.innerText.trim() + "  [" + (index + 1) + "]";
 }
+
+const utilitiesDock = document.createElement("div");
+utilitiesDock.id = "quickDock";
+for (const [title, groupName, target, icon] of [
+  [
+    "Toplu taşıma",
+    null,
+    "transit",
+    "M5 16V5Q5 3 12 3T19 5V16H5M5 11H19M7 16V20M17 16V20M8 13H9M15 13H16",
+  ],
+  ["Sağlık", "health", "", "M9 3H15V9H21V15H15V21H9V15H3V9H9Z"],
+  [
+    "Eğitim",
+    "education",
+    "",
+    "M2 9L12 4L22 9L12 14ZM6 12V17Q12 21 18 17V12M22 9V16",
+  ],
+  [
+    "Polis",
+    "safety",
+    "police",
+    "M12 2L20 6V12Q20 17 12 22Q4 17 4 12V6ZM9 12L11 14L16 9",
+  ],
+  [
+    "İtfaiye",
+    "safety",
+    "fire",
+    "M12 2Q20 10 19 15A7 7 0 0 1 5 15Q5 10 8 8L10 12Q13 9 12 2Z",
+  ],
+  ["Parklar", "culture", "park", "M12 2L5 11H8L3 17H21L16 11H19ZM12 17V22"],
+  ["Arazi", null, "grade", "M2 19L10 5L15 13L18 9L22 19ZM8 9L10 11L12 9"],
+] as const) {
+  const b = document.createElement("button");
+  b.title = title;
+  b.setAttribute("aria-label", title);
+  b.innerHTML =
+    '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="' +
+    icon +
+    '"/></svg>';
+  b.onclick = () => {
+    if (groupName) {
+      group = "public";
+      sub = groupName;
+      openPanel("catalog");
+      if (target) {
+        query = ui[target];
+        catalogue();
+      }
+    } else if (target === "grade") {
+      sculpt = undefined;
+      choose("grade");
+    } else openPanel("transit");
+  };
+  utilitiesDock.append(b);
+}
+document.body.append(utilitiesDock);
 const wasteAlert = document.createElement("button");
 wasteAlert.id = "wasteAlert";
 wasteAlert.hidden = true;
@@ -1896,6 +2038,7 @@ function refresh() {
   );
 }
 function choose(k: Tool | "move") {
+  zoning = undefined;
   if (neighborhoods.active) neighborhoods.stop();
   if (underground || (k !== "move" && view !== "off")) selectMap("off");
   moving = undefined;
@@ -1935,7 +2078,9 @@ function commit(cmd: Parameters<typeof execute>[1]) {
     }
     return;
   }
-  const next = execute(city, cmd, "local");
+  const advanced = execute(city, cmd, "local");
+  const next =
+    cmd.type === "day" && advanced.grid ? develop(advanced) : advanced;
   play(next === city ? "error" : cmd.type);
   if (next === city) {
     if (cmd.type === "ward") neighborhoods.result(false);
@@ -1956,7 +2101,9 @@ function commit(cmd: Parameters<typeof execute>[1]) {
   const changed =
     !["day", "rename", "expand", "ward"].includes(cmd.type) ||
     Object.keys(next.board).some(
-      (k) => next.board[k].level !== city.board[k].level,
+      (k) =>
+        next.board[k].level !== city.board[k]?.level ||
+        next.board[k].incident !== city.board[k]?.incident,
     );
   if (cmd.type === "day" && city.day % 5 === 0 && soloName && !demoCity) {
     try {
@@ -1975,6 +2122,8 @@ function commit(cmd: Parameters<typeof execute>[1]) {
     );
   celebrate(city, next, "local");
   city = next;
+  if (changed && city.zones) city.zones = restoreZones(city, city.zones);
+  if (changed && city.grid) city.grid = restoreGrid(city.grid, city.board);
   if (cmd.type === "ward") neighborhoods.result(true);
   if (("from" in cmd && cmd.from) || ("batch" in cmd && cmd.batch))
     choose("move");
@@ -2087,7 +2236,15 @@ document.body.append(meter);
 let measureStart = 0,
   frames = 0;
 function render() {
+  heat(view, city, report, life.flow);
+  const bg = scene.background;
+  if (walker.active && scene.environment) {
+    scene.background = scene.environment;
+    scene.backgroundIntensity =
+      0.68 * (1 - (0.96 * glass.emissiveIntensity) / 0.74);
+  }
   renderer.render(scene, walker.active ? walker.camera : camera);
+  scene.background = bg;
   if (meter.hidden) return;
   const now = performance.now();
   if (!measureStart) {
@@ -2151,10 +2308,11 @@ function property(p: Piece, owner: string, msg: string) {
       [eco.happy, "%" + h.happy],
       [ix.daily, h.tax.toFixed(2) + " 🪙"],
       [eco.level, p.level],
+      ["Sakinler", h.residents],
     );
   else if (service(k))
     stats.push(
-      [ix.maintenance, config.services[k].fee + " 🪙"],
+      [ix.maintenance, (active ? config.services[k].fee : 0) + " 🪙"],
       [ix.benefit, active ? "+%" + config.services[k].bonus : "—"],
     );
   if (capacity(p))
@@ -2163,6 +2321,23 @@ function property(p: Piece, owner: string, msg: string) {
       (report.labor.employers.get(p) ?? 0) + "/" + capacity(p),
     ]);
   const id = key(p);
+  const grid = report.utilities;
+  if (grid) {
+    stats.push([
+      "Şebeke",
+      active ? "Bağlı" : p.incident?.kind === "blaze" ? "Yangın" : "Yol yok",
+    ]);
+    for (const k of utilitiesList) {
+      stats.push([
+        facilities[k].name,
+        k === "waste"
+          ? (grid.stock[id] ?? 0) + " br"
+          : active
+            ? usage(p)[k] + " br · %" + Math.floor(100 * grid.share(k))
+            : "—",
+      ]);
+    }
+  }
   const stamp = JSON.stringify([
     id,
     name,
@@ -2192,7 +2367,17 @@ function property(p: Piece, owner: string, msg: string) {
     ]
       .filter(Boolean)
       .join(" · ");
-    card.querySelector("button")!.onclick = () => send({ type: "clear" });
+    const focusButton = document.createElement("button");
+    focusButton.textContent = "Odakla";
+    focusButton.onclick = () => {
+      destination = center(p);
+      wheel = Math.log(2.6 / state.scale);
+      dirty = true;
+    };
+    card.querySelector(".propertyHead")!.prepend(focusButton);
+    card
+      .querySelector(".propertyHead button:last-child")!
+      .addEventListener("click", () => send({ type: "clear" }));
     for (const [label, value] of stats) {
       const cell = document.createElement("div"),
         number = document.createElement("b");
@@ -2244,26 +2429,46 @@ function draw() {
       innerHeight / 16,
       Math.min(innerWidth, innerHeight) / 12,
     ) * scale;
-  const offset = 0;
+
   const w = innerWidth / (2 * unit),
     h = innerHeight / (2 * unit);
-  Object.assign(camera, {
-    left: -w,
-    right: w,
-    top: h - offset / (2 * unit),
-    bottom: -h - offset / (2 * unit),
-  });
-  camera.position.set(x + 40 * Math.sin(angle), 45, z + 40 * Math.cos(angle));
+
+  camera.aspect = innerWidth / innerHeight;
+  const tangent = Math.tan((camera.fov * Math.PI) / 360),
+    distance = h / tangent,
+    range = distance * Math.cos(pitch);
+  camera.position.set(
+    x + range * Math.sin(angle),
+    distance * Math.sin(pitch),
+    z + range * Math.cos(angle),
+  );
   camera.lookAt(x, 0, z);
   camera.updateProjectionMatrix();
-  const viewPort = viewport(x, z, w, h, angle);
-  const radius = Math.hypot(w, h / 0.747);
+  const stretch =
+    1 / Math.max(0.29, Math.sin(pitch) - tangent * Math.cos(pitch));
+  const extent = Math.min(41, h * stretch),
+    wide = Math.min(50, w * stretch * Math.sin(pitch));
+  mist.near = distance + Math.min(4, extent * 0.55);
+  mist.far = distance + Math.max(13, extent * 1.8);
+  mist.color.copy(scene.background as T.Color);
+  const viewPort = viewport(x, z, wide, extent * 0.747, angle);
+  const radius = Math.hypot(wide, extent);
   const changed = cityLayer.display(
     handheld ? viewport(x, z, radius, radius * 0.747, 0) : viewPort,
     scale < presets[quality].lod,
   );
-  if (focus(x, z, w, h, angle) || changed) {
-    sun.position.set(x - 23, 34, z + 10);
+  if (
+    focus(
+      x,
+      z,
+      wide,
+      extent * 0.747,
+      angle,
+      quality === "ultra" || (quality === "high" && scale > 1.25),
+    ) ||
+    changed
+  ) {
+    sun.position.set(x - 27, 27, z + 16);
     sun.target.position.set(x, 0, z);
     renderer.shadowMap.needsUpdate = true;
   }
@@ -2376,6 +2581,10 @@ function draw() {
       continue;
     }
     const v = pinPosition.set(point.x, height, point.z).project(camera);
+    if (v.z > 1 || v.z < -1) {
+      node.hidden = true;
+      continue;
+    }
     const px = ((1 + v.x) * innerWidth) / 2,
       py = ((1 - v.y) * innerHeight) / 2;
     if (node.classList.contains("mood")) {
@@ -2403,14 +2612,14 @@ const walker = walking(
   canvas,
   () => city,
   () => {
-    scene.fog = null;
+    scene.fog = mist;
     parcel.group.visible = true;
     setGrid(tool !== "move");
     keys.clear();
     dirty = true;
   },
 );
-const haze = new T.Fog(0xa6dedb, 6, 15);
+const haze = new T.Fog(0xa6dedb, 5, 17);
 function resize() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, presets[quality].ratio));
   renderer.setSize(innerWidth, innerHeight);
@@ -2477,6 +2686,10 @@ window.onkeydown = (e) => {
     if (!e.repeat) clock.toggle();
     return;
   }
+  if (zoning !== undefined && e.code === "Escape") {
+    choose("move");
+    return;
+  }
   if (photo && e.code === "Escape") {
     setPhoto(false);
     return;
@@ -2499,7 +2712,7 @@ function frame(now: number) {
     walker.step(now, keys);
     const { x, z } = walker.pos;
     const changed = cityLayer.display(viewport(x, z, 15, 11, 0), false);
-    if (focus(x, z, 11, 8, 0) || changed) {
+    if (focus(x, z, 11, 8, 0, quality !== "low") || changed) {
       sun.position.set(x - 23, 34, z + 10);
       sun.target.position.set(x, 0, z);
       renderer.shadowMap.needsUpdate = true;
@@ -2509,8 +2722,34 @@ function frame(now: number) {
     render();
     return;
   }
+  const dt = Math.min(0.08, (now - last) / 1000);
+  if (destination) {
+    const a = 1 - Math.exp(-10 * dt);
+    state = {
+      ...state,
+      x: state.x + (destination.x - state.x) * a,
+      z: state.z + (destination.z - state.z) * a,
+    };
+    dirty = true;
+    if (Math.hypot(state.x - destination.x, state.z - destination.z) < 0.002)
+      destination = undefined;
+  }
+  if (Math.abs(wheel) > 0.0001) {
+    const n = wheel * (1 - Math.exp(-18 * dt));
+    send({ type: "zoom", value: Math.exp(n) });
+    wheel -= n;
+  }
+  if (keys.has("KeyQ") || keys.has("KeyE")) {
+    pitch = T.MathUtils.clamp(
+      pitch + dt * (keys.has("KeyE") ? 1 : -1),
+      0.44,
+      1.49,
+    );
+    dirty = true;
+  }
   const step = (Math.min(0.05, (now - last) / 1000) * 480) / unit;
   last = now;
+  if (photo && orbit) send({ type: "rotate", value: dt * 0.105 });
   const dx = +keys.has("KeyD") - +keys.has("KeyA"),
     dz = +keys.has("KeyS") - +keys.has("KeyW");
   if (
@@ -2558,10 +2797,15 @@ function frame(now: number) {
 }
 requestAnimationFrame(frame);
 canvas.oncontextmenu = (e) => e.preventDefault();
+loadDistrict(scene, () => {
+  cityLayer.invalidate();
+  dirty = true;
+  renderer.shadowMap.needsUpdate = true;
+});
 canvas.onwheel = (e) => {
   if (walker.active) return;
   e.preventDefault();
-  send({ type: "zoom", value: Math.exp(-0.001 * e.deltaY) });
+  wheel = T.MathUtils.clamp(wheel - 0.001 * e.deltaY, -2, 2);
 };
 const pointers = new Map<number, T.Vector2>();
 let tap: T.Vector2 | null = null;
@@ -2625,13 +2869,14 @@ canvas.onpointermove = (e) => {
       send({ type: "zoom", value: b.length() / a.length() });
       send({ type: "rotate", value: b.angle() - a.angle() });
     }
-  } else if (e.buttons & 2)
+  } else if (e.buttons & 2) {
+    pitch = T.MathUtils.clamp(pitch + (p.y - prev.y) * 0.004, 0.44, 1.49);
     send({ type: "rotate", value: (p.x - prev.x) * 0.008 });
-  else
+  } else
     send({
       type: "pan",
       dx: (prev.x - p.x) / unit,
-      dz: (prev.y - p.y) / unit / 0.7474,
+      dz: (prev.y - p.y) / unit / Math.sin(pitch),
     });
 };
 canvas.onpointercancel = (e) => {
@@ -2689,6 +2934,14 @@ canvas.onpointerup = (e) => {
   if (!tap) return;
   tap = null;
   const selected = pick(e);
+  if (zoning !== undefined && selected && soloName && !coop.active) {
+    city = zoneArea(city, selected, zoning);
+    choose("move");
+    saveGame();
+    hud();
+    dirty = true;
+    return;
+  }
   coop.signal(selected, tool, true);
   if (selected) {
     send({ type: "select", ...selected });
@@ -2699,6 +2952,46 @@ canvas.onpointerup = (e) => {
     if (city.board[key(selected)]?.kind === "fund") coop.openFund();
   } else send({ type: "clear" });
 };
+function pickRoof(ray: T.Ray, surfaceHit: T.Vector3) {
+  const hit = new T.Vector3(),
+    box = new T.Box3();
+  let closest = ray.origin.distanceToSquared(surfaceHit),
+    target: Piece | undefined;
+  for (const p of Object.values(city.board)) {
+    if (!building(p.kind)) continue;
+    const c = center(p),
+      w = p.plot?.w ?? 1,
+      d = p.plot?.d ?? 1;
+    if (
+      Math.abs(c.x - surfaceHit.x) > w + 8 ||
+      Math.abs(c.z - surfaceHit.z) > d + 8
+    )
+      continue;
+    const h = home(p.kind)
+      ? 0.065 + (houseStyles[p.kind][0] + p.level - 1) * 0.29
+      : p.kind === "office"
+        ? 2.51
+        : p.kind === "hotel"
+          ? 1.87
+          : p.kind === "hospital"
+            ? 1.55
+            : shop(p.kind) || plant(p.kind)
+              ? 0.58
+              : 0;
+    if (!h) continue;
+    const y = surface(c.x, c.z, ground(city));
+    box.min.set(c.x - w * 0.36, y, c.z - d * 0.31);
+    box.max.set(c.x + w * 0.36, y + h, c.z + d * 0.31);
+    if (
+      ray.intersectBox(box, hit) &&
+      ray.origin.distanceToSquared(hit) < closest
+    ) {
+      target = p;
+      closest = ray.origin.distanceToSquared(hit);
+    }
+  }
+  return target;
+}
 function pick(e: PointerEvent) {
   if (tool === "road" && lift === "unbore") {
     const hit = overlay.pick(e.clientX, e.clientY, unit);
@@ -2728,6 +3021,10 @@ function pick(e: PointerEvent) {
       const q = { x: Math.round(above.x), z: Math.round(above.z) };
       if (decks(city.board).has(key(q))) return q;
     }
+  }
+  if (tool === "move" && !neighborhoods.drawing && zoning === undefined) {
+    const target = pickRoof(ray.ray, v);
+    if (target) return { x: target.x, z: target.z };
   }
   const x = Math.round(v.x),
     z = Math.round(v.z);
@@ -2760,7 +3057,8 @@ function rebuild() {
   renderer.shadowMap.needsUpdate = true;
 }
 
-let photo = false;
+let photo = false,
+  orbit = false;
 const cameraBtn = document.createElement("button");
 cameraBtn.id = "cameraMenu";
 cameraBtn.title = sc.camera;
@@ -2776,6 +3074,7 @@ controls.innerHTML = `<button id="snap">${sc.download}</button><button id="leave
 document.body.append(views, controls);
 function setPhoto(on: boolean) {
   photo = on;
+  if (!on) orbit = false;
   if (on) choose("move");
   document.body.classList.toggle("photo", on);
   parcel.group.visible = !on;
@@ -2800,7 +3099,7 @@ function showViews() {
     (coop.active
       ? new URL(location.href).searchParams.get("city")
       : "solo-" + city.seed);
-  views.innerHTML = `<div class="heading">${sc.camera}<button id="closeViews">×</button></div><button id="walk">${ix.walk}</button><button id="photo">${sc.photo}</button>`;
+  views.innerHTML = `<div class="heading">${sc.camera}<button id="closeViews">×</button></div><button id="walk">${ix.walk}</button><button id="photo">${sc.photo}</button><div class="lensTools"><button id="orbit">Sinematik tur</button><button id="lowView">Sokak açısı</button><button id="planView">Plan görünümü</button></div><small>Q / E · Eğim &nbsp; WASD · Hareket &nbsp; Sağ sürükle · Döndür</small>`;
   views.insertAdjacentHTML(
     "beforeend",
     `<fieldset id="quality"><legend>${gfx.title}</legend>${(Object.keys(presets) as Quality[]).map((k) => `<button id="quality-${k}" aria-pressed="${k === quality}">${gfx[k]}</button>`).join("")}</fieldset><button id="monitor" aria-pressed="${!meter.hidden}">${gfx.monitor}</button>`,
@@ -2840,6 +3139,22 @@ function showViews() {
       resize();
     };
   el("closeViews").onclick = () => views.close();
+  el("orbit").onclick = () => {
+    views.close();
+    orbit = true;
+    setPhoto(true);
+  };
+  el("lowView").onclick = () => {
+    pitch = 0.44;
+    wheel = Math.log(3 / state.scale);
+    dirty = true;
+    views.close();
+  };
+  el("planView").onclick = () => {
+    pitch = 1.36;
+    dirty = true;
+    views.close();
+  };
   el("photo").onclick = () => {
     views.close();
     setPhoto(true);

@@ -443,7 +443,32 @@ export const menuText = {
   local: "Henüz kayıt yok",
   close: "Oyuna dön",
 };
+export const themes = {
+  traffic: "Trafik",
+  power: "Elektrik",
+  water: "Su",
+  sewer: "Kanalizasyon",
+  waste: "Atık",
+  fireRisk: "Yangın riski",
+  security: "Asayiş riski",
+  land: "Arazi değeri",
+  noise: "Gürültü",
+  air: "Hava kirliliği",
+};
+export const legends = {
+  traffic: "Anlık araç sayısı · 0 / 1 / 2+",
+  power: "Elektrik açığı",
+  water: "Su açığı",
+  sewer: "Kanalizasyon açığı",
+  waste: "Depolanan atık / iki günlük üretim",
+  fireRisk: "İtfaiye erişimi ve yangın",
+  security: "Polis erişimine göre tahmin",
+  land: "Memnuniyet ve hizmet puanı",
+  noise: "Yol ve sanayi yakınlığı",
+  air: "Sanayi yakınlığı",
+};
 export const maps = {
+  ...themes,
   off: "Normal görünüm",
   happy: "Mutluluk",
   health: "Sağlık",
@@ -455,6 +480,7 @@ export const maps = {
   owner: "Mülkiyet",
 };
 export const mapText = {
+  ...legends,
   title: "Bilgi katmanları",
   mine: "Ben",
   access: "✓ Erişim var · × Yok · ◆ Hizmet",
@@ -512,6 +538,7 @@ export const graphicsText = {
   low: "Düşük",
   medium: "Orta",
   high: "Yüksek",
+  ultra: "Ultra",
   monitor: "Performans göstergesi",
   idle: "Beklemede",
   tri: "üçgen",

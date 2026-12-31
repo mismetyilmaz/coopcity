@@ -276,6 +276,16 @@ export function pavement(p: Piece, board: Board, box: Box) {
     h: number,
     c: string,
   ) {
+    if (
+      (c === "#f3eee1" ||
+        c === "#ddd4b5" ||
+        c === "#fffbed" ||
+        c === "#ffffff") &&
+      h <= 0.01
+    ) {
+      h = 0.0015;
+      y = 0.0455;
+    }
     box(
       axis ? b : a,
       y,
@@ -384,10 +394,10 @@ export function pavement(p: Piece, board: Board, box: Box) {
         for (let j = -2; j <= 2; j++)
           box(
             dx * offset + (dz * j * w) / 6,
-            0.049,
+            0.0455,
             dz * offset + (dx * j * w) / 6,
             dx ? 0.09 : 0.035,
-            0.008,
+            0.0015,
             dx ? 0.035 : 0.09,
             "#ece9d9",
           );

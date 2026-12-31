@@ -17,7 +17,7 @@ export const looks = [
   "night",
 ] as const;
 export type Look = (typeof looks)[number];
-export const particleLimit = { low: 60, medium: 240, high: 480 };
+export const particleLimit = { low: 60, medium: 240, high: 480, ultra: 480 };
 export function climate(
   day: number,
   seed: number,

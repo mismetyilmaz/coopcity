@@ -29,7 +29,7 @@ export function atmosphere(scene: T.Scene) {
     140,
   );
   const halos = new T.InstancedMesh(
-    new T.CircleGeometry(0.43, 16).rotateX(-Math.PI / 2),
+    new T.CircleGeometry(0.69, 16).rotateX(-Math.PI / 2),
     new T.MeshBasicMaterial({
       color: "#ffcf62",
       transparent: true,
@@ -38,6 +38,20 @@ export function atmosphere(scene: T.Scene) {
     }),
     140,
   );
+  halos.material.onBeforeCompile = (s) => {
+    s.vertexShader =
+      "varying vec2 lampUV;\n" +
+      s.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\n lampUV=uv;",
+      );
+    s.fragmentShader =
+      "varying vec2 lampUV;\n" +
+      s.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        "diffuseColor.a*=pow(max(0.,1.-length(lampUV-.5)*2.),2.);\n#include <opaque_fragment>",
+      );
+  };
   for (const m of [solid, flakes, bulbs, halos]) {
     scene.add(m);
     m.frustumCulled = false;
@@ -90,7 +104,7 @@ export function atmosphere(scene: T.Scene) {
         p.deck ||
         p.road === "cycle" ||
         p.road === "walkway" ||
-        (p.x + p.z) % 3 !== 0
+        (p.x + p.z) % 2 !== 0
       )
         continue;
       const near = links(board, p);
@@ -122,7 +136,7 @@ export function atmosphere(scene: T.Scene) {
       night = c.night;
     solid.count = flakes.count = bulbs.count = halos.count = 0;
     if (gov?.site) trucks(gov, t, cuts, box);
-    halos.material.opacity = night * 0.36;
+    halos.material.opacity = night * 0.72;
     for (const p of signals) {
       const { x, z } = p,
         y = surface(x, z, cuts) + 1.15;
@@ -252,18 +266,32 @@ export function atmosphere(scene: T.Scene) {
             Math.abs(i - 2) * 0.43 -
             3;
         const y = 3.5 + Math.sin(t * 0.76 + i) * 0.12;
-        for (const s of [-1, 1])
+        const beat = 0.55 * Math.sin(t * 6 + i);
+        box(x, y, z, 0.018, 0.016, 0.059, "#c6c6ba");
+        for (const s of [-1, 1]) {
           box(
-            x + s * 0.095,
-            y,
+            x + s * 0.022,
+            y + 0.022 * Math.sin(beat),
             z,
-            0.206,
-            0.028,
-            0.054,
-            "#394755",
+            0.049,
+            0.008,
+            0.023,
+            "#dbdacf",
             0,
-            s * (0.24 + 0.53 * Math.sin(t * 6 + i)),
+            s * beat,
           );
+          box(
+            x + s * 0.058,
+            y + 0.044 * Math.sin(beat) - 0.006,
+            z + 0.007,
+            0.046,
+            0.006,
+            0.013,
+            "#616466",
+            s * 0.28,
+            s * (beat - 0.35),
+          );
+        }
       }
     for (let i = 0; i < (low ? 1 : 2); i++) {
       const base = t * 0.51 + i * 15 + 2;

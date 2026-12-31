@@ -1,0 +1,248 @@
+{
+  "licenseReference": "https://polyhaven.com/license",
+  "assets": [
+    {
+      "path": "public/district/aerial_grass_rock_arm.webp",
+      "id": "aerial_grass_rock",
+      "source": "https://polyhaven.com/a/aerial_grass_rock",
+      "license": "CC0-1.0",
+      "catalog": "https://api.polyhaven.com/files/aerial_grass_rock",
+      "bytes": 64490,
+      "sha256": "a1a15a2c27c65704c155a05033140638b032cfaec64968d8c7d4b30075a0a6f3"
+    },
+    {
+      "path": "public/district/aerial_grass_rock_diff.webp",
+      "id": "aerial_grass_rock",
+      "source": "https://polyhaven.com/a/aerial_grass_rock",
+      "license": "CC0-1.0",
+      "catalog": "https://api.polyhaven.com/files/aerial_grass_rock",
+      "bytes": 302434,
+      "sha256": "78d288b41eca57b7e161919d04217d895b8c5493ddceda6b599eeb5218e5bd53"
+    },
+    {
+      "path": "public/district/aerial_grass_rock_nor_gl.webp",
+      "id": "aerial_grass_rock",
+      "source": "https://polyhaven.com/a/aerial_grass_rock",
+      "license": "CC0-1.0",
+      "catalog": "https://api.polyhaven.com/files/aerial_grass_rock",
+      "bytes": 89160,
+      "sha256": "8f76dbcdef2881b9cdeba724e581e63bf8246e49073a4a1c4317dc9b23765cf8"
+    },
+    {
+      "path": "public/district/asphalt_02_arm.webp",
+      "id": "asphalt_02",
+      "source": "https://polyhaven.com/a/asphalt_02",
+      "license": "CC0-1.0",
+      "catalog": "https://api.polyhaven.com/files/asphalt_02",
+      "bytes": 89012,
+      "sha256": "41c36e5d3e6503b99c0736f8c62d05365a99a658027566602a8980ef2d47d7a6"
+    },
+    {
+      "path": "public/district/asphalt_02_diff.webp",
+      "id": "asphalt_02",
+      "source": "https://polyhaven.com/a/asphalt_02",
+      "license": "CC0-1.0",
+      "catalog": "https://api.polyhaven.com/files/asphalt_02",
+      "bytes": 455686,
+      "sha256": "12387a3a6e75f490ccce0f27ed5ebfa209b02385d3ea6d615078dd5e8902c84b"
+    },
+    {
+      "path": "public/district/asphalt_02_nor_gl.webp",
+      "id": "asphalt_02",
+      "source": "https://polyhaven.com/a/asphalt_02",
+      "license": "CC0-1.0",
+      "catalog": "https://api.polyhaven.com/files/asphalt_02",
+      "bytes": 89736,
+      "sha256": "1a48305679e12fc3bb5d904263c6f01b0348c882e936e997c37c1dd2f1cef052"
+    },
+    {
+      "path": "public/district/brick_arm.webp",
+      "id": "modular_factory_facade",
+      "source": "https://polyhaven.com/a/modular_factory_facade",
+      "license": "CC0-1.0",
+      "catalog": "https://api.polyhaven.com/files/modular_factory_facade",
+      "bytes": 53070,
+      "sha256": "58e924fd44a256304c30b37f41bb30cdedd1376a99ff10ad088806da96a9cdfb"
+    },
+    {
+      "path": "public/district/brick_diff.webp",
+      "id": "modular_factory_facade",
+      "source": "https://polyhaven.com/a/modular_factory_facade",
+      "license": "CC0-1.0",
+      "catalog": "https://api.polyhaven.com/files/modular_factory_facade",
+      "bytes": 409862,
+      "sha256": "031389c194fc259553c462d66a7c251b66c3c714b24b17a0ab4e91078fd86aa4"
+    },
+    {
+      "path": "public/district/brick_nor_gl.webp",
+      "id": "modular_factory_facade",
+      "source": "https://polyhaven.com/a/modular_factory_facade",
+      "license": "CC0-1.0",
+      "catalog": "https://api.polyhaven.com/files/modular_factory_facade",
+      "bytes": 99314,
+      "sha256": "7bd909a0b2eb40a789c21eedb33187f46e0f1a7339edd107e18517d8a8a7bc51"
+    },
+    {
+      "path": "public/district/concrete_pavement_arm.webp",
+      "id": "concrete_pavement",
+      "source": "https://polyhaven.com/a/concrete_pavement",
+      "license": "CC0-1.0",
+      "catalog": "https://api.polyhaven.com/files/concrete_pavement",
+      "bytes": 31484,
+      "sha256": "399240a52b1824620823b4b3210265f4d347b5f88ef0b1c31257c3f55c3b58c5"
+    },
+    {
+      "path": "public/district/concrete_pavement_diff.webp",
+      "id": "concrete_pavement",
+      "source": "https://polyhaven.com/a/concrete_pavement",
+      "license": "CC0-1.0",
+      "catalog": "https://api.polyhaven.com/files/concrete_pavement",
+      "bytes": 332948,
+      "sha256": "1f30fc865079197a63ff97243015631dc00028ffe2db98b3058cafe139dc094c"
+    },
+    {
+      "path": "public/district/concrete_pavement_nor_gl.webp",
+      "id": "concrete_pavement",
+      "source": "https://polyhaven.com/a/concrete_pavement",
+      "license": "CC0-1.0",
+      "catalog": "https://api.polyhaven.com/files/concrete_pavement",
+      "bytes": 71306,
+      "sha256": "096f08d03e45311230b5f884593b7f4743cb8fc4a23628a034bf34a8591b7b4b"
+    },
+    {
+      "path": "public/district/fir-canopy.webp",
+      "id": "fir_tree_01",
+      "source": "https://polyhaven.com/a/fir_tree_01",
+      "license": "CC0-1.0",
+      "catalog": "https://api.polyhaven.com/files/fir_tree_01",
+      "bytes": 74094,
+      "sha256": "4df014d537636eae5cb55c602d49e9595497a2961d160555eb08a4abf945b8c4"
+    },
+    {
+      "path": "public/district/fir.glb",
+      "id": "fir_tree_01",
+      "source": "https://polyhaven.com/a/fir_tree_01",
+      "license": "CC0-1.0",
+      "catalog": "https://api.polyhaven.com/files/fir_tree_01",
+      "bytes": 806708,
+      "sha256": "43cb6e34959357751534fe79d020d4f51ab613e229cb8d7bd79e05bea42ddf79"
+    },
+    {
+      "path": "public/district/fire_hydrant.glb",
+      "id": "fire_hydrant",
+      "source": "https://polyhaven.com/a/fire_hydrant",
+      "license": "CC0-1.0",
+      "catalog": "https://api.polyhaven.com/files/fire_hydrant",
+      "bytes": 239276,
+      "sha256": "7ab25e42d5cc490d176bce2c8980b920e101599c96632435957fd57c02637a82"
+    },
+    {
+      "path": "public/district/gravelly_sand_arm.webp",
+      "id": "gravelly_sand",
+      "source": "https://polyhaven.com/a/gravelly_sand",
+      "license": "CC0-1.0",
+      "catalog": "https://api.polyhaven.com/files/gravelly_sand",
+      "bytes": 37986,
+      "sha256": "e8ad1b59ef1a8aab95cb3c8fc342de1dae8c60fa85a173c83c7692263acda21f"
+    },
+    {
+      "path": "public/district/gravelly_sand_diff.webp",
+      "id": "gravelly_sand",
+      "source": "https://polyhaven.com/a/gravelly_sand",
+      "license": "CC0-1.0",
+      "catalog": "https://api.polyhaven.com/files/gravelly_sand",
+      "bytes": 393800,
+      "sha256": "fa92a1d263778e1b0e124b165f34c0ca2740ecddfac5d15201be68c35e902690"
+    },
+    {
+      "path": "public/district/gravelly_sand_nor_gl.webp",
+      "id": "gravelly_sand",
+      "source": "https://polyhaven.com/a/gravelly_sand",
+      "license": "CC0-1.0",
+      "catalog": "https://api.polyhaven.com/files/gravelly_sand",
+      "bytes": 117004,
+      "sha256": "68a889caf42ceef4fbcde8b1184147895ea03f1ace7736753586db52678c4aa3"
+    },
+    {
+      "path": "public/district/modular_factory_facade.glb",
+      "id": "modular_factory_facade",
+      "source": "https://polyhaven.com/a/modular_factory_facade",
+      "license": "CC0-1.0",
+      "catalog": "https://api.polyhaven.com/files/modular_factory_facade",
+      "bytes": 1578336,
+      "sha256": "78ad2ec433181f7844024ff5ffc3727520b353e783fead79f122b70a4f4917ff"
+    },
+    {
+      "path": "public/district/modular_urban_apartments_facade.glb",
+      "id": "modular_urban_apartments_facade",
+      "source": "https://polyhaven.com/a/modular_urban_apartments_facade",
+      "license": "CC0-1.0",
+      "catalog": "https://api.polyhaven.com/files/modular_urban_apartments_facade",
+      "bytes": 473748,
+      "sha256": "a298c0446357b5b42e8113886e27bbae48d29dcb581a5d17a17033044ac3757c"
+    },
+    {
+      "path": "public/district/sky.hdr",
+      "id": "kloppenheim_06_puresky",
+      "source": "https://polyhaven.com/a/kloppenheim_06_puresky",
+      "license": "CC0-1.0",
+      "catalog": "https://api.polyhaven.com/files/kloppenheim_06_puresky",
+      "bytes": 1173154,
+      "sha256": "206c67e3a1b992282821cf06662bdd69bbb4915c1c4444a66338a40d6a7d4e34"
+    },
+    {
+      "path": "public/district/stone_arm.webp",
+      "id": "rock_boulder_dry",
+      "source": "https://polyhaven.com/a/rock_boulder_dry",
+      "license": "CC0-1.0",
+      "catalog": "https://api.polyhaven.com/files/rock_boulder_dry",
+      "bytes": 31678,
+      "sha256": "f56301b4fc4cf75db6f4c65dc4589e1ab4ca4c0ea9a7268f00cfee171a812a12"
+    },
+    {
+      "path": "public/district/stone_diff.webp",
+      "id": "rock_boulder_dry",
+      "source": "https://polyhaven.com/a/rock_boulder_dry",
+      "license": "CC0-1.0",
+      "catalog": "https://api.polyhaven.com/files/rock_boulder_dry",
+      "bytes": 59272,
+      "sha256": "35e72d37fe2014c01df0dae056a82bf7f1e1ea3edfee6f7221926899f485768f"
+    },
+    {
+      "path": "public/district/stone_nor_gl.webp",
+      "id": "rock_boulder_dry",
+      "source": "https://polyhaven.com/a/rock_boulder_dry",
+      "license": "CC0-1.0",
+      "catalog": "https://api.polyhaven.com/files/rock_boulder_dry",
+      "bytes": 32096,
+      "sha256": "bf60de02106574671483eed4dac8b3582280cff78d99c1fe64c939b1a7a6fd56"
+    },
+    {
+      "path": "public/field.webp",
+      "id": "aerial_grass_rock",
+      "source": "https://polyhaven.com/a/aerial_grass_rock",
+      "license": "CC0-1.0",
+      "catalog": "https://api.polyhaven.com/files/aerial_grass_rock",
+      "bytes": 72322,
+      "sha256": "069eb9ebb1f24fc4af31c8fae5d03793d3fb84f191779a72915034cbf9bd9909"
+    },
+    {
+      "path": "public/linden.webp",
+      "id": "tree_small_02",
+      "source": "https://polyhaven.com/a/tree_small_02",
+      "license": "CC0-1.0",
+      "catalog": "https://api.polyhaven.com/files/tree_small_02",
+      "bytes": 115542,
+      "sha256": "85fd645c65a1c77a12f9c7cf768ddd008bfc9bc2fd9c5e3a0357a21036ea86cd"
+    },
+    {
+      "path": "public/spruce.webp",
+      "id": "pine_sapling_small",
+      "source": "https://polyhaven.com/a/pine_sapling_small",
+      "license": "CC0-1.0",
+      "catalog": "https://api.polyhaven.com/files/pine_sapling_small",
+      "bytes": 101072,
+      "sha256": "56930ab98b65cbadc18706c1825b615daff8e3f4026c99fd4683bdb74dfd7e87"
+    }
+  ]
+}

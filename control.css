@@ -1,0 +1,447 @@
+body #views .lensTools {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 8px 0;
+}
+body #views .lensTools button {
+  width: auto;
+  max-width: 100%;
+  text-align: center;
+  white-space: normal;
+}
+@media (max-width: 900px) and (min-height: 541px) {
+  #operations:not([hidden]) {
+    top: 141px;
+    left: 207px;
+    height: 37px;
+  }
+  #operations #zoneButton {
+    padding: 6px 4px;
+    width: 50px;
+  }
+}
+@media (max-width: 380px) and (min-height: 541px) {
+  #operations:not([hidden]) {
+    left: 8px;
+    top: 184px;
+  }
+}
+@media (max-height: 540px) {
+  #operations:not([hidden]) {
+    left: 214px;
+    top: 91px;
+  }
+}
+
+#utilities .over span {
+  color: #ffab77;
+  font-weight: 650;
+}
+#utilities .over meter::-webkit-meter-optimum-value {
+  background: #d28047;
+}
+body output.property #editTools :is(#moveLot, #copyLot),
+body output.property #familyBtn,
+body output.property #propertyAction,
+body output.property button {
+  background: #29485d;
+  color: #edf6ff;
+}
+body output.property #editTools :is(#moveLot, #copyLot):hover,
+body output.property #familyBtn:hover {
+  background: #347399;
+}
+body #walkPad span {
+  background: #13202bcc;
+  color: #deedf6;
+  border-radius: 3px;
+}
+body #views :is(#quality, #skyOptions) button:not([aria-pressed="true"]) {
+  background: #2b4251;
+  color: #dee8f2;
+}
+body #views fieldset {
+  border: 1px solid #385366;
+  border-radius: 4px;
+}
+body #views fieldset small {
+  color: #b8d1df;
+}
+
+#zoneMenu:popover-open {
+  background: #142432;
+  color: white;
+  padding: 16px;
+  border: 1px solid #536979;
+  border-radius: 6px;
+  width: min(360px, 85vw);
+  font: 14px Segoe UI;
+}
+#zoneMenu button {
+  background: #284357;
+  color: white;
+  border-radius: 4px;
+  font: inherit;
+  padding: 8px;
+  margin: 2px;
+}
+#zoneMenu button:hover {
+  background: #397295;
+}
+#operations #zoneButton {
+  background: #31434f;
+  padding: 10px 6px;
+}
+#operations #zoneButton:hover {
+  background: #476077;
+}
+#operations:not([hidden]),
+#utilities:popover-open {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: #111d27f5;
+  color: #e2ebf0;
+  border: 1px solid #93bbd33b;
+  border-radius: 5px;
+  font:
+    12px "Segoe UI",
+    sans-serif;
+  box-shadow: 0 3px 18px #09152044;
+}
+#operations {
+  position: fixed;
+  left: 12px;
+  top: 78px;
+  z-index: 6;
+  padding: 4px 7px;
+  pointer-events: auto;
+}
+#operations button,
+#utilities button {
+  color: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #283a48;
+  border: 0;
+  border-radius: 3px;
+  gap: 5px;
+  padding: 7px;
+  font: inherit;
+  height: auto;
+  min-width: 0;
+}
+#operations button:not(:first-child) {
+  width: 58px;
+  flex-direction: column;
+  background: transparent;
+}
+#operations span {
+  padding: 0 8px;
+  white-space: pre;
+}
+#operations i {
+  width: 100%;
+  height: 4px;
+  background: linear-gradient(
+    to right,
+    var(--rc, #69c794) var(--score),
+    #46535b var(--score)
+  );
+}
+#operations button:nth-child(4) {
+  --rc: #50bbee;
+}
+#operations button:nth-child(5) {
+  --rc: #e2bd6f;
+}
+#operations button.short {
+  background: #895128;
+}
+#operations button:hover,
+#utilities button:enabled:hover {
+  background: #40627b;
+}
+body.photo #operations,
+body.opening #operations,
+body.walking #operations {
+  display: none;
+}
+#utilities:popover-open {
+  position: fixed;
+  inset: 134px auto auto 12px;
+  max-width: 95vw;
+  width: 390px;
+  box-sizing: border-box;
+  flex-direction: column;
+  align-items: stretch;
+  margin: 0;
+  padding: 16px;
+  max-height: 65vh;
+  overflow: auto;
+}
+#utilities h3,
+#utilities p {
+  margin: 4px 0;
+}
+#utilities p {
+  color: #b4c8d5;
+}
+#utilities div {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1.25fr;
+  align-items: center;
+  gap: 6px;
+  margin: 5px 0;
+}
+#utilities div button:first-child {
+  justify-content: flex-start;
+  background: none;
+}
+#utilities button:last-child {
+  grid-area: 1/3/3;
+  flex-direction: column;
+}
+#utilities small {
+  background: none;
+  display: block;
+  color: #bfd5de;
+  font-size: 11px;
+}
+#utilities meter {
+  width: 100%;
+  grid-column: 1/3;
+}
+body #picker:popover-open {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  width: 435px;
+  max-height: 75vh;
+  overflow: auto;
+  background: #13212ef7;
+  color: #edf7ff;
+  border: 1px solid #55707c;
+  border-radius: 6px;
+  padding: 12px;
+}
+body #picker button:not([hidden]) {
+  background: #273d4e;
+  color: inherit;
+  font: 13px "Segoe UI";
+  padding: 9px 6px;
+  border-radius: 3px;
+  min-height: 34px;
+}
+body #picker button[aria-pressed="true"] {
+  background: #16749a;
+}
+body #propertyCard .propertyHead button:first-child {
+  width: auto;
+  font: 12px "Segoe UI";
+  padding: 5px 9px;
+}
+body #propertyCard .metrics {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+body #propertyCard .metrics b {
+  font-size: 13px;
+}
+@media (max-width: 900px), (max-height: 540px) {
+  #operations span,
+  #operations button:nth-child(n + 3) {
+    display: none;
+  }
+  #operations {
+    left: 6px;
+    top: 96px;
+    padding: 0;
+  }
+  #operations button {
+    font-size: 11px;
+    padding: 4px;
+  }
+  #utilities:popover-open {
+    inset: auto auto 12px 6px;
+  }
+  body #picker:popover-open {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+#quickDock {
+  display: none;
+}
+@media (min-width: 1040px) and (min-height: 640px) {
+  body:not(.photo, .walking, .opening) #quickDock {
+    position: fixed;
+    bottom: 78px;
+    left: calc(50% - 40px);
+    transform: translateX(-50%);
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    z-index: 5;
+    border-radius: 5px;
+    border: 1px solid #7b92a43d;
+    background: var(--deck);
+    box-shadow: 0 2px 10px #0004;
+  }
+  body #quickDock button {
+    width: 38px;
+    min-height: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    color: #c4d9e5;
+    background: none;
+    border-radius: 3px;
+  }
+  body #quickDock button:hover {
+    color: white;
+    background: #39576c;
+  }
+  body #quickDock button:nth-child(2) {
+    color: #f09f97;
+  }
+  body #quickDock button:nth-child(5) {
+    color: #e7aa72;
+  }
+  body #quickDock button:nth-child(6) {
+    color: #8ac295;
+  }
+  body:has(
+      #legend:not([hidden]),
+      #actions:not([hidden]) #cancel:not([hidden]):not(:disabled)
+    ):not(:has(#move[aria-pressed="true"]))
+    #quickDock,
+  body:has(#legend:not([hidden])) #quickDock {
+    display: none;
+  }
+}
+body:has(#move[aria-pressed="true"]) output.property,
+body #views,
+body #panel[data-view="budget"],
+body #panel[data-view="transit"],
+body #panel[data-view="rail"],
+body #panel[data-view="families"],
+body #panel[data-view="supply"],
+body #walkPad button,
+body #legend:not([hidden]),
+body #photoTools button {
+  --wash: #293945;
+  --ink: #edf4fa;
+  --paper: #19252f;
+  --leaf: #71cce4;
+  --line: #455869;
+  background: #14212bf7;
+  border: 1px solid #7892a456;
+  box-shadow: 0 5px 18px #0004;
+  color: var(--ink);
+  border-radius: 6px;
+  scrollbar-color: #435866 #14212b;
+}
+body #views {
+  overflow: auto;
+  max-height: 86vh;
+  max-width: 95vw;
+}
+body #views .heading,
+body
+  #panel:is(
+    [data-view="budget"],
+    [data-view="transit"],
+    [data-view="rail"],
+    [data-view="families"],
+    [data-view="supply"]
+  )
+  .heading {
+  background: #19252f;
+  color: #ecf6ff;
+}
+body #views button,
+body #views #walk,
+body output.property button,
+body
+  #panel:is(
+    [data-view="budget"],
+    [data-view="transit"],
+    [data-view="rail"],
+    [data-view="families"],
+    [data-view="supply"]
+  )
+  button {
+  background: #304554;
+  color: #edf4f9;
+  border-radius: 4px;
+}
+body #views button:hover,
+body #views #walk:hover,
+body output.property button:hover,
+body #views :is(#quality, #skyOptions) button[aria-pressed="true"],
+body #panel[data-view="budget"] button[aria-pressed="true"] {
+  background: #27668a;
+  color: white;
+}
+body #views small,
+body #panel[data-view="budget"] :is(small, em, p, h3),
+body #views legend,
+body #propertyCard .metrics > div,
+body #propertyCard .propertyHead small {
+  color: #b1c6d3;
+}
+body #propertyCard .metrics > div {
+  border-radius: 3px;
+  background: #223340;
+  text-align: left;
+  padding: 6px 9px;
+}
+body #propertyCard .propertyHead > div {
+  order: -1;
+  flex: 1;
+}
+body #propertyCard .metrics b {
+  margin-top: 2px;
+  color: #f2f9ff;
+}
+body #legend.scale:not([hidden]):before {
+  content: "";
+  display: inline-block;
+  width: 78px;
+  height: 6px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #21d3ad, #ffce54, #ef3f27);
+  margin-right: 8px;
+}
+body #pins .waste {
+  font-size: 12px;
+  white-space: nowrap;
+  width: auto;
+  padding: 3px 6px;
+  color: #fff;
+  background: #a44825;
+  border-radius: 4px;
+}
+body #views #orbit,
+body #views #planView,
+body #views #lowView {
+  padding: 8px;
+  margin: 3px;
+  min-height: 36px;
+  font-size: 13px;
+}
+body #views small {
+  display: block;
+  margin: 7px 0;
+}
+@media (max-width: 540px) {
+  body #legend.scale:not([hidden]) {
+    font-size: 11px;
+    line-height: 1.3;
+    white-space: normal;
+  }
+  body #legend.scale:not([hidden]):before {
+    width: 40px;
+  }
+}

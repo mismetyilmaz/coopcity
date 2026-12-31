@@ -59,7 +59,11 @@ export const houseStyles = {
   tower: [7, 0.74, 0.66, 13],
   chalet: [2, 0.69, 0.62, 14],
 };
-export function commercial(k: Lot, box: Box) {
+export function commercial(
+  k: Lot,
+  box: Box,
+  insert?: import("./district.ts").Insert,
+) {
   const business = shop(k);
   const order = Object.keys(business ? config.shops : config.services).indexOf(
     k,
@@ -127,7 +131,7 @@ export function commercial(k: Lot, box: Box) {
       : health
         ? "#f7f6e7"
         : ["#eadfc8", "#bcac99", "#cfcaaf"][order % 3];
-  const glass = "#315063";
+  const glass = "#365461";
   if (k === "pool" || k === "garden") {
     box(0, 0.065, 0, 0.94, 0.13, 0.92, k === "pool" ? "#f2e8d2" : "#689944");
     box(0, 0.133, 0, 0.77, 0.012, 0.68, k === "pool" ? "#48bed6" : "#88bab0");
@@ -143,15 +147,29 @@ export function commercial(k: Lot, box: Box) {
     return 0;
   }
   box(0, 0.034, 0, 0.95, 0.066, 0.96, "#c2bdb1");
-  box(0, h / 2, 0, 0.82, h, 0.67, stone);
+  box(
+    0,
+    h / 2,
+    0,
+    0.82,
+    h,
+    0.67,
+    business && !classic && order % 3 === 0 ? "#9f6952" : stone,
+  );
   box(0, h, 0, 0.858, 0.042, 0.716, "#716f68");
   box(0, h + 0.039, 0, 0.8, 0.025, 0.63, "#827e74");
   for (const sign of [-1, 1]) {
     const z = sign * 0.342;
-    box(0, 0.258, z, 0.758, 0.337, 0.022, glass);
+    const store =
+      sign === 1 && insert?.("store", 0, 0.243, 0.354, 0.38, 0.332, 0);
+    if (store)
+      for (const a of [-1, 1])
+        insert!("mill", a * 0.293, 0.25, 0.353, 0.194, 0.317, 0);
+    else box(0, 0.258, z, 0.758, 0.337, 0.022, glass);
     box(0, 0.47, z, 0.83, 0.118, 0.033, accent);
-    for (let j = -3; j <= 3; j++)
-      box(j * 0.12, 0.26, z + sign * 0.018, 0.016, 0.34, 0.026, "#e4d7bb");
+    if (!store)
+      for (let j = -3; j <= 3; j++)
+        box(j * 0.12, 0.26, z + sign * 0.018, 0.016, 0.34, 0.026, "#e4d7bb");
     for (let j = 0; j < levels; j++) {
       for (let n = -2; n <= 2; n++)
         box(
@@ -164,6 +182,31 @@ export function commercial(k: Lot, box: Box) {
           glass,
         );
       if (j > 0) {
+        if (k === "office" || k === "hotel") {
+          for (let n = -3; n <= 3; n++) {
+            const x = n * 0.113;
+            box(
+              x,
+              0.33 + j * 0.32,
+              z,
+              0.108,
+              0.282,
+              0.025,
+              (j * 7 + n) % 5 ? "#365461" : "#464b50",
+            );
+            box(
+              x + 0.056,
+              0.33 + j * 0.32,
+              z + sign * 0.017,
+              0.009,
+              0.32,
+              0.018,
+              "#686c70",
+            );
+          }
+          box(0, 0.177 + j * 0.32, z, 0.83, 0.027, 0.049, "#434b51");
+          continue;
+        }
         for (let n = -3; n <= 3; n++)
           box(n * 0.111, 0.322 + j * 0.32, z, 0.087, 0.189, 0.02, glass);
         box(0, 0.2 + j * 0.32, z, 0.843, 0.026, 0.06, "#f9ebd3");
@@ -192,9 +235,9 @@ export function commercial(k: Lot, box: Box) {
     const c = "#cf3927";
     box(0, h + 0.18, 0.22, 0.108, 0.32, 0.072, c);
     box(0, h + 0.18, 0.22, 0.32, 0.108, 0.072, c);
-  } else if (business && !classic && k !== "hotel") {
+  } else if (business && !classic && k !== "hotel" && k !== "office") {
     for (let i = -4; i <= 4; i++) {
-      const color = i % 2 && k !== "office" ? "#fff6d6" : accent;
+      const color = i % 2 ? "#fff6d6" : accent;
       box(i * 0.09, 0.396, 0.408, 0.09, 0.035, 0.144, color);
       box(i * 0.09, 0.369, 0.472, 0.09, 0.061, 0.019, color);
     }

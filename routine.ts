@@ -8,6 +8,7 @@ import { residents } from "./families.ts";
 import { limit } from "./world.ts";
 
 export type Outing = {
+  vehicle?: "refuse" | "ambulance" | "police" | "fire";
   house?: Piece;
   station?: Piece;
   rider?: string;
@@ -50,6 +51,7 @@ export function routine(
     side = 1,
     house?: Piece,
     rider?: string,
+    vehicle?: Outing["vehicle"],
   ) {
     if (!ends.length || !start.length) return;
     const targets = new Set(
@@ -80,6 +82,7 @@ export function routine(
           side,
           house,
           rider,
+          vehicle,
           station:
             kind === "stop"
               ? ends.find((p) => p.bus && platform(board, p, p.turn) === a)
@@ -116,6 +119,33 @@ export function routine(
       );
     route(start, stops, "stop", -1, undefined, key(p));
     route(start, leisure, "social", seen % 2 ? 1 : -1);
+  }
+  if (report.utilities) {
+    // Visual sample of connected facilities and actual backlog, not an extra collection event.
+    const homes = [...report.houses.keys()];
+    const stock = all.filter((p) => report.utilities!.stock[key(p)] > 0);
+    if (gate && stock.length)
+      route([gate], stock, "truck", 1, undefined, undefined, "refuse");
+    for (const k of ["ambulance", "fire", "police"] as const) {
+      const base = all.find((p) => p.kind === k);
+      if (!base) continue;
+      const calls =
+        k === "fire"
+          ? Object.values(board).filter((p) => p.incident?.kind === "blaze")
+          : k === "police"
+            ? all.filter((p) => p.incident?.kind === "party")
+            : homes.filter((p) => report.houses.get(p)?.covered.has(k));
+      if (calls.length)
+        route(
+          streets(base),
+          [calls[day % calls.length]],
+          "truck",
+          1,
+          undefined,
+          undefined,
+          k,
+        );
+    }
   }
   return plans;
 }

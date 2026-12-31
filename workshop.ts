@@ -7,6 +7,7 @@ export function workshop(
   b: Box,
   s: Shape,
   simple: boolean,
+  insert?: import("./district.ts").Insert,
 ) {
   const cream = "#fff1cd",
     wood = "#935637",
@@ -14,7 +15,7 @@ export function workshop(
     leaf = "#499246",
     gold = "#f4bd46",
     glass = "#305b69",
-    metal = "#90a9a7";
+    metal = "#949897";
   const shed = (
     x: number,
     z: number,
@@ -36,6 +37,29 @@ export function workshop(
         roof,
         -a * 0.46,
       );
+    if (
+      insert?.(
+        "loading",
+        x,
+        0.04 + h * 0.45,
+        z + d / 2 + 0.016,
+        w * 0.52,
+        h * 0.89,
+        0,
+      )
+    ) {
+      for (const a of [-1, 1])
+        insert(
+          "mill",
+          x + a * w * 0.38,
+          h * 0.64,
+          z + d / 2 + 0.016,
+          w * 0.21,
+          h * 0.39,
+          0,
+        );
+      return;
+    }
     b(x, 0.18, z + d / 2, 0.112, 0.28, 0.02, wood);
     for (const a of [-1, 1]) {
       b(x + a * w * 0.31, h * 0.62, z + d / 2, 0.065, 0.14, 0.02, glass);
@@ -197,9 +221,57 @@ export function workshop(
       : k === "dairy"
         ? "#6ea5b4"
         : k === "textile"
-          ? "#b77283"
+          ? "#755957"
           : "#8f5940";
-  shed(-0.15, -0.108, 0.55, 0.56, 0.56, cream, tint);
+  shed(-0.15, -0.108, 0.55, 0.56, 0.56, "#9f6952", "#505557");
+  if (!simple) {
+    for (const a of [-1, 1]) {
+      for (let i = 0; i < 4; i++) {
+        const z = -0.316 + i * 0.139;
+        insert?.(
+          "mill",
+          -0.15 + a * 0.283,
+          0.373,
+          z,
+          0.118,
+          0.232,
+          (a * Math.PI) / 2,
+        );
+        b(-0.15 + a * 0.28, 0.319, z - 0.065, 0.016, 0.53, 0.014, "#7f7066");
+      }
+      for (let j = -4; j <= 4; j++)
+        b(
+          -0.15 + a * 0.14,
+          0.75,
+          j * 0.066 - 0.108,
+          0.32,
+          0.013,
+          0.008,
+          "#939795",
+          -a * 0.46,
+        );
+    }
+    for (let j = 0; j < 2; j++) {
+      const x = -0.34 + j * 0.114,
+        h = 1.05 + j * 0.19;
+      s("drum", x, h / 2, -0.277, 0.069, h, 0.085, "#877366");
+      for (let i = 0; i < 4; i++)
+        s(
+          "drum",
+          x,
+          h - i * 0.072,
+          -0.277,
+          0.073,
+          0.04,
+          0.088,
+          i % 2 ? "#b0aaa5" : "#813d36",
+        );
+    }
+    for (let i = 0; i < 9; i++)
+      b(0.202, 0.14 + 0.065 * i, 0.123, 0.035, 0.007, 0.009, metal);
+    b(0.19, 0.411, 0.119, 0.004, 0.58, 0.009, metal);
+    b(0.219, 0.411, 0.119, 0.004, 0.58, 0.009, metal);
+  }
   for (let i = 0; i < 3; i++) {
     const x = -0.32 + i * 0.17;
     if (k === "textile") {

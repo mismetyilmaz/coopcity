@@ -143,6 +143,8 @@ type Change = {
   owner: string;
 };
 export type City = {
+  zones?: import("./zoning.ts").Zone[];
+  grid?: import("./infrastructure.ts").Grid;
   steady?: boolean;
   gov?: import("./government.ts").Government;
   specialties?: import("./specialty.ts").Specialties;

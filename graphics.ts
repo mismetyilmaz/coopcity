@@ -2,6 +2,7 @@ export const presets = {
   low: { ratio: 0.85, shadow: 0, lod: 1.15, interval: 32 },
   medium: { ratio: 1.25, shadow: 2048, lod: 0.85, interval: 15 },
   high: { ratio: 1.75, shadow: 3072, lod: 0.68, interval: 15 },
+  ultra: { ratio: 2, shadow: 4096, lod: 0.66, interval: 12 },
 };
 export type Quality = keyof typeof presets;
 export const regionSize = 8;
