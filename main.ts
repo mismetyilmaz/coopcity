@@ -1,3 +1,4 @@
+import { symbols } from "./incidents";
 import { incidentUI } from "./incident-ui";
 import { clash } from "./tr";
 import { bazaar } from "./bazaar";
@@ -928,8 +929,7 @@ function hud() {
   labels = [];
   neighborhoods.refresh();
   for (const p of Object.values(city.board))
-    if (p.incident)
-      label(p, p.incident.kind === "blaze" ? "🔥" : "🎵", 1.35, true);
+    if (p.incident) label(p, symbols[p.incident.kind], 1.35, true);
   for (const w of city.wards ?? []) {
     label(middle(w), w.name, 0.55, true);
     const n = labels.at(-1)!.node;
@@ -1096,7 +1096,7 @@ function celebrate(old: City, next: City, id: string) {
   if (event && event.target === id && event !== old.attempts?.at(-1)) {
     prizeToast.textContent = [
       clash.news,
-      event.kind === "party" ? clash.noise : clash.fireEvent,
+      event.kind === "blaze" ? clash.fireEvent : clash[event.kind],
       key(event.at),
       event.success ? clash.ok : clash.fail,
     ].join(" · ");

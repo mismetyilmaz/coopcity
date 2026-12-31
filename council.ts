@@ -277,6 +277,15 @@ export function council(r: Room, uid: string, a: CivicAction) {
           result.board[id] = { ...result.board[id], shared: true, paid: 0 };
         r.city = { ...resetHistory(r.city, ids), board: result.board };
         p.state = "built";
+        r.city = {
+          ...r.city,
+          contributors: [
+            ...new Set([
+              ...(r.city.contributors ?? []),
+              ...Object.keys(p.paid),
+            ]),
+          ],
+        };
       }
     }
   }

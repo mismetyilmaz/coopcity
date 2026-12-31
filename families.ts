@@ -40,10 +40,15 @@ function allocate(all: Piece[], spread: boolean) {
   const order = (a: Piece, b: Piece) => a.x - b.x || a.z - b.z;
   homes.sort(order);
   places.sort(order);
+  const sick = new Set(
+    all.filter((p) => p.incident?.kind === "health").map((p) => p.owner),
+  );
+  const available = (p: Piece) =>
+    Math.floor(adults(population(p)) * (sick.has(p.owner) ? 0.75 : 1));
   let max = 0,
     index = 0;
   for (const p of homes) {
-    const n = adults(population(p));
+    const n = available(p);
     workers += n;
     max = Math.max(max, n);
     jobs.set(p, []);
@@ -52,7 +57,7 @@ function allocate(all: Piece[], spread: boolean) {
     for (const p of homes) {
       const target = places[index];
       if (!target) break;
-      if (round >= adults(population(p))) continue;
+      if (round >= available(p)) continue;
       jobs.get(p)!.push(target);
       const used = employers.get(target)! + 1;
       employers.set(target, used);

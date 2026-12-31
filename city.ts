@@ -140,6 +140,7 @@ type Change = {
   owner: string;
 };
 export type City = {
+  contributors?: string[];
   boulevard?: boolean;
   attempts?: import("./incidents.ts").Attempt[];
   nextAttempt?: Record<string, number>;

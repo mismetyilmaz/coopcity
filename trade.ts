@@ -101,6 +101,18 @@ function compute(
   if (competition) allocate(demand, records, staff);
   for (const { store, count } of closest.values())
     records.get(store)!.clients += count;
+  const hosts = new Set<string>(),
+    visitorsAway = new Set<string>();
+  for (const p of all) {
+    const effect = p.incident;
+    if (effect?.kind === "festival" && effect.beneficiary && p.owner) {
+      hosts.add(effect.beneficiary);
+      visitorsAway.add(p.owner);
+    }
+    const r = records.get(p);
+    if (r && effect?.kind === "neon") r.clients = Math.floor(r.clients * 0.6);
+    if (r && effect?.kind === "cooler") r.clients = Math.floor(r.clients * 0.5);
+  }
   const workers = (p: Piece) => staff.get(p) ?? 0;
   const totals = chains.map(([farm, mill, store]) => {
     const sources = places.filter((p) => p.kind === farm),
@@ -123,13 +135,17 @@ function compute(
       for (const p of ps) {
         const r = records.get(p)!;
         r.demand = plant(p.kind) ? workers(p) * rules.perWorker : r.clients;
-        r.local = remaining
-          ? Math.min(r.demand, Math.round((left * r.demand) / remaining))
-          : 0;
+        r.local =
+          p.incident?.kind === "delay"
+            ? 0
+            : remaining
+              ? Math.min(r.demand, Math.round((left * r.demand) / remaining))
+              : 0;
         left -= r.local;
         remaining -= r.demand;
         r.imported = r.demand - r.local;
         r.bonus = r.demand ? (bonus * r.local) / r.demand : 0;
+        if (p.incident?.kind === "delay") r.imported = 0;
         if (plant(p.kind)) r.output = r.demand;
       }
     }
@@ -151,7 +167,11 @@ function compute(
       needed,
       output,
       demand,
-      imports: Math.max(0, needed - raw) + Math.max(0, demand - output),
+      imports:
+        Math.max(0, needed - raw) +
+        (shops.some((p) => p.incident?.kind === "delay")
+          ? shops.reduce((n, p) => n + records.get(p)!.imported, 0)
+          : Math.max(0, demand - output)),
     };
   });
   for (const [p, r] of records) {
@@ -169,6 +189,12 @@ function compute(
         retail.prices[p.price ?? "normal"].revenue *
         (1 + retail.levelBonus * (p.level - 1));
       r.income *= modifier;
+      if (p.incident?.kind === "delay") r.income *= 0.5;
+      if (p.owner)
+        r.income *=
+          1 +
+          (hosts.has(p.owner) ? 0.25 : 0) -
+          (visitorsAway.has(p.owner) ? 0.25 : 0);
       r.soloIncome =
         config.shops[p.kind].tax *
         (rules.baseStaff + (1 - rules.baseStaff) * ratio) *

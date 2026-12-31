@@ -124,7 +124,48 @@ export function atmosphere(scene: T.Scene) {
     for (const p of signals) {
       const { x, z } = p,
         y = surface(x, z, cuts) + 1.15;
-      const fire = p.incident!.kind === "blaze";
+      const kind = p.incident!.kind,
+        fire = kind === "blaze";
+      if (kind === "health") {
+        const h = y + 0.25 + 0.08 * Math.sin(t * 3);
+        box(x, h, z, 0.42, 0.13, 0.13, "#60eabb");
+        box(x, h, z, 0.13, 0.42, 0.13, "#60eabb");
+        continue;
+      }
+      if (kind === "delay") {
+        for (let j = 0; j < 3; j++) {
+          const a = x + (j - 1) * 0.24,
+            b = y + 0.1 * Math.sin(t * 4 + j);
+          box(a, b, z, 0.21, 0.21, 0.21, "#c47b43");
+          box(a, b + 0.01, z, 0.05, 0.21, 0.22, "#fbe099");
+        }
+        continue;
+      }
+      if (kind === "neon") {
+        box(x, y, z, 0.69, 0.32, 0.1, "#2d3046");
+        box(x, y, z + 0.06, 0.55, 0.05, 0.03, "#fb6879", 0, 0.38);
+        continue;
+      }
+      if (kind === "cooler") {
+        for (let j = 0; j < 4; j++)
+          box(x, y, z, 0.52, 0.05, 0.05, "#8ae8ff", 0, j * 0.785 + t * 0.5);
+        continue;
+      }
+      if (kind === "festival") {
+        for (let j = 0; j < 7; j++)
+          box(
+            x + (j - 3) * 0.14,
+            y + 0.45 + 0.02 * (j - 3) ** 2,
+            z,
+            0.12,
+            0.19,
+            0.035,
+            j % 2 ? "#f26967" : "#ffe77c",
+            0,
+            0.2 * Math.sin(t * 4 + j),
+          );
+      }
+
       for (let i = 0; i < 6; i++) {
         const phase = (t * 0.85 + i / 6) % 1;
         const size = 0.06 + (1 - phase) * 0.13;

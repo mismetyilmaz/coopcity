@@ -385,6 +385,7 @@ for(const kind of projects)test("Ortak proje · "+kind,()=>{
  civic(r,"b","give",{id:1,amount:100})
  assert.equal(r.players.a.cash+r.players.b.cash,8000-projectPrice(kind))
  assert.equal(r.council.projects[0].state,"built")
+ assert.deepEqual([...r.city.contributors].sort(),["a","b"])
  assert(r.city.board[at.x+","+at.z].shared)
  assert.throws(()=>civic(r,"a","withdraw",{id:1}))
  assert.throws(()=>play(r,"b","remove",at.x,at.z))
@@ -1037,5 +1038,60 @@ test("Gürültü · yalnız hedefin evleri etkilenir ve iki gün sonra düzelir"
  assert.equal(mood(attackRoom(),11)-mood(r,11),20);
  assert.equal(mood(attackRoom(),9),mood(r,9));
  for(let i=1;i<=2;i++)apply(r,"a",{type:"tick"},i*30000);
+ assert(!r.city.board["11,-7"].incident);
+});
+
+function town64b(){
+ const r=attackRoom();
+ const board={...r.city.board};
+ for(const [z,kind] of [[-14,"cafe"],[-16,"ice"],[-18,"clinic"],[-20,"wheat"],[-23,"mill"],[-26,"tower"],[-30,"tower"]])
+ board["9,"+z]={...board["9,-8"],z,kind};
+ r.city={...r.city,board,contributors:["a"]};
+ return r;
+}
+function win64b(kind){
+ const base=town64b(),d=offer64(base,kind);
+ assert.equal(d.block,undefined);
+ for(let i=1;i<150;i++){
+ const r=structuredClone(base);
+ apply(r,"a",d.action,i,r.players.a.seq+1);
+ if(r.city.attempts[0].success)return r;
+ }
+ assert.fail(kind);
+}
+test("6.4b · beş koşul, savunma ve geçersiz istek",()=>{
+ const r=marketRoom();
+ for(const kind of ["health","cooler","delay","festival","neon"]){
+ const d=offer64(r,kind);
+ assert(d.block);
+ assert.throws(()=>send(r,"a",d.action));
+ }
+ const c=town64b();
+ assert(offer64(c,"health").defense>0);
+ const a=offer64(c,"neon").action;
+ c.city.board={...c.city.board,"11,-7":{...c.city.board["11,-7"],level:2}};
+ assert(offer64(c,"neon").action.fee>a.fee);
+ assert.throws(()=>send(c,"a",a));
+});
+for(const kind of ["cooler","delay","neon","festival","health"])test("6.4b · etki ve toparlanma "+kind,()=>{
+ const r=win64b(kind),base=town64b(),before=sales63(base,11),after=sales63(r,11);
+ if(kind==="health")assert(balance62(base,"a").labor.workers>balance62(r,"a").labor.workers);
+ if(kind==="cooler"||kind==="neon"){
+ assert(before.clients>0);
+ assert.equal(after.clients,Math.floor(before.clients*(kind==="cooler"?.5:.6)));
+ }
+ if(kind==="delay"){
+ assert.equal(after.local+after.imported,0);
+ assert(before.income>after.income);
+ }
+ if(kind==="festival"){
+ assert.equal(after.income,before.income*.75);
+ assert.equal(sales63(r).income,sales63(base).income*1.25);
+ }
+ const duration=kind==="health"?3:1;
+ for(let i=1;i<=duration;i++){
+ assert(r.city.board["11,-7"].incident);
+ apply(r,"b",{type:"tick"},30000*i);
+ }
  assert(!r.city.board["11,-7"].incident);
 });

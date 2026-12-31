@@ -1,6 +1,6 @@
 # Çiykent • Söğüt Vadisi
 
-Sürüm 6.4a. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
+Sürüm 6.4b. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
 
 ## Ana menü
 
@@ -550,6 +550,22 @@ Tüm oyuncuların sayfayı yenilemesi gerekir. Gez aracında başka bir mahalley
 - Başarı olasılığı %15 ile %85 arasındadır. Temel fiyat yangında 300, etkinlikte 150. Ücret, temel fiyatın 1,5 eksi başarı olasılığı ile çarpılıp yuvarlanmasıyla bulunur. Her kabul edilen deneme ücreti tüketir ve tüm hedefler için 7 oyun günü bekleme başlatır. Hedef çevrimdışı olabilir. Süreler şehir günleriyle ilerler.
 - Yakalanma olasılığı %20, 15 yol karesi içinde karakol varsa %65. İsim yalnızca yakalanınca başkalarına gösterilir. Bu gizlilik oyun arayüzüyle sınırlıdır. Oda kayıtlarında oyuncu kimlikleri bulunur.
 
-RTDB kuralları değişmedi. Oyun girişim için Firebase sunucu zamanını kaydeder. İstemciler aynı kayıttan sonucu hesaplar. Kurallar oyun mantığını ve çekilişi bağımsız doğrulamadığından değiştirilmiş istemcilere karşı güvenilir hakem garantisi yoktur.
+RTDB kuralları değişmedi. Oyun Firebase saat farkıyla düzeltilmiş istemci zamanını komutla birlikte sabitler. RTDB kuralları bu zamanı sunucu saatine göre sınırlar. İstemciler aynı kayıttan sonucu hesaplar. Kurallar oyun mantığını ve çekilişi bağımsız doğrulamadığından değiştirilmiş istemcilere karşı güvenilir hakem garantisi yoktur.
 
 Emülatörler ve 4181 portundaki yerel önizleme açıkken `node incident-test.mjs` ile paneli, `node incident-race.mjs` ile iki eşzamanlı istek ve yeniden bağlantıyı dene.
+
+## 6.4b • Rekabet olayları
+
+Gez modunda rakip işletmeye dokun. Üstteki simgeler ilgili karta götürür. Beş yeni olayın savunma öncesi başarı şansı %75. Karttaki puan kadar düşer. Yangın ve gürültü dahil bütün girişimler aynı 7 günlük bekleme süresini paylaşır.
+
+| Olay ve temel fiyat | Açılma | Etki | Savunma |
+|---|---|---|---|
+| Mevsimsel hastalık · 420 | 80 sakin ve sağlık ocağı veya hastane | 3 gün hedef oyuncunun her evindeki çalışan sayısı %75’e iner, aşağı yuvarlanır. | 16 yol karesinde sağlık ocağı, 40 karede hastane. Kapasite nüfusa oranlanır. |
+| Soğutucu arızası · 190 | 3 gıda işletmesi | Gıda işletmesi 1 gün müşterilerin yarısına hizmet verebilir. | İşletme seviyesi ve yakın işleyiciler |
+| Teslimat karmaşası · 230 | Aynı zincirde üretici, işleyici ve mağaza | Zincire bağlı mağazada 1 gün teslimat ve yerel ürün bonusu durur. Satış geliri yarıya iner. | 40 yol karesinde aynı ürünü işleyen ek tesisler |
+| Neon tabela krizi · 205 | 5 işletme | Tabela ve pencere aydınlatması kapanır. Günlük müşteri sayısı 1 gün %40 düşer. | İşletme seviyesi |
+| Festival kapma · 340 | Tamamlanmış ortak projeye maddi katkı ve 1 işletme | 1 gün boyunca hedef oyuncunun işletme gelirleri %25 düşer, girişimi yapanınki %25 artar. | 25 yol karesinde müze, kütüphane ve sinema |
+
+Festival etkisi her yönde bir kez uygulanır. Stok kaybı karşılanabilen müşteri sayısıyla, bakım ve tabela kalitesi işletme seviyesiyle modellenir. Olaylar kendiliğinden sona erer.
+
+**Sen yokken** raporu yeniden girişte şehir panelinde çıkar. Aynı tarayıcıdaki son görülme kaydından itibaren sana yönelik girişimleri, sonuçları ve kalan süreyi gösterir. Son 50 şehir olayıyla sınırlıdır. Yerel depolama temizlenirse eski olaylar yeniden görünebilir. Firebase emülatörleri ve yerel önizleme açıkken `node away-test.mjs` bu akışı sınar.

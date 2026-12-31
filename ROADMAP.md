@@ -54,7 +54,7 @@ Her adım ayrı oynanabilir sürüm. Komut ve kayıt uyumluluğu, otomatik test,
 | 6.2 • Tamamlandı | Mahalle vergileri, hizmet alan komşu sayısı, ortak bakıma belediye katkısı ve son dış bağlantının korunması |
 | 6.3 • Tamamlandı | Ticari rekabet, müşteri tercihleri, yerel başarılar ve işletme seviyeleri |
 | 6.4a • Tamamlandı | Hedef bina paneli, ücret, olasılık, girişim kaydı, 7 günlük bekleme, hasar ve onarım. İlk deney yangın ve gürültülü etkinlik. |
-| 6.4b | Sağlık krizi, arıza, lojistik, festival ve itibar olayları. Görsel efektler, çevrimdışı rapor ve savunma seçenekleri. |
+| 6.4b • Tamamlandı | Sağlık krizi, arıza, lojistik, festival ve itibar olayları. Görsel efektler, çevrimdışı rapor ve savunma seçenekleri. |
 | 6.5 | Diplomasi, kiralama, ortak işletme ve sigorta |
 | 6.6 | Mahalle uzmanlıkları ve özel binalar |
 | 6.7 | Seçimler, meclis ve ortak bütçe |

@@ -176,6 +176,7 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
         if (!bend) {
           if (
             !ghost &&
+            piece?.incident?.kind !== "neon" &&
             (color === "#365461" || color === "#405f6b" || color === "#547681")
           )
             windows.push([m, "#ffffff"]);
@@ -528,7 +529,12 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
             piece.kind,
           )
         )
-          if (!simple) lettering?.add(piece.kind, root);
+          if (
+            !simple &&
+            piece.incident?.kind !== "neon" &&
+            piece.incident?.kind !== "cooler"
+          )
+            lettering?.add(piece.kind, root);
       } else if (home(piece.kind)) {
         const k = piece.kind,
           [count, w, d, id] = houseStyles[k];

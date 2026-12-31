@@ -121,13 +121,20 @@ try {
   await p.mouse.click(600 - 6 * u, y(9, -7));
   await p.waitForSelector("#incident[open]", { timeout: 40000 });
   console.log(await p.innerText("#incident"));
+  assert.equal(await p.locator("#incident article").count(), 7);
+  assert.match(await p.innerText("#scheme-festival"), /projeye/);
   for (const [width, height] of [
     [1200, 760],
     [390, 844],
     [844, 390],
   ]) {
     await p.setViewportSize({ width, height });
-    await p.locator("#try-party").scrollIntoViewIfNeeded();
+    await p
+      .locator(
+        "#scheme-" +
+          (width === 390 ? "health" : width === 844 ? "festival" : "party"),
+      )
+      .scrollIntoViewIfNeeded();
     assert(
       await p
         .locator("#incident")

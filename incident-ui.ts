@@ -1,5 +1,11 @@
 import type { City, Point } from "./city";
-import { events, quote, type IncidentAction, type Attempt } from "./incidents";
+import {
+  survey,
+  events,
+  quote,
+  type IncidentAction,
+  type Attempt,
+} from "./incidents";
 import { clash as t, ui } from "./tr";
 import { key } from "./network";
 import { shop } from "./config";
@@ -25,11 +31,7 @@ export function incidentUI(
   let selected: Point | undefined,
     busy = false;
   function outcome(e: Attempt) {
-    return [
-      e.kind === "party" ? t.party : t.blaze,
-      e.success ? t.ok : t.fail,
-      e.caught ? t.caught : "",
-    ]
+    return [t[e.kind], e.success ? t.ok : t.fail, e.caught ? t.caught : ""]
       .filter(Boolean)
       .join(" · ");
   }
@@ -134,7 +136,12 @@ export function incidentUI(
     }
     if (p.incident) {
       const row = add(modal, "article", "");
-      add(row, "strong", p.incident.kind === "blaze" ? t.damage : t.noise);
+      add(
+        row,
+        "strong",
+        p.incident.kind === "blaze" ? t.damage : t[p.incident.kind],
+      );
+      add(row, "small", t[`${p.incident.kind}Result`]);
       add(row, "p", t.until + " " + (p.incident.until - c.day) + " " + t.day);
       if (p.owner === me() && p.incident.kind === "blaze")
         action(
@@ -144,11 +151,26 @@ export function incidentUI(
         );
     } else if (p.owner !== me()) {
       add(modal, "small", t.warning);
-      for (const k of ["blaze", "party"] as const) {
-        const d = quote(c, me(), p, k);
+      const stats = survey(c, me(), p);
+      const nav = add(modal, "div", "");
+      nav.id = "schemes";
+      for (const k of [
+        "blaze",
+        "party",
+        "health",
+        "cooler",
+        "delay",
+        "neon",
+        "festival",
+      ] as const) {
+        const d = quote(c, me(), p, k, stats);
         if (!d) continue;
         const row = add(modal, "article", "");
         row.id = "scheme-" + k;
+        const jump = add(nav, "button", t[k].split(" ")[0]);
+        jump.title = t[k];
+        jump.setAttribute("aria-label", t[k]);
+        jump.onclick = () => row.scrollIntoView({ block: "start" });
         add(row, "strong", t[k]);
         add(
           row,
@@ -168,9 +190,21 @@ export function incidentUI(
                 t.load +
                 " %" +
                 d.traffic
-            : t.green + " " + d.green + " · " + t.houses + " " + d.houses,
+            : k === "party"
+              ? t.green + " " + d.green + " · " + t.houses + " " + d.houses
+              : {
+                  health: t.careTip,
+                  cooler: t.coolTip,
+                  delay: t.delayTip,
+                  neon: t.neonTip,
+                  festival: t.festivalTip,
+                }[k] +
+                (d.defense ? " · −" : " · ") +
+                d.defense +
+                " " +
+                t.point,
         );
-        add(row, "small", k === "blaze" ? t.fireResult : t.partyResult);
+        add(row, "small", t[`${k}Result`]);
         add(row, "small", t.detection + " %" + d.detection);
         if (d.block === "locked")
           add(
@@ -192,6 +226,7 @@ export function incidentUI(
             row,
             "em",
             t[d.block as keyof typeof t] +
+              (d.block === "needFood" ? " · " + d.foodCount + "/3" : "") +
               (d.block === "wait" ? " " + d.wait + " " + t.day : ""),
           );
         else action(row, d.action, d.action.fee);

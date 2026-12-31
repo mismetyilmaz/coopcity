@@ -1,3 +1,4 @@
+import { clash } from "./tr";
 import { localStory } from "./story.ts";
 import { civicView } from "./cooperation";
 import { civicText as civic } from "./tr";
@@ -186,6 +187,60 @@ export function online(
             choose("move");
             dashboard();
             if (!panel.open) panel.showModal();
+          }
+          if (r.city.competition) {
+            const log = r.city.attempts ?? [],
+              marker = "away:" + code + ":" + uid;
+            const stamp = (e: (typeof log)[number]) => e.day + "-" + e.actor;
+            try {
+              const seen = localStorage.getItem(marker);
+              if (first) {
+                const away = log
+                  .slice(log.findIndex((e) => stamp(e) === seen) + 1)
+                  .filter((e) => e.target === uid);
+                if (away.length) {
+                  const report = document.createElement("section");
+                  report.id = "awayReport";
+                  const heading = document.createElement("strong");
+                  heading.textContent = clash.away + " · " + away.length;
+                  report.append(heading);
+                  for (const e of away.reverse()) {
+                    const line = document.createElement("p"),
+                      at = e.at.x + "," + e.at.z,
+                      incident = r.city.board[at]?.incident;
+                    const active =
+                      incident?.kind === e.kind &&
+                      incident.until ===
+                        e.day +
+                          (e.kind === "health"
+                            ? 3
+                            : e.kind === "party" || e.kind === "blaze"
+                              ? 2
+                              : 1);
+                    line.textContent = [
+                      e.day + ". " + clash.day,
+                      clash[e.kind],
+                      "(" + at + ")",
+                      e.caught ? r.players[e.actor].name : clash.secret,
+                      e.success
+                        ? active
+                          ? clash.ongoing +
+                            " " +
+                            (incident.until - r.city.day) +
+                            " " +
+                            clash.day
+                          : clash.ended
+                        : clash.fail,
+                    ].join(" · ");
+                    report.append(line);
+                  }
+                  get("boulevardMap").before(report);
+                }
+              }
+              if (log.length) localStorage.setItem(marker, stamp(log.at(-1)!));
+            } catch {
+              /* Storage may be disabled. The journal is still available. */
+            }
           }
           if (change || day || r.players[uid].cash !== money)
             update(view(r, uid), change || day);

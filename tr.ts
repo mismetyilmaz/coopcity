@@ -953,6 +953,36 @@ export const bazaarText = {
 };
 
 export const clash = {
+  health: "🩺 Mevsimsel hastalık",
+  cooler: "🧊 Soğutucu arızası",
+  delay: "📦 Teslimat karmaşası",
+  neon: "💡 Neon tabela krizi",
+  festival: "🎪 Festival kapma",
+  healthResult:
+    "3 gün boyunca hedef mahallede her evin iş gücü %25 azalır ve aşağı yuvarlanır.",
+  coolerResult: "1 gün stok kaybı. Müşterilerin yarısına hizmet verilebilir.",
+  delayResult:
+    "1 gün mal gelmez. Yerel ürün bonusu kalkar ve satış geliri yarıya iner.",
+  neonResult: "1 gün tabela ve ışıklar söner. Müşteri sayısı %40 düşer.",
+  festivalResult:
+    "1 gün boyunca senin mahallendeki işletmeler %25 fazla, hedef mahalledeki işletmeler %25 az kazanır.",
+  needCare: "Kendi sağlık ocağın veya hastanen ve 80 sakin gerekiyor.",
+  needFood: "3 gıda işletmesi gerekiyor",
+  needChain: "Bir zincirin üreticisi, işleyicisi ve mağazası sana ait olmalı.",
+  needProject: "Tamamlanmış bir ortak projeye katkı ve 1 işletme gerekiyor.",
+  onlyFood: "Yalnız gıda işletmelerinde",
+  onlyChain: "Yalnız üretim zincirine bağlı mağazalarda",
+  defense: "Savunma",
+  careTip: "Sağlık erişimi",
+  coolTip: "İşletme seviyesi ve tedarikçiler",
+  delayTip: "Alternatif tedarikçiler",
+  neonTip: "İşletme seviyesi",
+  festivalTip: "Müze, kütüphane ve sinema",
+  away: "Sen yokken",
+  ended: "Sona erdi",
+  ongoing: "Kalan süre",
+  point: "puan",
+
   fireEvent: "🔥 Yangın",
   title: "Sabotaj",
   blaze: "🔥 Yangın çıkar",
@@ -976,7 +1006,7 @@ export const clash = {
   houses: "Etkilenen ev",
   pay: "Öde ve dene",
   cancel: "Vazgeç",
-  fireResult: "2 gün kapanır. Hasar %40. Sahibi erken onarabilir.",
+  blazeResult: "2 gün kapanır. Hasar %40. Sahibi erken onarabilir.",
   partyResult:
     "5 kare içindeki hedef mahalle evlerinin mutluluğu 2 gün boyunca 20 puan düşer.",
   warning:

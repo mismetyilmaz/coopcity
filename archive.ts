@@ -29,6 +29,7 @@ const point = (p: Point) =>
   int(p.x, -1000000, 1000000) && int(p.z, -1000000, 1000000);
 export function portable(save: Save) {
   const {
+    contributors,
     attempts,
     nextAttempt,
     competition,
