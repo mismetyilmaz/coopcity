@@ -1,3 +1,6 @@
+import { linden, foliagePlane } from "./foliage.ts";
+import { residence } from "./residence.ts";
+import { masonry, shingles } from "./surfaces.ts";
 import { municipalModel } from "./town-model.ts";
 import { signature } from "./signature.ts";
 import { scaffold } from "./worksite.ts";
@@ -10,15 +13,9 @@ import { joint } from "./config.ts";
 import { monument } from "./monuments.ts";
 import { ornament } from "./decorations.ts";
 import { center, sizes, squares } from "./plots.ts";
-import {
-  details,
-  landmark,
-  dwelling,
-  type Form,
-  type Shape,
-} from "./landmarks.ts";
+import { details, landmark, type Form, type Shape } from "./landmarks.ts";
 import { shopSigns } from "./signs.ts";
-import { commercial, houseStyles } from "./architecture.ts";
+import { commercial } from "./architecture.ts";
 import {
   pavement,
   asphaltColor,
@@ -36,7 +33,9 @@ import * as T from "three";
 import { adjacent, key, type Board, type Point } from "./city.ts";
 import { tile } from "./world.ts";
 export const windowGlass = new T.MeshStandardMaterial({
-  color: "#365461",
+  color: "#527687",
+  roughness: 0.19,
+  metalness: 0.22,
   emissive: "#ffbe62",
   emissiveIntensity: 0,
 });
@@ -50,6 +49,12 @@ const forms = {
   roof: new T.ConeGeometry(0.5, 1, 4).rotateY(Math.PI / 4),
 };
 const cube = new T.BoxGeometry();
+const occlusion = [];
+for (let i = 0; i < cube.attributes.position.count; i++) {
+  const brightness = cube.attributes.position.getY(i) > 0 ? 1 : 0.71;
+  occlusion.push(brightness, brightness, brightness);
+}
+cube.setAttribute("color", new T.Float32BufferAttribute(occlusion, 3));
 const shapes = new Map<number, T.BoxGeometry>();
 function roadBox(w: number, d: number, steps: number) {
   const nx = Math.ceil(w * steps),
@@ -60,12 +65,21 @@ function roadBox(w: number, d: number, steps: number) {
 }
 export function layer(scene: T.Scene, ghost = false, highlight = false) {
   const mat = new T.MeshStandardMaterial({
+    map: ghost ? null : masonry,
+    vertexColors: !ghost,
     transparent: ghost,
     opacity: ghost ? 0.78 : 1,
     depthTest: highlight || !ghost,
     depthWrite: !ghost,
   });
+  const tileMat = new T.MeshStandardMaterial({
+    map: shingles,
+    bumpMap: shingles,
+    bumpScale: 0.005,
+    roughness: 0.81,
+  });
   const roadMat = mat.clone();
+  roadMat.map = null;
   roadMat.vertexColors = true;
   let roads: T.Mesh | undefined;
   const lettering = ghost ? null : shopSigns(scene);
@@ -97,6 +111,8 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
       cone: [],
       roof: [],
     };
+    const trees: typeof pieces = [];
+    const roofs: typeof pieces = [];
     const shade = bad ? "#fa3841" : "#24ee84";
     for (const p of points ?? Object.values(board)) {
       const piece =
@@ -135,6 +151,16 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
       const root = new T.Matrix4()
         .makeRotationY((turn * Math.PI) / 2)
         .setPosition(origin.x, piece?.kind === "bridge" ? 0 : pad, origin.z);
+      function tree(x: number, y: number, z: number, size: number) {
+        if (ghost) return;
+        const at = new T.Vector3(x, y, z).applyMatrix4(root);
+        trees.push([
+          new T.Matrix4()
+            .makeScale(size, size, size)
+            .setPosition(at.x, at.y + size * 0.425, at.z),
+          "#eef5df",
+        ]);
+      }
       const shape: Shape = (kind, x, y, z, w, h, d, c, rx = 0, rz = 0) => {
         if (simple && (kind === "ring" || Math.max(w, h, d) < 0.18)) return;
         const m = new T.Matrix4()
@@ -161,6 +187,7 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
         color: string,
         slant = 0,
         yaw = 0,
+        tiled = false,
       ) {
         if (
           simple &&
@@ -176,6 +203,10 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
           .setPosition(x, y, z);
         m.premultiply(root);
         if (!bend) {
+          if (!ghost && !simple && tiled) {
+            roofs.push([m, color]);
+            return;
+          }
           if (
             !ghost &&
             piece?.incident?.kind !== "neon" &&
@@ -315,6 +346,24 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
       }
       if (piece.kind === "road") {
         pavement(piece, board, box);
+        if (!deck && !piece.trace && (!piece.road || piece.road === "street")) {
+          const ns = links(board, piece);
+          if (ns.length === 2 && (ns[0].x === ns[1].x || ns[0].z === ns[1].z)) {
+            const vertical = ns[0].x === ns[1].x;
+            for (const sign of [-1, 1]) {
+              if (Math.abs(piece.x * 7 + piece.z * 11 + sign) % 3 !== 0)
+                continue;
+              const x = vertical ? 0.413 * sign : 0.23,
+                z = vertical ? 0.23 : 0.413 * sign;
+              tree(
+                x,
+                height(p.x + x, p.z + z) - base + 0.064,
+                z,
+                0.42 + (Math.abs(piece.x + piece.z) % 3) * 0.052,
+              );
+            }
+          }
+        }
         if (!ghost && piece.road === "grove") {
           const near = links(board, piece);
           const horizontal = near.some((q) => q.x !== piece.x),
@@ -326,9 +375,6 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
               const x = alongZ ? 0.429 * s : 0,
                 z = alongZ ? 0 : 0.429 * s;
               const dy = height(p.x + x, p.z + z) - base;
-              const leaf = ["#59985f", "#7da957", "#95b653", "#4f9270"][
-                Math.abs(p.x * 3 + p.z * 5 + s) % 4
-              ];
               box(
                 x,
                 0.046,
@@ -338,19 +384,7 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
                 alongZ ? 0.32 : 0.124,
                 "#789a51",
               );
-              box(x, 0.194, z, 0.04, 0.31, 0.04, "#84552f");
-              shape("orb", x, dy + 0.398, z, 0.303, 0.368, 0.303, leaf);
-              if (!simple)
-                shape(
-                  "orb",
-                  x + 0.02,
-                  dy + 0.508,
-                  z,
-                  0.215,
-                  0.202,
-                  0.216,
-                  "#9bc866",
-                );
+              tree(x, dy + 0.074, z, 0.54);
             }
           }
         }
@@ -480,25 +514,10 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
         }
       } else if (piece.kind === "park") {
         details(piece.kind, 0, box, shape);
-        box(0, 0.04, 0, 0.96, 0.08, 0.96, "#78bc54");
-        box(0, 0.09, 0, 0.2, 0.03, 0.94, "#f4d594");
+        box(0, 0.04, 0, 0.96, 0.08, 0.96, "#788956");
+        box(0, 0.09, 0, 0.2, 0.03, 0.94, "#c0b8a6");
         for (const a of [-1, 1]) {
-          box(0.28 * a, 0.31, -0.19, 0.09, 0.5, 0.09, "#955632");
-          const color = a === 1 ? "#f3967b" : "#499758";
-          for (const i of [-1, 0, 1]) {
-            const w = i === 0 ? 0.395 : 0.27;
-            leaves.push([
-              new T.Matrix4()
-                .makeScale(w, w * 1.2, w)
-                .setPosition(
-                  0.28 * a + i * 0.093,
-                  0.58 - Math.abs(i) * 0.095,
-                  -0.21 + i * 0.077,
-                )
-                .premultiply(root),
-              ghost ? shade : color,
-            ]);
-          }
+          tree(a * 0.27, 0.08, -0.19, 0.69);
           for (const i of [-1, 1])
             box(
               0.28 * a + 0.11 * i,
@@ -533,7 +552,26 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
         workshop(piece.kind, box, shape, simple);
       } else if (service(piece.kind) || shop(piece.kind)) {
         const h = commercial(piece.kind, box);
-        if (!simple) details(piece.kind, h, box, shape);
+        if (
+          !simple &&
+          service(piece.kind) &&
+          !["clinic", "dental", "pharmacy"].includes(piece.kind)
+        )
+          details(piece.kind, h, box, shape);
+        if (shop(piece.kind) && !simple) {
+          for (let i = -1; i <= 1; i++)
+            box(
+              i * 0.143,
+              h + 0.071,
+              0.151,
+              0.133,
+              0.017,
+              0.216,
+              "#344653",
+              -0.08,
+            );
+          tree(-0.432, 0.06, 0.346, 0.36);
+        }
         if (
           !["pool", "garden", "fire", "guard", "police", "rescue"].includes(
             piece.kind,
@@ -546,280 +584,7 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
           )
             lettering?.add(piece.kind, root);
       } else if (home(piece.kind)) {
-        const k = piece.kind,
-          [count, w, d, id] = houseStyles[k];
-        const flats = [
-            "flats",
-            "residence",
-            "tower",
-            "studio",
-            "loft",
-          ].includes(k),
-          family = count >= 2;
-        const floors =
-          count +
-          (flats
-            ? piece.level - 1
-            : piece.level === 3 || (count === 1 && piece.level > 1)
-              ? 1
-              : 0);
-        const wall = [
-          "#ffe9c7",
-          "#a7c3ba",
-          "#efe3cb",
-          "#af7846",
-          "#f5e7cf",
-          "#a09d92",
-          "#c67e5f",
-          "#ddb792",
-          "#faf6e9",
-          "#ead4ae",
-          "#ae6f53",
-          "#b7b9aa",
-          "#e9e1c9",
-          "#8caebb",
-          "#bc895b",
-        ][id];
-        const roof = [
-          "#ad4932",
-          "#40616e",
-          "#89513d",
-          "#5c473d",
-          "#8e6448",
-          "#684e46",
-        ][id % 6];
-        if (simple) {
-          const height = floors * 0.335 + 0.07;
-          box(0, height / 2, 0, w, height, d, wall);
-          for (const side of [-1, 1]) {
-            for (let floor = 0; floor < floors; floor++) {
-              const y = 0.25 + floor * 0.335;
-              for (const sign of [-1, 1])
-                box(
-                  sign * w * 0.29,
-                  y,
-                  side * (d / 2 + 0.006),
-                  0.14,
-                  0.16,
-                  0.02,
-                  "#405f6b",
-                );
-              box(
-                side * (w / 2 + 0.005),
-                y,
-                0,
-                0.018,
-                0.14,
-                d * 0.52,
-                "#547681",
-              );
-            }
-          }
-          box(0, 0.17, d / 2 + 0.014, 0.125, 0.27, 0.025, "#715043");
-          if (flats) box(0, height, 0, w + 0.07, 0.08, d + 0.07, roof);
-          else {
-            const half = w / 2 + 0.05,
-              rise = 0.24,
-              pitch = Math.atan2(rise, half);
-            for (const side of [-1, 1])
-              box(
-                (side * half) / 2,
-                height + rise / 2,
-                0,
-                Math.hypot(half, rise) + 0.02,
-                0.065,
-                d + 0.12,
-                roof,
-                -side * pitch,
-              );
-            box(0, height + 0.045, 0, w * 0.64, 0.12, d, wall);
-            box(-0.18, height + 0.19, -0.12, 0.095, 0.3, 0.105, "#aa6549");
-          }
-          continue;
-        }
-        if (["cabin", "chalet", "stone"].includes(k))
-          for (let i = 0; i < 5 * count; i++) {
-            box(0, 0.12 + i * 0.064, d / 2 + 0.004, w, 0.014, 0.016, "#78553c");
-            box(w / 2 + 0.004, 0.12 + i * 0.064, 0, 0.016, 0.014, d, "#78553c");
-          }
-        if (k === "villa" || k === "bungalow")
-          box(0, 0.064, -0.367, 0.631, 0.015, 0.14, "#40b3c5");
-        if (k === "terrace" || k === "duplex")
-          box(0, 0.35, d / 2 + 0.007, 0.046, 0.69, 0.02, "#ffead2");
-        const h = floors * 0.335 + 0.07;
-        dwelling(k, h, w, d, box, shape);
-        const happiness = moods?.get(piece)?.happy ?? 0;
-        if (!simple && happiness >= 50) {
-          for (const s of [-1, 1]) {
-            box(s * 0.31, 0.09, 0.405, 0.22, 0.09, 0.095, "#43865a");
-            for (let j = -1; j <= 1; j++)
-              box(
-                s * 0.31 + j * 0.068,
-                0.15,
-                0.405,
-                0.046,
-                0.046,
-                0.045,
-                j === 0 ? "#ffcc48" : "#ff7891",
-              );
-          }
-          if (happiness >= 70 && floors > 1) {
-            box(0, 0.422, d / 2 + 0.05, w * 0.73, 0.036, 0.145, "#fff0ca");
-            box(0, 0.532, d / 2 + 0.116, w * 0.73, 0.021, 0.018, "#36625c");
-            for (let j = -3; j <= 3; j++)
-              box(
-                j * w * 0.11,
-                0.478,
-                d / 2 + 0.116,
-                0.013,
-                0.118,
-                0.015,
-                "#36625c",
-              );
-          }
-        }
-        box(0, 0.027, 0, 0.94, 0.05, 0.91, "#c8b99b");
-        box(0, 0.075, 0, w + 0.04, 0.11, d + 0.04, "#a08b75");
-        box(0, h / 2 + 0.05, 0, w, h - 0.1, d, wall);
-        const glass = "#365461",
-          trim = "#fff3d8";
-        for (const side of [-1, 1]) {
-          const front = side * (d / 2 + 0.009);
-          for (let j = 0; j < floors; j++) {
-            const y = 0.25 + j * 0.335;
-            for (const sign of [-1, 1]) {
-              const x = sign * w * 0.303;
-              box(x, y, front, 0.154, 0.194, 0.023, trim);
-              box(x, y, front + side * 0.015, 0.126, 0.162, 0.012, glass);
-              box(x, y, front + side * 0.023, 0.012, 0.164, 0.009, trim);
-              box(x, y - 0.103, front, 0.18, 0.021, 0.08, "#d3c1a2");
-              if ((family || piece.level > 1) && !flats) {
-                for (const a of [-1, 1])
-                  box(x + 0.096 * a, y, front, 0.032, 0.19, 0.024, roof);
-              }
-              const edge = side * (w / 2 + 0.005);
-              box(edge, y, sign * 0.145, 0.026, 0.18, 0.13, trim);
-              box(
-                edge + 0.014 * side,
-                y,
-                sign * 0.145,
-                0.012,
-                0.15,
-                0.104,
-                glass,
-              );
-            }
-            if (j > 0) {
-              box(0, y, front, 0.126, 0.2, 0.03, glass);
-              if (flats || piece.level === 3 || family) {
-                box(
-                  0,
-                  y - 0.13,
-                  front + side * 0.045,
-                  w * 0.86,
-                  0.034,
-                  0.134,
-                  trim,
-                );
-                box(
-                  0,
-                  y - 0.032,
-                  front + side * 0.104,
-                  w * 0.86,
-                  0.015,
-                  0.015,
-                  "#47565a",
-                );
-                for (let a = -3; a <= 3; a++)
-                  box(
-                    a * w * 0.138,
-                    y - 0.084,
-                    front + side * 0.104,
-                    0.012,
-                    0.106,
-                    0.014,
-                    "#47565a",
-                  );
-              }
-            }
-          }
-          box(
-            side * (w / 2 - 0.018),
-            h / 2,
-            d / 2 + 0.006,
-            0.026,
-            h,
-            0.025,
-            trim,
-          );
-          if (!flats) {
-            box(side * 0.29, 0.116, 0.4, 0.23, 0.126, 0.112, "#488052");
-            box(
-              side * 0.27,
-              0.187,
-              0.4,
-              0.08,
-              0.036,
-              0.07,
-              piece.level > 1 ? "#ff9b76" : "#93b951",
-            );
-          }
-        }
-        box(0, 0.211, d / 2 + 0.015, 0.132, 0.26, 0.037, "#74432c");
-        box(0, 0.255, d / 2 + 0.036, 0.079, 0.115, 0.01, "#9bc2c7");
-        box(0, 0.071, d / 2 + 0.079, 0.22, 0.061, 0.12, "#e2d6bf");
-        box(0, 0.357, d / 2 + 0.05, 0.22, 0.027, 0.125, roof);
-        if (flats) {
-          box(0, h, 0, w + 0.065, 0.045, d + 0.065, trim);
-          box(0, h + 0.035, 0, w, 0.04, d, "#697577");
-          box(0.18, h + 0.115, -0.09, 0.257, 0.15, 0.29, wall);
-          for (let i = -1; i < 2; i++)
-            box(-0.166, h + 0.075, i * 0.15, 0.23, 0.034, 0.123, "#304f66");
-        } else {
-          // A pitched roof with recessed gables, ridge cap and eaves.
-          const pitch = k === "chalet" ? 0.85 : k === "bungalow" ? 0.28 : 0.55;
-          const half = w / 2 + 0.062;
-          const rise = half * Math.tan(pitch);
-          for (let i = 0; i < 12; i++)
-            box(
-              0,
-              h + (i * rise) / 12,
-              0,
-              w * (1 - i / 12),
-              rise / 12 + 0.006,
-              d,
-              wall,
-            );
-          for (const a of [-1, 1]) {
-            box(
-              (a * half) / 2,
-              h + rise / 2,
-              0,
-              half / Math.cos(pitch) + 0.018,
-              0.052,
-              d + 0.134,
-              roof,
-              -a * pitch,
-            );
-            box(a * half, h - 0.016, 0, 0.032, 0.039, d + 0.133, "#66483e");
-          }
-          box(0, h + rise + 0.019, 0, 0.051, 0.042, d + 0.16, "#733f32");
-          box(-0.19, h + rise - 0.025, -0.134, 0.09, 0.294, 0.108, "#aa6549");
-          box(-0.19, h + rise + 0.125, -0.134, 0.113, 0.033, 0.14, "#66483e");
-          if (piece.level > 1 || family) {
-            for (let a = 0; a < (piece.level === 3 ? 3 : 2); a++)
-              box(
-                half * 0.48,
-                h + rise * 0.52 + 0.04,
-                -0.19 + a * 0.195,
-                0.244,
-                0.02,
-                0.181,
-                "#335570",
-                -pitch,
-              );
-          }
-        }
+        residence(piece, box, tree, simple);
       }
     }
     for (const mesh of meshes) {
@@ -831,7 +596,13 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
       if (!parts.length) return;
       const mesh = new T.InstancedMesh(
         geometry,
-        parts === windows ? windowGlass : mat,
+        parts === trees
+          ? linden
+          : parts === windows
+            ? windowGlass
+            : parts === roofs
+              ? tileMat
+              : mat,
         parts.length,
       );
       parts.forEach(([m, c], i) => {
@@ -857,6 +628,8 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
     lettering?.finish();
     batch(cube, pieces);
     batch(cube, windows);
+    batch(cube, roofs);
+    batch(foliagePlane, trees);
     for (const k of Object.keys(extra) as Form[])
       batch(simple && k === "orb" ? smallCrown : forms[k], extra[k]);
   };

@@ -12,7 +12,7 @@ export const directions = [
 ];
 export const cycleColor = "#268f94",
   walkColor = "#dbb68a";
-export const asphaltColor = "#535a60";
+export const asphaltColor = "#45484a";
 export const roadHeight = (x: number, z: number, cuts: Cuts) =>
   Math.max(0, elevation(x, z, cuts)) + 0.057;
 export function links(board: Board, p: Piece) {
@@ -172,7 +172,7 @@ function ribbon(p: Piece, near: Piece[], box: Box) {
       );
     }
     bar(0, 0.003, 0.082, 0.64, asphaltColor, arc ? 0.036 : 0.014);
-    if (!arc && mark) bar(0, 0.049, 0.009, 0.021, "#ffd588", 0.006);
+    if (!arc && mark) bar(0, 0.049, 0.009, 0.021, "#ddd4b5", 0.006);
     for (const sign of [-1, 1]) {
       if (open && sign > 0) continue;
       bar(0.34 * sign, 0.02, 0.099, 0.048, "#c5beb0", arc ? 0.036 : 0.012);
@@ -326,13 +326,45 @@ export function pavement(p: Piece, board: Board, box: Box) {
             center ? 0.022 : 0.014,
             0.048,
             0.008,
-            center ? "#ffd588" : "#fffbed",
+            center ? "#ddd4b5" : "#fffbed",
           );
       }
     }
     return;
   }
   if (crossing) {
+    if (near.length >= 3) {
+      const corner = (1 - w) * 0.5;
+      for (const dx of [-1, 1])
+        for (const dz of [-1, 1]) {
+          box(
+            dx * (0.5 - corner / 2),
+            0.024,
+            dz * (0.5 - corner / 2),
+            corner,
+            0.083,
+            corner,
+            "#b6b4ad",
+          );
+        }
+      for (const [dx, dz] of [
+        [0, 1],
+        [0, -1],
+        [1, 0],
+        [-1, 0],
+      ]) {
+        if (!near.some((n) => n.x === p.x + dx && n.z === p.z + dz))
+          box(
+            dx * (0.5 - corner / 2),
+            0.024,
+            dz * (0.5 - corner / 2),
+            dx ? corner : w,
+            0.083,
+            dx ? w : corner,
+            "#b6b4ad",
+          );
+      }
+    }
     box(0, 0.003, 0, w, 0.082, w, asphalt);
     for (const q of near) {
       const dx = q.x - p.x,
@@ -375,6 +407,24 @@ export function pavement(p: Piece, board: Board, box: Box) {
         curb,
       );
     }
+    if (!cycle && !plaza && w < 0.9) {
+      const walk = (1 - w) * 0.5;
+      for (const s of [-1, 1]) {
+        strip(0, s * (w / 2 + walk / 2), 1, walk, 0.024, 0.083, "#aaa79e");
+        strip(0, s * (w / 2 + 0.008), 1, 0.017, 0.062, 0.022, "#d3cec4");
+        for (const t of [-0.375, -0.125, 0.125, 0.375])
+          strip(
+            t,
+            s * (w / 2 + walk * 0.62),
+            0.245,
+            walk * 0.71,
+            0.066,
+            0.006,
+            "#bcb9b0",
+          );
+        strip(0.34, s * (w / 2 - 0.055), 0.075, 0.031, 0.046, 0.005, "#292c2f");
+      }
+    }
     if (median) {
       strip(0, 0, 1, 0.115, 0.056, 0.03, "#e4d9c0");
       strip(0, 0, 1, 0.084, 0.076, 0.018, "#83aa5c");
@@ -412,7 +462,7 @@ export function pavement(p: Piece, board: Board, box: Box) {
       if (median && lane === 2) continue;
       const off = w * (lane / spec.lanes - 0.5);
       if (!spec.one && off === 0)
-        strip(0, 0, 1, 0.022, 0.048, 0.008, "#ffd588");
+        strip(0, 0, 1, 0.022, 0.048, 0.008, "#ddd4b5");
       else
         for (const t of [-0.25, 0.25])
           strip(t, off, 0.24, 0.014, 0.048, 0.008, "#fffbed");

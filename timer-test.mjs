@@ -5,7 +5,7 @@ import { start } from "./world.ts";
 import { initialize } from "./government.ts";
 import { boulevard } from "./boulevard.ts";
 const browser = await chromium.launch({
-  executablePath: "/usr/bin/chromium",
+  executablePath: process.env.CHROME || undefined,
   args: ["--enable-unsafe-swiftshader"],
 });
 try {
@@ -22,6 +22,7 @@ try {
     isMobile: true,
     reducedMotion: "reduce",
   });
+  p.setDefaultTimeout(9000);
   const errors = [];
   p.on("pageerror", (e) => errors.push(e));
   await p.addInitScript(
@@ -33,21 +34,32 @@ try {
       camera: { ...start, x: 14, z: 1, angle: 0, scale: 1.5 },
     },
   );
-  await p.goto("http://127.0.0.1:4181");
+  await p.goto(process.env.CITY_URL || "http://127.0.0.1:4181");
   await p.tap("#continue");
-  await p.waitForSelector(".waste");
-  await p.screenshot({ path: "/tmp/trash672.png" });
+  await p.waitForSelector("#wasteAlert");
+  assert.equal(await p.locator("#pins .waste").count(), 0);
+  await p.tap('#simulation [data-rate="0"]');
+  const stopped = await p.innerText("#simulation time");
+  await p.waitForTimeout(1400);
+  assert.equal(await p.innerText("#simulation time"), stopped);
+  await p.tap('#simulation [data-rate="4"]');
+  assert.equal(
+    await p.getAttribute('#simulation [data-rate="4"]', "aria-pressed"),
+    "true",
+  );
+  const restart = Date.now();
   await p.waitForFunction(
     () => document.querySelector("#stats").innerText.includes("Gün 2"),
     null,
-    { timeout: 40000 },
+    { timeout: 8500 },
   );
   assert.equal(
     await p.evaluate(() => JSON.parse(localStorage.solo45).city.day),
     2,
   );
+  assert.ok(Date.now() - restart < 8500);
   assert.deepEqual(errors, []);
-  console.log("PASS resumed clock and waste pin");
+  console.log("PASS resumed clock, pause, fast-forward and city waste");
 } finally {
   await browser.close();
 }

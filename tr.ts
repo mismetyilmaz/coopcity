@@ -20,7 +20,7 @@ export const tr = {
   close: "Tamam",
   hint: "Bir kare seçerek araziyi incele",
   desktop:
-    "WASD ile gezin. Sağ tuşu basılı tutup sürükleyerek döndürün. Fare tekerleğiyle yakınlaşın. Sol tıkla kare seçin, Esc ile seçimi kaldırın.",
+    "WASD ile gezin. Sağ tuşu basılı tutup sürükleyerek döndürün. Fare tekerleğiyle yakınlaşın. Sol tıkla kare seçin, Esc ile seçimi kaldırın. Araçları 1–8 tuşlarıyla seçin. Tek oyunculu modda boşluk tuşuyla zamanı durdurup devam ettirin.",
   mobile:
     "Tek parmakla kaydırın. İki parmağınızı açıp kapatarak yakınlaşın veya uzaklaşın. İki parmağınızı çevirerek döndürün. Bir kareye dokunarak araziyi inceleyin.",
 };
@@ -96,7 +96,7 @@ export const ui = {
   office: "Ofis kulesi",
   entry: "Şehir girişi korunuyor",
   gate: "Şehir girişi",
-  isolated: "Dış bağlantı yok",
+  isolated: "Şehir girişine yol bağlantısı bekliyor",
   emptyHome: "Boş ev",
   closed: "Hizmet kapalı",
   linked: "Bağlı",
@@ -147,7 +147,8 @@ export const ui = {
   roadNarrow: "Daha geniş bir yol türü seç",
   roadSame: "Yol zaten bu genişlikte",
   occupied: "Kare dolu",
-  access: "Yapı yola bitişik olmalı",
+  lastRoad: "Binanın son yol bağlantısını koru. Önce başka bir yol bağla.",
+  access: "Otoparkı araç yolunun yanına yerleştir",
   empty: "Yıkılacak yapı yok",
   funds: "Para yetersiz",
   same: "Burada yol var",
@@ -160,7 +161,7 @@ export const ui = {
     remove: "Yapı seç · %50 iade",
   },
   instructions:
-    "Şehir girişinden yol çiz. Bağlantısı kopan evler boşalır ve kamu hizmetleri durur. Yeşil yollar hizmetin yaya erişimini gösterir. Giriş için yola komşu bir kare seç. Arsa ölçüsünde ilk sayı yol boyunca genişliği, ikincisi derinliği gösterir. Yolu bir kıyıdan diğerine çizerek köprü kur. Sınırdaki + ile alanı genişlet. Binalar yola döner. Gez modunda eve dokunarak eksikleri gör. Aynı yapıdan yenisini açmak için nüfusu artır. Dokunmatik ekranda Onayla ile işlemi tamamla.",
+    "Şehir girişinden yol çiz. Bağlantısı kopan evler boşalır ve kamu hizmetleri durur. Yeşil yollar hizmetin yaya erişimini gösterir. Önce bina kurabilirsin. Kullanıma açmak için arsayı şehir girişine bağlı bir yola bağla. Arsa ölçüsünde ilk sayı yol boyunca genişliği, ikincisi derinliği gösterir. Yolu bir kıyıdan diğerine çizerek köprü kur. Sınırdaki + ile alanı genişlet. Binalar yola döner. Gez modunda eve dokunarak eksikleri gör. Aynı yapıdan yenisini açmak için nüfusu artır. Dokunmatik ekranda Onayla ile işlemi tamamla.",
 };
 export const eco = {
   day: "Gün",
@@ -436,7 +437,7 @@ export const menuText = {
   nickname: "Takma adın",
   recent: "Son çevrimiçi şehir",
   failed: "Şehir kaydedilemedi. Tarayıcı depolama alanını kontrol et.",
-  tag: "Kendi köşeni kur, birlikte büyüt.",
+  tag: "Şehir yönetimi ve planlama",
   day: "Gün",
   welcome: "Şehrine hoş geldin",
   local: "Henüz kayıt yok",

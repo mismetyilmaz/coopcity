@@ -432,19 +432,3 @@ body.walking #walkPad {
   left: 0;
   top: 0;
 }
-#pins .waste {
-  background: #ffe5b9;
-  border: 2px solid #c87128;
-  border-radius: 16px;
-  animation: trash 2s ease-in-out infinite alternate;
-}
-@keyframes trash {
-  to {
-    transform: translate(-50%, calc(-100% - 4px));
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  #pins .waste {
-    animation: none;
-  }
-}

@@ -74,16 +74,15 @@ export function atmosphere(scene: T.Scene) {
     hash(i, 7, 598),
   ]);
   let signals: Board[string][] = [];
-  let lamps: Point[] = [],
-    smoke: Board[string][] = [];
+  let lamps: Point[] = [];
   function reset(board: Board) {
     lamps = [];
     signals = [];
-    smoke = [];
+
     for (const p of Object.values(board)) {
       if (p.incident) signals.push(p);
       if (p.decor === "lamp") lamps.push(p);
-      if (p.kind === "house") smoke.push(p);
+
       if (
         p.kind !== "road" ||
         p.trace ||
@@ -199,14 +198,18 @@ export function atmosphere(scene: T.Scene) {
         placed = "decor" in p;
       const y = h + (placed ? 1.06 : 0.606);
       if (!placed) {
-        box(x, h + 0.332, z, 0.025, 0.59, 0.025, "#335356");
-        box(x, y + 0.079, z, 0.14, 0.034, 0.14, "#224147");
-        box(x, y - 0.066, z, 0.114, 0.027, 0.114, "#224147");
+        box(x, h + 0.332, z, 0.015, 0.59, 0.015, "#465056");
+        box(x, y + 0.045, z, 0.098, 0.019, 0.098, "#34404b");
+        box(x, y - 0.043, z, 0.074, 0.017, 0.074, "#36414b");
       }
       bulbs.setMatrixAt(
         bulbs.count++,
         temp
-          .makeScale(placed ? 1.8 : 0.84, placed ? 1.9 : 1, placed ? 1.8 : 0.84)
+          .makeScale(
+            placed ? 1.8 : 0.53,
+            placed ? 1.9 : 0.61,
+            placed ? 1.8 : 0.53,
+          )
           .setPosition(x, y, z),
       );
       if (night > 0.02)
@@ -237,34 +240,6 @@ export function atmosphere(scene: T.Scene) {
           leaf ? t * 3 + a * 10 : -0.14,
           flakes,
         );
-      }
-    }
-    if (!low && c.season !== 1) {
-      let n = 0;
-      for (const p of smoke) {
-        if (Math.abs(p.x - at.x) > radius || Math.abs(p.z - at.z) > radius)
-          continue;
-        if (stages?.has(key(p))) continue;
-        if (++n > 12) break;
-        const angle = (p.turn * Math.PI) / 2;
-        const x = p.x - 0.19 * Math.cos(angle) - 0.134 * Math.sin(angle),
-          z = p.z + 0.19 * Math.sin(angle) - 0.134 * Math.cos(angle);
-        const y = surface(p.x, p.z, cuts);
-        for (let i = 0; i < 3; i++) {
-          const u = (t * 0.47 + i / 3 + hash(p.x, p.z, 48)) % 1,
-            s = 0.08 * (1 - u) + 0.015;
-          box(
-            x + u * 0.28,
-            y + 0.81 + (p.level > 1 ? 0.335 : 0) + u * 0.8,
-            z,
-            s,
-            s,
-            s,
-            "#e1ddd3",
-            t + i,
-            u,
-          );
-        }
       }
     }
     if (c.weather !== "rain" && night < 0.7)

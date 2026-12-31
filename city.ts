@@ -8,7 +8,6 @@ import {
   rotary,
   trace,
   validAlignment,
-  openAccess,
   type Alignment,
 } from "./alignment.ts";
 import {
@@ -343,6 +342,7 @@ function basePlan(city: City, c: Build, owner?: string) {
       | "river"
       | "occupied"
       | "access"
+      | "lastRoad"
       | "empty"
       | "funds"
       | "shore"
@@ -504,30 +504,29 @@ function basePlan(city: City, c: Build, owner?: string) {
     });
     cost = price(type, city.legacy, city.steady);
     let first: ReturnType<typeof result> | undefined;
-    for (const turn of options.length ? options : [0])
+    if (!options.length && type === "parking") return result("access");
+    for (const turn of options.length ? options : [0, 1, 2, 3])
       for (const plot of candidates(at, type, turn)) {
         cells = squares({ ...at, plot });
-        const error = !options.length
-          ? "access"
-          : cells.some((p) => !inside(city, p))
-            ? "area"
-            : cells.some((p) => used[key(p)])
-              ? "occupied"
-              : cells.some((p) => motorway(p.x, p.z))
-                ? "motorway"
-                : cells.some((p) => valid(p)?.water)
-                  ? "flat"
-                  : cells.some((p) =>
-                        adjacent(p).some((n) => {
-                          const q = board[key(n)];
-                          return (
-                            q?.kind === "bridge" &&
-                            (q.axis === "z" ? q.x === p.x : q.z === p.z)
-                          );
-                        }),
-                      )
-                    ? "shore"
-                    : "";
+        const error = cells.some((p) => !inside(city, p))
+          ? "area"
+          : cells.some((p) => used[key(p)])
+            ? "occupied"
+            : cells.some((p) => motorway(p.x, p.z))
+              ? "motorway"
+              : cells.some((p) => valid(p)?.water)
+                ? "flat"
+                : cells.some((p) =>
+                      adjacent(p).some((n) => {
+                        const q = board[key(n)];
+                        return (
+                          q?.kind === "bridge" &&
+                          (q.axis === "z" ? q.x === p.x : q.z === p.z)
+                        );
+                      }),
+                    )
+                  ? "shore"
+                  : "";
         if (error) {
           first ??= result(error);
           continue;
@@ -583,7 +582,6 @@ function basePlan(city: City, c: Build, owner?: string) {
       if (typeof amount !== "number") return result(amount);
       cost = amount;
     }
-    if (!openAccess(board)) return result("access");
     return result(cost > city.cash ? "funds" : "");
   }
   if (type === "road" && c.lift) {
@@ -847,16 +845,6 @@ function basePlan(city: City, c: Build, owner?: string) {
         .filter((p) => !city.board[key(p)] && board[key(p)].kind === "road")
         .map((p) => board[key(p)]),
     );
-  if (
-    Object.values(board).some(
-      (p) =>
-        building(p.kind) &&
-        !squares(p).some((q) =>
-          adjacent(q).some((n) => board[key(n)]?.kind === "road"),
-        ),
-    )
-  )
-    return result("access");
   return result(cost > city.cash ? "funds" : "");
 }
 export const territory = (city: City) =>
@@ -864,6 +852,26 @@ export const territory = (city: City) =>
 export const expansion = (city: City) =>
   config.zones.find((z) => z.size > territory(city));
 export const batchLimit = 24;
+// Only protect existing frontage. Planned lots can wait for their first road.
+function losesFrontage(before: Board, after: Board, undoOwner?: string) {
+  const touches = (board: Board, p: Piece) =>
+    squares(p).some((q) =>
+      adjacent(q).some((n) => {
+        const road = board[key(n)];
+        return (
+          road?.kind === "road" && (p.kind !== "parking" || !carFree(road.road))
+        );
+      }),
+    );
+  return Object.values(before).some(
+    (p) =>
+      (!undoOwner || (p.owner && p.owner !== undoOwner)) &&
+      building(p.kind) &&
+      after[key(p)]?.kind === p.kind &&
+      !touches(after, p) &&
+      touches(before, p),
+  );
+}
 export function plan(
   city: City,
   c: Build,
@@ -891,6 +899,11 @@ export function plan(
   )
     return { ...r, error: "privateLot" };
   if (!r.error) {
+    if (
+      (c.type === "remove" || c.lift || c.alignment) &&
+      losesFrontage(city.board, r.board)
+    )
+      return { ...r, error: "lastRoad" };
     if (!validAlignment(r.board)) return { ...r, error: "traceSpace" };
     const over = decks(city.board);
     if (
@@ -1117,14 +1130,8 @@ function perform(
             return city;
           used.add(key(q));
         }
-        if (
-          building(p.kind) &&
-          !cells.some((q) =>
-            adjacent(q).some((n) => board[key(n)]?.kind === "road"),
-          )
-        )
-          return city;
       }
+      if (losesFrontage(city.board, board, owner)) return city;
       if (!validDecks(board) || !validAlignment(board)) return city;
       if (last.sides && !validWards(space, city.wards ?? [])) return city;
       if (last.sides && city.cuts.some((q) => !inside(space, q))) return city;

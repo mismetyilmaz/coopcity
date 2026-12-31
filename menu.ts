@@ -13,6 +13,7 @@ import type { City } from "./city";
 import { normalizeName } from "./names";
 import type { start } from "./world";
 export type Save = {
+  demo?: boolean;
   elapsed?: number;
   title: string;
   city: City;
@@ -230,6 +231,27 @@ export function menu(
           },
           save ? save.title + " · " + m.day + " " + save.city.day : m.local,
         ).disabled = !save;
+        const visit = add(
+          "demoCity",
+          "Yolçatı’yı keşfet",
+          async () => {
+            visit.disabled = true;
+            try {
+              const response = await fetch("./yolcati.json");
+              if (!response.ok) throw Error("demo");
+              const demo = restore(await response.text());
+              if (!visit.isConnected || !panel.open || busy()) return;
+              playing = true;
+              close(demo.title + " · Demo");
+              solo(demo.title, { ...demo, demo: true, elapsed: 90000 });
+            } catch {
+              if (visit.isConnected) error("Örnek şehir yüklenemedi.");
+            } finally {
+              visit.disabled = false;
+            }
+          },
+          "Örnek şehir · Değişiklikler kaydedilmez",
+        );
         add("multiplayer", m.multi, () => show("multi"));
         add("archive", b.title, () => show("archive"));
       } else {
@@ -339,6 +361,11 @@ export function menu(
   const invite = url.searchParams.get("city");
   previous = "multi";
   if (invite && /^[a-f0-9]{18}$/.test(invite)) show("join", invite);
-  else show("home");
+  else {
+    show("home");
+    if (url.searchParams.get("demo") === "yolcati") {
+      panel.querySelector<HTMLButtonElement>("#demoCity")?.click();
+    }
+  }
   return { show, close };
 }

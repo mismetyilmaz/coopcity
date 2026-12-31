@@ -1,22 +1,15 @@
+import { linden, spruce } from "./foliage";
+import { ripples } from "./surfaces";
 import * as T from "three";
 import { elevation, surface, waterDistance, hash, type Cuts } from "./world";
 const size = 16,
   half = size / 2;
 function texture() {
-  const c = document.createElement("canvas");
-  c.width = c.height = 512;
-  const ctx = c.getContext("2d")!;
-  ctx.fillStyle = "#ebebeb";
-  ctx.fillRect(0, 0, 512, 512);
-  let seed = 345;
-  const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 47000; i++) {
-    ctx.fillStyle = i % 2 ? "#67593c22" : "#fffece51";
-    ctx.fillRect(r() * 512, r() * 512, 0.6 + r() * 1.7, 1 + r() * 3);
-  }
-  const t = new T.CanvasTexture(c);
-  t.wrapS = t.wrapT = T.RepeatWrapping;
-  t.repeat.set(3, 3);
+  const t = new T.TextureLoader().load("./field.webp", () =>
+    window.dispatchEvent(new Event("treesReady")),
+  );
+  t.wrapS = t.wrapT = T.MirroredRepeatWrapping;
+  t.anisotropy = 4;
   return t;
 }
 function chunk(
@@ -46,7 +39,7 @@ function chunk(
   const earth = new T.Mesh(
     ground,
     new T.MeshStandardMaterial({
-      map,
+      map: season === 3 ? null : map,
       vertexColors: true,
       roughness: 1,
     }),
@@ -68,15 +61,21 @@ function chunk(
       z = river.attributes.position.getZ(i);
     const mix = Math.min(1, waterDistance(x, z, cuts) * 0.68);
     if (mix < 1) wet = true;
-    const col = new T.Color("#1c829a")
-      .lerp(new T.Color("#7adacc"), mix ** 2)
+    const col = new T.Color("#284953")
+      .lerp(new T.Color("#688d82"), mix ** 2)
       .multiplyScalar(0.97 + 0.05 * Math.sin(x * 7 + z * 16));
     wc.push(col.r, col.g, col.b);
   }
   river.setAttribute("color", new T.Float32BufferAttribute(wc, 3));
   const water = new T.Mesh(
     river,
-    new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.27 }),
+    new T.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.22,
+      bumpMap: compact ? null : ripples,
+      bumpScale: 0.015,
+      map: compact ? null : ripples,
+    }),
   );
   water.position.y = -0.12;
   water.receiveShadow = true;
@@ -91,18 +90,17 @@ function chunk(
   );
   scene.add(grid);
   const shapes = {
-    trunk: new T.CylinderGeometry(0.034, 0.068, 1, 6),
-    pine: new T.ConeGeometry(0.48, 1, 9),
-    ball: compact
-      ? new T.IcosahedronGeometry(0.5)
-      : new T.DodecahedronGeometry(0.5),
+    pine: new T.PlaneGeometry(),
+    ball: new T.PlaneGeometry(),
     rock: compact
       ? new T.IcosahedronGeometry(0.5)
       : new T.DodecahedronGeometry(0.5),
-    wave: new T.BoxGeometry(),
+
     tuft: new T.ConeGeometry(0.5, 1, 4),
   };
-  const mat = new T.MeshStandardMaterial({ roughness: 1 });
+  const mat = new T.MeshStandardMaterial({
+    roughness: 1,
+  });
   const forest: T.InstancedMesh[] = [];
   let previous: Cuts | undefined;
   function clearLots(occupied: Set<string>, cuts: Cuts) {
@@ -120,9 +118,9 @@ function chunk(
           Math.cos(x * 9 + z * 4) * 0.025 +
           Math.sin(38 * x + 25 * z) * 0.055;
         const d = waterDistance(x, z, cuts);
-        const col = new T.Color("#78af63")
-          .lerp(new T.Color("#bed67a"), 0.48 + n * 1.6)
-          .lerp(new T.Color("#8f9e53"), Math.max(y, 0) * 0.34)
+        const col = new T.Color("#9aa48a")
+          .lerp(new T.Color("#dad6ab"), 0.48 + n * 1.6)
+          .lerp(new T.Color("#abac8a"), Math.max(y, 0) * 0.34)
           .lerp(
             new T.Color("#d6b781"),
             Math.max(0, Math.min(1, (1.99 + n - d) * 2.6)),
@@ -178,30 +176,17 @@ function chunk(
         ) {
           const rot = rand() * 6,
             tint = 0.9 + 0.2 * rand();
-          if (hidden && k !== "wave") return;
+          if (hidden) return;
           if (!groups.has(k)) groups.set(k, []);
           groups.get(k)!.push([
             new T.Matrix4()
-              .makeRotationY(k === "wave" ? 0 : rot)
+              .makeRotationY(rot)
               .scale(new T.Vector3(w, h, d))
               .setPosition(a, b, c),
             new T.Color(color).multiplyScalar(tint),
           ]);
         }
-        if (y < -0.12) {
-          for (let n = 0; n < 3; n++)
-            add(
-              "wave",
-              x + rand() * 0.55 - 0.3,
-              -0.114,
-              z + rand() * 0.6 - 0.3,
-              0.08 + rand() * 0.27,
-              0.005,
-              0.009,
-              "#ace8dc",
-            );
-          continue;
-        }
+        if (y < -0.12) continue;
         const shore = waterDistance(x, z, cuts);
         if (shore < 2.04) {
           for (let n = 0; n < 4; n++) {
@@ -226,74 +211,26 @@ function chunk(
           rand() < (forested > 0.54 ? 0.67 : 0.075) &&
           Math.hypot(i, j) > 2.5
         ) {
-          const s = 0.67 + rand() * 0.64;
-          add("trunk", x, y + 0.32 * s, z, s, 0.85 * s, s, "#76523b");
-          if (rand() < 0.54) {
-            for (let n = 0; n < 5; n++) {
-              const w = (0.91 - n * 0.126) * s;
-              add(
-                "pine",
-                x,
-                y + (0.63 + n * 0.225) * s,
-                z,
-                w,
-                (0.8 - n * 0.052) * s,
-                w,
-                season === 3 && n >= 2
-                  ? "#c2dce2"
-                  : ["#245744", "#296745", "#327750", "#458950", "#61a05a"][n],
-              );
-            }
-          } else {
-            const color = [
-              [
-                "#85af51",
-                "#8abc5b",
-                "#ffadbb",
-                "#b1bc48",
-                "#f4baba",
-                "#629b49",
-              ],
-              [
-                "#508a43",
-                "#629d47",
-                "#3c8741",
-                "#9bbd38",
-                "#539245",
-                "#82aa46",
-              ],
-              [
-                "#ba4e26",
-                "#ed9d34",
-                "#dc7033",
-                "#cd5033",
-                "#eaaa44",
-                "#ac4628",
-              ],
-              [
-                "#bcd6e1",
-                "#d8ebfa",
-                "#a8c7c9",
-                "#bedadf",
-                "#adcbd2",
-                "#d7e7e9",
-              ],
-            ][season][Math.floor(rand() * 6)];
-            for (let n = 0; n < 6; n++) {
-              const a = n * 1.257,
-                r = n === 5 ? 0 : 0.244 * s;
-              add(
-                "ball",
-                x + Math.sin(a) * r,
-                y + (n === 5 ? 1.22 : 0.85 + 0.19 * rand()) * s,
-                z + Math.cos(a) * r,
-                0.71 * s,
-                0.79 * s,
-                0.7 * s,
-                color,
-              );
-            }
-          }
+          const pine = rand() < 0.41,
+            s = 0.7 + rand() * 0.82;
+          const tint =
+            season === 3
+              ? "#d3e1e6"
+              : season === 2 && !pine
+                ? ["#ff9849", "#eb793a", "#ffd85d"][Math.floor(rand() * 3)]
+                : ["#dce6d8", "#fff2dc", "#d2e3de", "#f9ffed"][
+                    Math.floor(rand() * 4)
+                  ];
+          add(
+            pine ? "pine" : "ball",
+            x,
+            y + s * (pine ? 0.52 : 0.42),
+            z,
+            s * (pine ? 0.72 : 1),
+            s * (pine ? 1.24 : 1),
+            s,
+            tint,
+          );
         } else if (rand() < 0.42) {
           for (let k = 0; k < (compact ? 2 : 6); k++) {
             const a = x + rand() * 0.33,
@@ -312,13 +249,17 @@ function chunk(
         }
       }
     for (const [k, items] of groups) {
-      const mesh = new T.InstancedMesh(shapes[k], mat, items.length);
+      const mesh = new T.InstancedMesh(
+        shapes[k],
+        k === "pine" ? spruce : k === "ball" ? linden : mat,
+        items.length,
+      );
       items.forEach(([m, c], i) => {
         mesh.setMatrixAt(i, m);
         mesh.setColorAt(i, c);
       });
-      mesh.castShadow = k !== "wave" && k !== "tuft";
-      mesh.receiveShadow = true;
+      mesh.castShadow = k !== "tuft";
+      mesh.receiveShadow = k !== "pine" && k !== "ball";
       scene.add(mesh);
       forest.push(mesh);
     }
@@ -382,7 +323,7 @@ export function landscape(scene: T.Scene, compact = false) {
       }
     return changed;
   }
-  let showGrid = true,
+  let showGrid = false,
     season = 0;
   return {
     clearLots,

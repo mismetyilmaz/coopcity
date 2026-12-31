@@ -1,8 +1,8 @@
 import { elevation, type Cuts } from "./world.ts";
 import type { Board, Piece, Point } from "./city.ts";
 import { key, adjacent, joined, fixed } from "./network.ts";
-import { occupied, squares } from "./plots.ts";
-import { roads, config, building } from "./config.ts";
+import { occupied } from "./plots.ts";
+import { roads, config } from "./config.ts";
 
 export type Lift = "bore" | "unbore" | "raise" | "lower" | "dismantle";
 export type Deck = { tunnel?: true; start: Point; end: Point };
@@ -275,16 +275,5 @@ export function planSpan(
       -(cells.length - 2) *
       ((tunnel ? config.tunnel : config.viaduct) + roads.street.cost) *
       config.refund;
-  if (
-    mode === "raise" &&
-    Object.values(board).some(
-      (p) =>
-        building(p.kind) &&
-        !squares(p).some((c) =>
-          adjacent(c).some((n) => board[key(n)]?.kind === "road"),
-        ),
-    )
-  )
-    return "access";
   return cost;
 }

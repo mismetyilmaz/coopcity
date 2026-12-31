@@ -97,14 +97,14 @@ export function commercial(k: Lot, box: Box) {
     )[k] ?? 1;
   const h = levels * 0.32 + 0.27;
   const accent = health
-    ? "#138778"
+    ? "#497574"
     : safety
       ? k === "police"
         ? "#24578c"
         : "#b63624"
       : [
-          "#247f66",
-          "#50a067",
+          "#365956",
+          "#596b59",
           "#3c5576",
           "#bb5772",
           "#984835",
@@ -144,8 +144,8 @@ export function commercial(k: Lot, box: Box) {
   }
   box(0, 0.034, 0, 0.95, 0.066, 0.96, "#c2bdb1");
   box(0, h / 2, 0, 0.82, h, 0.67, stone);
-  box(0, h, 0, 0.89, 0.065, 0.73, accent);
-  box(0, h + 0.039, 0, 0.8, 0.035, 0.63, "#938f82");
+  box(0, h, 0, 0.858, 0.042, 0.716, "#716f68");
+  box(0, h + 0.039, 0, 0.8, 0.025, 0.63, "#827e74");
   for (const sign of [-1, 1]) {
     const z = sign * 0.342;
     box(0, 0.258, z, 0.758, 0.337, 0.022, glass);

@@ -53,7 +53,12 @@ test("Geçersiz veya pahalı yol kısmen kurulmaz", () => {
 });
 test("Ev komşuluk, yön, çakışma ve son yol koruması", () => {
   assert.equal(block.board["0,1"].turn, 1);
-  assert.equal(run(initial, cmd("house", 0, 1)), initial);
+  const planned = run(initial, cmd("house", 0, 1));
+  assert.ok(planned.board["0,1"]);
+  assert.equal(report(planned).people, 0);
+  const linked = run(planned, cmd("road", 13, 0, { x: 0, z: 0 }));
+  assert.equal(report(linked).people, 4);
+  assert.equal(report(run(linked, {type:"undo"})).people, 0);
   assert.equal(run(block, cmd("house", 0, 1)), block);
   assert.equal(run(block, cmd("remove", 0, 0)), block);
 });
@@ -139,7 +144,7 @@ test("Ev gelişimi, vergi çarpanı, nüfus ve geri alma", () => {
 });
 test("Nüfus eşiği, genişleme ve yol şartı", () => {
   assert.equal(plan(block, cmd("family", 1, 1)).error, "locked");
-  assert.equal(plan(block, cmd("park", 5, 2)).error, "access");
+  assert.equal(plan(block, cmd("park", 5, 2)).error, "");
   const grown = run(block, cmd("house", 1, -1));
   assert.equal(grown.peak, 8);
   const family = run(grown, cmd("family", 1, 1));
@@ -344,7 +349,7 @@ test("Giriş ve çıkış ters yönlü, tek yön sürüklemeyi izler", () => {
   });
   assert.deepEqual(exits(s.board, s.board["1,0"]), [s.board["0,0"]]);
 });
-test("Tüm işletmeler yol ister, vergi verir, nüfus sayılmaz", () => {
+test("Tüm işletmeler yola bağlanınca çalışır, vergi verir, nüfus sayılmaz", () => {
   for (const [kind, d] of Object.entries(config.shops)) {
     const city = { ...street, cash: 5000, peak: 100 };
     const s = run(city, cmd(kind, 0, 1));
@@ -352,7 +357,7 @@ test("Tüm işletmeler yol ister, vergi verir, nüfus sayılmaz", () => {
     assert.equal(report(s).people, 0);
     assert.equal(s.cash, 5000 - config[kind]);
     assert.equal(report(run(s, cmd("remove", 2, 0))).gross, 0);
-    assert.equal(plan(city, cmd(kind, 5, 3)).error, "access");
+    assert.equal(report(run(city, cmd(kind, 5, 3))).gross, 0);
   }
 });
 import { groups, houseStyles } from "./architecture.ts";
@@ -723,13 +728,25 @@ test("Hastane yön değiştirir, tek bakım alır ve son yolunu korur", () => {
   );
   assert.equal(plan(built, cmd("clinic", 12, 5)).error, "occupied");
 });
+test("Yolsuz arsa diğer sokakların düzenlenmesini engellemez", () => {
+  const city = { ...fresh(11), cash: 15000, peak: 500 };
+  const planned = run(city, cmd("mall", 8, 5));
+  assert.ok(planned.board["8,5"].plot);
+  assert.equal(report(planned).active.has("8,5"), false);
+  const extended = run(planned, cmd("road", 13, 0));
+  const cleared = run(extended, cmd("remove", 13, 0));
+  assert.ok(!cleared.board["13,0"]);
+  assert.ok(cleared.board["8,5"]);
+  assert.ok(run(cleared, { type: "undo" }).board["13,0"]);
+  assert.equal(plan(block, cmd("remove", 0, 0)).error, "lastRoad");
+});
 test("Büyük arsa sınır, su ve yol denetiminden geçer", () => {
   const c = { ...fresh(11), cash: 5000, peak: 500 };
   assert.equal(
     plan({ ...c, sides: { ...c.sides, south: 2 } }, cmd("mall", 14, 1)).error,
     "area",
   );
-  assert.equal(plan(c, cmd("mall", 8, 5)).error, "access");
+  assert.equal(plan(c, cmd("mall", 8, 5)).error, "");
   const s = run(c, cmd("road", 14, 0, { x: -1, z: 0 }));
   assert.equal(plan(s, cmd("university", -1, -1)).error, "flat");
 });

@@ -53,7 +53,13 @@ export function streetLife(scene: T.Scene) {
   let plans: Outing[] = [],
     epoch = 0,
     lastDay = -1;
-  function reset(b: Board, c: Cuts, outings: Outing[] = [], day = 1) {
+  function reset(
+    b: Board,
+    c: Cuts,
+    outings: Outing[] = [],
+    day = 1,
+    simulationTime = performance.now(),
+  ) {
     const nextNetwork = railNetwork(b);
     for (const r of nextNetwork.routes) {
       const old = network.routes.find(
@@ -117,9 +123,9 @@ export function streetLife(scene: T.Scene) {
     } else plans = outings;
     for (const a of plans)
       if (a.house && !departures.has(a.house))
-        departures.set(a.house, performance.now());
+        departures.set(a.house, simulationTime);
     if (lastDay !== day) {
-      epoch = performance.now();
+      epoch = simulationTime;
       lastDay = day;
     }
     board = b;
@@ -243,13 +249,39 @@ export function streetLife(scene: T.Scene) {
     mesh.count = 0;
     scene.add(mesh);
   }
+  // Share tyres and alloy hubs across the fleet, including delivery vans.
+  const tyres = new T.InstancedMesh(
+    new T.CylinderGeometry(1, 1, 1, 12).rotateX(Math.PI / 2),
+    new T.MeshStandardMaterial({ roughness: 0.78 }),
+    2048,
+  );
+  tyres.count = 0;
+  tyres.frustumCulled = false;
+  scene.add(tyres);
   function car(paint: string) {
     cube(0, 0.064, 0, 0.378, 0.082, 0.171, paint);
-    cube(-0.021, 0.129, 0, 0.217, 0.069, 0.153, "#2f444e");
-    cube(-0.022, 0.168, 0, 0.19, 0.016, 0.154, paint);
+    cube(-0.021, 0.129, 0, 0.159, 0.06, 0.15, "#304956");
+    cube(0.085, 0.13, 0, 0.094, 0.012, 0.15, "#486471", -0.68);
+    cube(-0.121, 0.13, 0, 0.078, 0.012, 0.15, "#304956", 0.88);
+    cube(-0.03, 0.133, 0, 0.012, 0.058, 0.154, paint);
+    cube(0.189, 0.064, 0, 0.012, 0.032, 0.072, "#232f39");
+    cube(-0.022, 0.168, 0, 0.15, 0.014, 0.151, paint);
     for (const s of [-1, 1]) {
-      for (const f of [-1, 1])
-        cube(0.115 * f, 0.039, s * 0.083, 0.069, 0.068, 0.022, "#242932");
+      for (const f of [-1, 1]) {
+        for (const hub of [false, true]) {
+          if (tyres.count >= tyres.instanceMatrix.count) break;
+          const radius = hub ? 0.021 : 0.037;
+          work
+            .makeScale(radius, radius, hub ? 0.005 : 0.026)
+            .setPosition(0.115 * f, 0.037, s * (hub ? 0.096 : 0.082))
+            .premultiply(moving);
+          tyres.setMatrixAt(tyres.count, work);
+          tyres.setColorAt(
+            tyres.count++,
+            color.set(hub ? "#b9c0c5" : "#1e2328"),
+          );
+        }
+      }
       if (beams.material.opacity > 0.01 && beams.count < 320) {
         work
           .makeScale(0.335, 1, 0.081)
@@ -332,6 +364,7 @@ export function streetLife(scene: T.Scene) {
     for (const r of network.routes) stepRail(r, dt);
     trains.update(network.routes, cuts);
     n = 0;
+    tyres.count = 0;
     wheels.count = 0;
     // Visual commutes repeat independently of the tax clock.
     const phase = (Math.max(0, now - epoch) % 30000) / 30000;
@@ -593,6 +626,10 @@ export function streetLife(scene: T.Scene) {
       covers.instanceColor!.needsUpdate = true;
     }
     if (beams.count) beams.instanceMatrix.needsUpdate = true;
+    if (tyres.count) {
+      tyres.instanceMatrix.needsUpdate = true;
+      tyres.instanceColor!.needsUpdate = true;
+    }
     wheels.instanceMatrix.needsUpdate = true;
     models.count = n;
     models.instanceMatrix.needsUpdate = true;

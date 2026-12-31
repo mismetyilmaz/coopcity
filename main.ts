@@ -1,3 +1,4 @@
+import { simulationClock } from "./simulation";
 import { walking } from "./walking";
 import { hall, sites } from "./government";
 import { town } from "./tr";
@@ -107,6 +108,7 @@ import { start, reduce, tile } from "./world";
 import { tr } from "./tr";
 import "./style.css";
 import "./interface.css";
+import "./hud.css";
 import { ix } from "./tr";
 const icons = {
   chatButton: "M4 4H20V16H11L5 21V16H4Z M8 9H16M8 12H13",
@@ -120,7 +122,7 @@ const icons = {
 function btn(k: keyof typeof icons) {
   return `<button id="${k}" title="${tr[k]}" aria-label="${tr[k]}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[k]}"/></svg>${k === "chatButton" ? "<span>" + tr.chatButton + "</span><b id=badge hidden></b>" : ""}</button>`;
 }
-document.body.innerHTML = `<header><svg width="54" height="54" viewBox="0 0 54 54"><clipPath id="disc"><circle cx="27" cy="27" r="27"/></clipPath><g clip-path="url(#disc)"><rect width="54" height="54" fill="#a5e3db"/><circle cx="35" cy="16" r="9" fill="#ffcf52"/><path d="M0 18Q21 18 54 49V54H0" fill="#78b54e"/><path d="M0 52Q28 23 54 24V54H0" fill="#267555"/><path d="M16 54Q44 41 30 34Q57 42 29 55" fill="#fffbee"/><path d="M14 10L5 28H10L4 36H24L18 28H23Z" fill="#195b46"/></g></svg><div><strong>${tr.title}</strong><small>${tr.region}</small></div></header><aside><button id="audio"></button>${btn("chatButton")}<i></i>${btn("help")}</aside><output></output><nav>${btn("left")}${btn("right")}<i></i>${btn("home")}<i></i>${btn("minus")}${btn("plus")}</nav><dialog>${tr.help}<p>${navigator.maxTouchPoints ? tr.mobile : tr.desktop}</p><button>${tr.close}</button></dialog>`;
+document.body.innerHTML = `<header><svg width="54" height="54" viewBox="0 0 54 54"><clipPath id="disc"><rect x="0" y="0" width="54" height="54" rx="5"/></clipPath><g clip-path="url(#disc)"><path fill="#70c8ee" d="M4 43V23l12-8v28zm16 0V10l14-7v40z"/><path fill="#b0d76c" d="M38 43V19l12 6v18zM4 47h46v4H4z"/></g></svg><div><strong>${tr.title}</strong><small>${tr.region}</small></div></header><aside><button id="audio"></button>${btn("chatButton")}<i></i>${btn("help")}</aside><output></output><nav>${btn("left")}${btn("right")}<i></i>${btn("home")}<i></i>${btn("minus")}${btn("plus")}</nav><dialog>${tr.help}<p>${navigator.maxTouchPoints ? tr.mobile : tr.desktop}</p><button>${tr.close}</button></dialog>`;
 const handheld = matchMedia("(pointer:coarse)").matches;
 let quality: Quality = handheld ? "low" : "medium";
 try {
@@ -149,12 +151,13 @@ Object.assign(sun.shadow.camera, {
   far: 100,
 });
 sun.shadow.mapSize.setScalar(presets[quality].shadow || 1024);
-sun.shadow.normalBias = 0.025;
-const hemi = new T.HemisphereLight(0xfffaff, 0xf4ded9, 1.65);
+sun.shadow.normalBias = 0.013;
+sun.shadow.bias = -0.00015;
+const hemi = new T.HemisphereLight(0xfffaff, 0xc1b5a1, 1.65);
 scene.add(hemi, sun);
 const weatherFX = atmosphere(scene);
+const clock = simulationClock();
 let look: Look = "auto",
-  dayStart = performance.now(),
   lastWeatherDay = -1,
   lastSound = -1000;
 const skyDay = new T.Color("#a6dedb"),
@@ -163,7 +166,7 @@ const skyDay = new T.Color("#a6dedb"),
 function updateAir(now: number) {
   if (lastWeatherDay !== city.day) {
     lastWeatherDay = city.day;
-    dayStart = now;
+    if (!soloName) clock.next(now);
   }
   const c = climate(
     city.day,
@@ -172,7 +175,7 @@ function updateAir(now: number) {
       1,
       Math.max(
         0,
-        (coop.elapsed() ?? now - dayStart) / (config.daySeconds * 1000),
+        (coop.elapsed() ?? clock.elapsed(now)) / (config.daySeconds * 1000),
       ),
     ),
     look,
@@ -182,29 +185,21 @@ function updateAir(now: number) {
   const badge = el("skyBadge");
   if (badge) {
     const icon =
-      c.night > 0.5
-        ? "🌙"
-        : rain
-          ? "🌧️"
-          : c.weather === "snow"
-            ? "🌨️"
-            : c.weather === "leaves"
-              ? "🍂"
-              : "☀️";
+      c.night > 0.5 ? "☾" : rain ? "☂" : c.weather === "snow" ? "❄" : "☼";
     if (badge.textContent !== icon) badge.textContent = icon;
     badge.title = skies.seasons[c.season];
   }
   const night = c.night;
-  sun.intensity = (rain ? 1.13 : 2.15) * (1 - 0.87 * night);
-  hemi.intensity = 1.65 - night * 0.83;
-  hemi.color.set("#fffaff").lerp(skyNight, night * 0.64);
-  sun.color.set("#ffecc8").lerp(skyDusk, c.dusk).lerp(skyNight, night);
+  sun.intensity = (rain ? 1.3 : 2.72) * (1 - 0.87 * night);
+  hemi.intensity = 1.48 - night * 0.66;
+  hemi.color.set("#dfedff").lerp(skyNight, night * 0.64);
+  sun.color.set("#fff1db").lerp(skyDusk, c.dusk).lerp(skyNight, night);
   (scene.background as T.Color)
     .copy(skyDay)
     .lerp(skyDusk, c.dusk)
     .lerp(skyNight, night);
   windowGlass.emissiveIntensity = night * 1.27;
-  life.update(now, rain, night);
+  life.update(clock.motion(now), rain, night);
   const r = Math.min(
     40,
     Math.hypot(innerWidth, innerHeight / 0.7474) /
@@ -217,7 +212,7 @@ function updateAir(now: number) {
         )),
   );
   weatherFX.update(
-    reduced.matches ? 0 : now,
+    reduced.matches ? 0 : clock.motion(now),
     c,
     walker.active ? walker.pos : state,
     ground(city),
@@ -253,6 +248,10 @@ const arrival = {
 let state = { ...start, x: -5 },
   unit = 1,
   dirty = true;
+window.addEventListener("treesReady", () => {
+  renderer.shadowMap.needsUpdate = true;
+  dirty = true;
+});
 function send(c: Parameters<typeof reduce>[1]) {
   state = reduce(state, c, bounds(city), ground(city));
   dirty = true;
@@ -276,13 +275,14 @@ const buttons = {
     '<path d="M2 21h20M4 21V9h7v12m0-16h9v16M7 13v1m8-5h1m-1 4h1m-1 4h1"/>',
   decor:
     '<path d="M12 22V12M12 17C2 17 3 10 3 10Q12 9 12 17M12 13Q11 2 21 2Q22 13 12 13"/>',
-  remove: '<path d="M3 6h18M9 6V3h6v3M5 6l2 15h10l2-15M10 10v7m4-7v7"/>',
+  remove:
+    '<path d="M3 15V9h6l2-5h5l2 11M2 15h14a3 3 0 010 6H5a3 3 0 010-6M21 11v10l-3-2M5 18h10"/>',
   undo: '<path d="M8 4L2 10l6 6M3 10h12a6 6 0 0 1 0 12h-4"/>',
 };
 type Button = keyof typeof buttons;
 document.body.insertAdjacentHTML(
   "beforeend",
-  `<section>${(Object.keys(buttons) as Button[]).map((k) => `<button id="${k}"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${buttons[k]}</svg>${ui[k]}</button>`).join("")}</section><div id="actions"><button id="multi" hidden></button><button id="turn">↻ ${ui.turn}</button><button id="cancel">${ui.cancel}</button><button id="ok">${ui.ok}</button></div>`,
+  `<section>${(Object.keys(buttons) as Button[]).map((k) => `<button id="${k}"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${buttons[k]}</svg>${k === "catalog" ? '<span class="desktopCategory">Konut</span><span class="mobileCategory">Yapılar</span>' : ui[k]}</button>`).join("")}</section><div id="actions"><button id="multi" hidden></button><button id="turn">↻ ${ui.turn}</button><button id="cancel">${ui.cancel}</button><button id="ok">${ui.ok}</button></div>`,
 );
 const el = (id: string) => document.getElementById(id) as HTMLButtonElement;
 const play = sound(el("audio"));
@@ -335,7 +335,7 @@ function catalogue() {
         : filterBy !== "all" ||
           (group === "homes" ? home(k) : groups[sub].includes(k)),
     );
-  const emojis = ["🏡", "🏠", "🏘️", "🏢", "🏛️"];
+  const atlas = Object.keys(lots);
   panel.dataset.view = "catalog";
   const top = ["homes", "public", "shops"] as const;
   const search = panel.querySelector<HTMLInputElement>("#findLot");
@@ -369,7 +369,8 @@ function catalogue() {
  <div class="tabs">${top.map((k) => `<button id="cat-${k}" aria-pressed="${k === group && filterBy === "all" && !query}">${tabs[k]}</button>`).join("")}</div>
  <div class="tabs subs">${(query || filterBy !== "all" ? [] : sections).map((k) => `<button id="sub-${k}" aria-pressed="${k === sub}">${tabs[k]}</button>`).join("")}</div>
  <div class="lots">${items
-   .map((k, i) => {
+   .map((k) => {
+     const index = atlas.indexOf(k);
      const data = lots[k],
        required = threshold(city, k),
        own = personalGate(city, k),
@@ -391,14 +392,14 @@ function catalogue() {
              data.tax +
              " 🪙" +
              ("people" in data
-               ? " · " + data.people + " 👥"
+               ? " · " + data.people + " kişi"
                : " · +" +
                  config.commerce.points +
-                 " 🙂 · " +
+                 " moral · " +
                  range(k) +
                  " " +
                  eco.radius);
-     return `<div class="lotCard"><button id="lot-${k}" ${locked ? "disabled" : ""}><div>${home(k) ? emojis[i % 5] : plant(k) ? "🌾" : shop(k) ? "🏪" : "🏛️"} ${ui[k]}</div><em>${sizeText(k)} · ${price(k, false, city.steady)} 🪙 ${population < own ? " · 🔒 " + ix.localPeople + " " + population + "/" + own : locked ? " · 🔒 " + required + " 👥" : ""}</em><em>${detail}</em></button><button class="star" id="star-${k}" aria-label="${sc.star} · ${ui[k]}" aria-pressed="${stars.includes(k)}">${stars.includes(k) ? "★" : "☆"}</button></div>`;
+     return `<div class="lotCard"><button id="lot-${k}" ${locked ? "disabled" : ""}><i class="model" style="background-position:${((index % 10) * 100) / 9}% ${(Math.floor(index / 10) * 100) / (Math.ceil(atlas.length / 10) - 1)}%"></i><div>${ui[k]}</div><em>${sizeText(k)} · ${price(k, false, city.steady)} 🪙 ${population < own ? " · Gerekli " + ix.localPeople + " " + population + "/" + own : locked ? " · Gerekli " + required + " kişi" : ""}</em><em>${detail}</em></button><button class="star" id="star-${k}" aria-label="${sc.star} · ${ui[k]}" aria-pressed="${stars.includes(k)}">${stars.includes(k) ? "★" : "☆"}</button></div>`;
    })
    .join("")}</div>`;
   const box = panel.querySelector<HTMLElement>(".lots")!;
@@ -758,18 +759,17 @@ const parcel = land(
 );
 let onlineStarted = false,
   soloName = "",
+  demoCity = false,
   timer = 0;
 function saveGame() {
-  if (!soloName || coop.active) return;
+  if (!soloName || coop.active || demoCity) return;
   try {
     writeCurrent({
       title: soloName,
       city,
       camera: state,
       elapsed:
-        lastWeatherDay === city.day
-          ? Math.max(0, performance.now() - dayStart)
-          : 0,
+        lastWeatherDay === city.day ? clock.elapsed(performance.now()) : 0,
     });
   } catch {
     el("online").textContent = menuText.failed;
@@ -792,6 +792,8 @@ const coop = online(
       onlineStarted = true;
       clearInterval(timer);
       soloName = "";
+      demoCity = false;
+      clock.reset(0, false);
     }
     const mine =
       next.boulevard && next.wards?.find((w) => w.owner === coop.uid);
@@ -834,16 +836,12 @@ const coop = online(
     lastWeatherDay = -1;
     look = "auto";
     soloName = title;
+    demoCity = !!save?.demo;
     city = save
       ? { ...save.city, multiLot: true, legacyRadius: false }
       : fresh();
     city.steady = true;
-    dayStart =
-      performance.now() -
-      Math.min(
-        config.daySeconds * 1000,
-        Math.max(0, Number(save?.elapsed) || 0),
-      );
+    clock.reset(Number(save?.elapsed) || 0, true);
     lastWeatherDay = city.day;
     city.jobs = true;
     city.production = true;
@@ -857,8 +855,13 @@ const coop = online(
     clearInterval(timer);
     timer = window.setInterval(() => {
       const now = performance.now();
-      if (!coop.panel.open && now - dayStart >= config.daySeconds * 1000) {
-        dayStart = now;
+      clock.update(now);
+      if (
+        clock.speed &&
+        !coop.panel.open &&
+        clock.elapsed(now) >= config.daySeconds * 1000
+      ) {
+        clock.next(now);
         commit({ type: "day" });
       }
     }, 500);
@@ -988,8 +991,15 @@ function hud() {
   labels = [];
   neighborhoods.refresh();
   if (city.gov) {
-    label(hall, town.title, 1.58, true);
-    labels.at(-1)!.node.title = town.title;
+    label(
+      hall,
+      city.gov.waste ? town.title + " · Atık " + city.gov.waste : town.title,
+      1.58,
+      true,
+    );
+    labels.at(-1)!.node.title = city.gov.waste
+      ? ix.trash + " · " + city.gov.waste
+      : town.title;
     if (city.gov.site) label(sites[city.gov.site], town.landfill, 1.3, true);
   }
   for (const d of city.pacts ?? [])
@@ -1048,7 +1058,15 @@ function hud() {
             }
           : badge(view, p, report, city.rate);
       if (!info) continue;
-      label(p, info.text, 0.78, true);
+      const house = report.houses.get(p);
+      label(
+        p,
+        view === "happy" && house
+          ? mood(house.happy).icon + " " + info.text
+          : info.text,
+        0.78,
+        true,
+      );
       const node = labels.at(-1)!.node;
       node.className = "mood metric";
       node.style.background = info.color;
@@ -1058,28 +1076,17 @@ function hud() {
     for (const p of Object.values(city.board))
       if (!p.incident && building(p.kind) && !report.active.has(key(p)))
         label(p, "!", p.kind === "flats" ? 1.4 + p.level * 0.335 : 1.25);
-    let uncollected = city.gov?.waste ?? 0;
+
     for (const [p, h] of report.houses) {
       const status = mood(h.happy);
       const floors =
         houseStyles[p.kind as keyof typeof houseStyles][0] + p.level - 1;
-      const waste = uncollected > 0;
-      if (waste) uncollected -= Math.ceil(h.residents / 4);
-      label(
-        p,
-        waste ? "🗑️ " + status.icon : status.icon,
-        0.75 + 0.335 * floors,
-        true,
-      );
+      label(p, "%" + h.happy, 0.75 + 0.335 * floors, true);
       const node = labels.at(-1)!.node;
-      node.className = waste ? "mood waste" : "mood";
-      node.title =
-        (waste ? ix.trash + " · " : "") +
-        status.icon +
-        " %" +
-        h.happy +
-        " · 🪙 " +
-        Math.round(h.tax);
+      node.className = "mood";
+      node.dataset.calm = String(h.happy >= 40);
+
+      node.title = status.icon + " %" + h.happy + " · 🪙 " + Math.round(h.tax);
       node.setAttribute("aria-label", node.title);
     }
     const marked = new Set<string>();
@@ -1106,8 +1113,13 @@ function hud() {
       }
     }
   }
+  wasteAlert.hidden = !city.gov?.waste;
+  wasteAlert.textContent = "Atık stoku · " + (city.gov?.waste ?? 0) + " ↗";
   const b = report;
-  stats.innerHTML = `<b><i id="skyBadge">☀️</i> ${eco.day} ${city.day}</b> <b>👥 ${b.people}</b> <b>🙂 %${b.happiness}</b> <b>🪙 ${signed(b.net)}</b> ▾`;
+  stats.innerHTML = `<b><i id="skyBadge">☼</i> ${eco.day} ${city.day}</b>
+   <b><span>Nüfus</span> ${b.people.toLocaleString("tr-TR")}</b>
+   <b><span>Mutluluk</span> %${b.happiness}</b>
+   <b class="${b.net < 0 ? "loss" : "gain"}"><span>Günlük net</span> ${signed(b.net)}</b> ▾`;
   stats.title =
     eco.budget + " · " + ct57.title + " · " + ct57.names[rank(city.peak)];
   if (panel.open) renderPanel();
@@ -1385,6 +1397,37 @@ function openPanel(which: typeof mode) {
   panel.showModal();
 }
 stats.onclick = () => openPanel("budget");
+const shortcuts = [
+  [
+    "shops",
+    "Ticaret",
+    "M3 10l2-7h14l2 7M3 10q3 5 6 0 3 5 6 0 3 5 6 0M5 13v8h14v-8M10 21v-6h4v6",
+  ],
+  ["public", "Hizmetler", "M2 9l10-6 10 6H2M5 12v6m5-6v6m4-6v6m5-6v6M2 21h20"],
+] as const;
+function openGroup(value: typeof group) {
+  group = value;
+  sub = value === "public" ? "education" : "retail";
+  openPanel("catalog");
+}
+for (const [id, title, path] of shortcuts) {
+  const shortcut = document.createElement("button");
+  shortcut.id = "quick-" + id;
+  shortcut.innerHTML = `<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="${path}"/></svg>${title}`;
+  shortcut.onclick = () => openGroup(id);
+  el("decor").before(shortcut);
+}
+for (const [index, b] of Array.from(
+  document.querySelectorAll<HTMLButtonElement>("section button"),
+).entries()) {
+  b.dataset.key = String(index + 1);
+  b.title = b.innerText.trim() + "  [" + (index + 1) + "]";
+}
+const wasteAlert = document.createElement("button");
+wasteAlert.id = "wasteAlert";
+wasteAlert.hidden = true;
+wasteAlert.onclick = () => coop.government();
+document.body.append(wasteAlert);
 
 const greenRoads = layer(scene, true, true);
 let suggested: Piece | undefined,
@@ -1585,7 +1628,7 @@ life.reset(
   routine(city.board, report, city.day, city.seed ?? 0),
   city.day,
 );
-life.update(performance.now());
+life.update(clock.motion(performance.now()));
 hud();
 
 function refresh() {
@@ -1594,13 +1637,23 @@ function refresh() {
   busPreview = undefined;
   dirty = true;
   money.textContent = "🪙 " + city.cash.toLocaleString("tr-TR");
+  for (const [id] of shortcuts)
+    el("quick-" + id).setAttribute(
+      "aria-pressed",
+      String(
+        building(tool) &&
+          (id === "shops"
+            ? shop(tool) || plant(tool)
+            : !home(tool) && !shop(tool) && !plant(tool)),
+      ),
+    );
   for (const k of Object.keys(buttons))
     el(k).setAttribute(
       "aria-pressed",
       String(
         k === tool ||
           (k === "decor" && tool === "grade" && !!sculpt) ||
-          (k === "catalog" && building(tool)),
+          (k === "catalog" && home(tool)),
       ),
     );
   el("undo").title =
@@ -1848,6 +1901,7 @@ function choose(k: Tool | "move") {
   moving = undefined;
   batch = undefined;
   tool = k;
+  setGrid(k !== "move");
   el("turn").textContent =
     tool === "road" ? ["→", "↓", "←", "↑"][turn] : "↻ " + ui.turn;
   anchor = draft = null;
@@ -1904,7 +1958,7 @@ function commit(cmd: Parameters<typeof execute>[1]) {
     Object.keys(next.board).some(
       (k) => next.board[k].level !== city.board[k].level,
     );
-  if (cmd.type === "day" && city.day % 5 === 0 && soloName) {
+  if (cmd.type === "day" && city.day % 5 === 0 && soloName && !demoCity) {
     try {
       checkpoint({ title: soloName, city, camera: state });
     } catch {
@@ -1933,6 +1987,7 @@ function commit(cmd: Parameters<typeof execute>[1]) {
       ground(city),
       routine(city.board, report, city.day, city.seed ?? 0),
       city.day,
+      clock.motion(performance.now()),
     );
   if (cmd.type !== "day") draft = null;
   refresh();
@@ -1954,7 +2009,7 @@ for (const k of Object.keys(buttons) as Button[])
         : k === "road"
           ? openPanel("roads")
           : k === "catalog"
-            ? openPanel("catalog")
+            ? openGroup("homes")
             : choose(k);
 el("online").addEventListener("click", saveGame);
 el("turn").onclick = spin;
@@ -2248,6 +2303,7 @@ function draw() {
           t.z + 21,
         ].join(" · ")
       : tr.hint);
+  output.classList.toggle("idle", tool === "move" && !t && !tip);
   const item = t ? city.board[key(t)] : undefined;
   const owner = item?.shared ? civic.public : coop.owner(item?.owner);
   const foreign = coop.active && item?.owner !== coop.uid;
@@ -2296,6 +2352,7 @@ function draw() {
   const placed: { x: number; y: number; w: number }[] = [];
   for (const { node, point, height } of labels) {
     if (
+      node.dataset.calm === "true" ||
       (node.classList.contains("wardLabel") &&
         !neighborhoods.active &&
         (scale > 0.95 || view !== "off")) ||
@@ -2348,7 +2405,7 @@ const walker = walking(
   () => {
     scene.fog = null;
     parcel.group.visible = true;
-    setGrid(true);
+    setGrid(tool !== "move");
     keys.clear();
     dirty = true;
   },
@@ -2395,6 +2452,31 @@ window.onkeydown = (e) => {
     namesUI.modal.open
   )
     return;
+  if (
+    document.querySelector("dialog[open]") ||
+    e.target instanceof HTMLInputElement ||
+    e.target instanceof HTMLTextAreaElement
+  )
+    return;
+  if (
+    !photo &&
+    !e.ctrlKey &&
+    !e.altKey &&
+    !e.metaKey &&
+    !e.repeat &&
+    /^Digit[1-8]$/.test(e.code)
+  ) {
+    const button = document.querySelector<HTMLButtonElement>(
+      'section button[data-key="' + e.code.slice(-1) + '"]',
+    );
+    if (button?.offsetWidth) button.click();
+    return;
+  }
+  if (e.code === "Space" && soloName && !coop.active && !photo) {
+    e.preventDefault();
+    if (!e.repeat) clock.toggle();
+    return;
+  }
   if (photo && e.code === "Escape") {
     setPhoto(false);
     return;
@@ -2672,8 +2754,9 @@ function rebuild() {
     ground(city),
     routine(city.board, report, city.day, city.seed ?? 0),
     city.day,
+    clock.motion(performance.now()),
   );
-  life.update(performance.now());
+  life.update(clock.motion(performance.now()));
   renderer.shadowMap.needsUpdate = true;
 }
 
@@ -2696,7 +2779,7 @@ function setPhoto(on: boolean) {
   if (on) choose("move");
   document.body.classList.toggle("photo", on);
   parcel.group.visible = !on;
-  setGrid(!on);
+  setGrid(!on && tool !== "move");
   draw();
 }
 el("leavePhoto").onclick = () => setPhoto(false);

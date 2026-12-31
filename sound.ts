@@ -39,7 +39,10 @@ export function sound(button: HTMLButtonElement) {
   }
   let muted = localStorage.getItem("quiet") === "1";
   function display() {
-    button.textContent = muted ? "🔇" : "🎵";
+    button.innerHTML =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" width="20" height="20" stroke-width="1.7"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="' +
+      (muted ? "M16 9l6 6m0-6l-6 6" : "M16 8q4 4 0 8m3-11q7 7 0 14") +
+      '"/></svg>';
     button.title = muted ? tr.unmute : tr.mute;
     button.setAttribute("aria-label", button.title);
   }

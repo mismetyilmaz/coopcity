@@ -1,7 +1,7 @@
 import type { Board, Piece, Point } from "./city.ts";
 import { key, adjacent, fixed, joined } from "./network.ts";
 import { config, roads, building } from "./config.ts";
-import { occupied, squares } from "./plots.ts";
+import { occupied } from "./plots.ts";
 export type Alignment = "free" | "arc" | "circle";
 export const position = (p: Piece) => p.trace ?? p;
 export const distance = (a: Point, b: Point) =>
@@ -112,15 +112,6 @@ export function rotary(board: Board, c: Point, owner?: string) {
     };
   });
   return cost;
-}
-export function openAccess(board: Board) {
-  return !Object.values(board).some(
-    (p) =>
-      building(p.kind) &&
-      !squares(p).some((c) =>
-        adjacent(c).some((n) => board[key(n)]?.kind === "road"),
-      ),
-  );
 }
 export function validAlignment(board: Board) {
   const lots = occupied(board);

@@ -47,7 +47,11 @@ export function climate(
     look === "auto"
       ? Math.min(
           1,
-          Math.max(0, (phase - 0.46) / 0.08, (0.04 - phase) / 0.08),
+          Math.max(
+            0,
+            (phase - 0.46) / 0.08,
+            day === 1 ? 0 : (0.04 - phase) / 0.08,
+          ),
           Math.max(0, (1.04 - phase) / 0.08),
         )
       : look === "night"
