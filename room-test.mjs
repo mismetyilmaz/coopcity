@@ -867,3 +867,113 @@ test("6.2 defterinde farklı vergi oranları ve destek aynı bakiyelerle yeniden
   assert.equal(balance62(r, "a").credit, 3);
   assert.deepEqual(replay().players, r.players);
 });
+
+function marketRoom() {
+  const r = economyRoom();
+  r.city = { ...r.city, competition: {} };
+  play(r, "a", "bakery", 9, -7);
+  play(r, "b", "cafe", 11, -7);
+  return r;
+}
+const sales63 = (r, x = 9, z = -7) =>
+  finances53(
+    r.city.board,
+    r.city.rate,
+    undefined,
+    false,
+    true,
+    true,
+    false,
+    true,
+    true,
+    r.city.localRates,
+    true,
+  ).commerce.records.get(r.city.board[x + "," + z]);
+const pricing63 = (r, id, x, price) =>
+  send(r, id, { type: "pricing", at: { x, z: -7 }, price });
+test("Çarşı · ortak talep bir kez sayılır ve fiyat rekabeti satışları değiştirir", () => {
+  const r = marketRoom(),
+    a = sales63(r),
+    b = sales63(r, 11);
+  assert.equal(a.clients, 4);
+  assert.equal(b.clients, 4);
+  assert.equal(a.visitors, 2);
+  assert.equal(a.potential, 8);
+  assert.equal(a.rivals.size, 1);
+  assert(a.income < a.soloIncome);
+  pricing63(r, "a", 9, "low");
+  assert.equal(sales63(r).clients, 6);
+  assert.equal(sales63(r, 11).clients, 2);
+  assert(sales63(r, 11).income < b.income);
+  assert.throws(() => pricing63(r, "b", 9, "high"), /owner/);
+  assert.throws(() => pricing63(r, "a", 9, "fake"));
+  play(r, "b", "remove", 11, -7);
+  assert.equal(sales63(r).clients, 8);
+  assert.equal(sales63(r).rivals.size, 0);
+});
+test("Çarşı · ilgisiz sektörler ayrı talep alır ve 6.2 algoritması değişmez", () => {
+  const r = marketRoom();
+  const legacy = balance62(r, "a").commerce.records.get(r.city.board["9,-7"]);
+  assert.equal(legacy.clients, 8);
+  play(r, "b", "market", 11, -9);
+  assert.equal(sales63(r, 11, -9).clients, 8);
+  assert.equal(sales63(r, 11, -9).rivals.size, 0);
+  assert.equal(sales63(r).clients + sales63(r, 11).clients, 8);
+});
+test("Çarşı · işletme gelişimi ve mahalle başarıları gün kapanışında kaydedilir", () => {
+  const r = marketRoom();
+  const cash = r.players.a.cash;
+  const expected = finances53(
+    r.city.board,
+    r.city.rate,
+    "a",
+    false,
+    true,
+    true,
+    false,
+    true,
+    true,
+    r.city.localRates,
+    true,
+  ).net;
+  apply(r, "a", { type: "tick" }, 30000);
+  assert.equal(r.players.a.cash, cash + expected + (r.city.story.paid.a ?? 0));
+  for (let i = 2; i <= 13; i++) apply(r, "a", { type: "tick" }, i * 30000);
+  assert.equal(r.city.board["9,-7"].level, 3);
+  assert.equal(r.city.competition.a.visits, 52);
+  assert(r.city.competition.a.star);
+  assert.equal(r.city.competition.b.visits, 52);
+});
+test("Çarşı · eski oda yeni olayla yükselir, fiyat ve ziyaretler tekrar oynatılır", () => {
+  const events = [];
+  const add = (uid, action, v = 26, time = 0) =>
+    events.push({
+      n: events.length,
+      time,
+      uid,
+      join: action.type === "join",
+      body: JSON.stringify({
+        action,
+        title: "Çarşı",
+        seed: 21,
+        v,
+        seq: events.filter((e) => e.uid === uid && !e.join).length + 1,
+      }),
+    });
+  add("a", { type: "join", name: "Ada", boulevard: true }, 25);
+  add("a", { type: "settle", name: "Kent", slot: 4 }, 25);
+  for (const [type, z] of [
+    ["house", -8],
+    ["cafe", -7],
+  ])
+    add("a", { type: "play", cmd: { type, turn: 0, at: { x: 9, z } } }, 25);
+  const old = events.reduce(step, undefined);
+  assert.equal(old.city.competition, undefined);
+  add("a", { type: "pricing", at: { x: 9, z: -7 }, price: "high" });
+  add("a", { type: "tick" }, 26, 30000);
+  const r = events.reduce(step, undefined);
+  assert.equal(r.city.competition.a.visits, 4);
+  assert.equal(r.city.board["9,-7"].price, "high");
+  assert.deepEqual(events.reduce(step, undefined).players, r.players);
+  assert(!old.city.competition);
+});

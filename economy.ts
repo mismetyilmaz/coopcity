@@ -1,4 +1,5 @@
 import { grants, type Grant } from "./municipal.ts";
+import { retail } from "./config.ts";
 import { isTrack } from "./rail.ts";
 import { employment, adults, population } from "./families.ts";
 import { workforce, beauty } from "./config.ts";
@@ -46,6 +47,7 @@ export function budget(
   jobs = false,
   production = false,
   localRates?: City["localRates"],
+  competition = false,
 ) {
   const active = connected(board);
   const routes = legacyRadius ? undefined : served(board, active);
@@ -55,7 +57,7 @@ export function budget(
   const localRate = (p: Piece) =>
     p.owner ? (localRates?.[p.owner] ?? rate) : rate;
   const base = production
-    ? trade(board, all, active, labor.employers, rate)
+    ? trade(board, all, active, labor.employers, rate, competition)
     : undefined;
   const commerce =
     base && localRates
@@ -66,6 +68,9 @@ export function budget(
               p,
               {
                 ...r,
+                soloIncome:
+                  r.soloIncome *
+                  (c.rates[localRate(p)].factor / c.rates[rate].factor),
                 income:
                   r.income *
                   (c.rates[localRate(p)].factor / c.rates[rate].factor),
@@ -202,9 +207,28 @@ export function advance(city: City): City {
     !!city.jobs,
     !!city.production,
     city.localRates,
+    !!city.competition,
   );
+  const competition = city.competition ? { ...city.competition } : undefined;
   const board = { ...city.board };
   for (const [id, p] of Object.entries(board)) {
+    if (competition && p.owner && shop(p.kind)) {
+      const sales = b.commerce?.records.get(p);
+      if (!sales || !sales.clients) continue;
+      const score = competition[p.owner] ?? { visits: 0, star: false };
+      const progress = p.progress + sales.clients;
+      const goal = retail.targets[p.level - 1];
+      if (goal)
+        board[id] =
+          progress >= goal
+            ? { ...p, level: p.level + 1, progress: progress - goal }
+            : { ...p, progress };
+      competition[p.owner] = {
+        visits: score.visits + sales.clients,
+        star: score.star || board[id].level === 3,
+      };
+      continue;
+    }
     const info = b.houses.get(p);
     if (!info && p.progress) board[id] = { ...p, progress: 0 };
     if (!info || p.level >= c.levels.length) continue;
@@ -216,6 +240,7 @@ export function advance(city: City): City {
   }
   return {
     ...city,
+    ...(competition ? { competition } : {}),
     board,
     day: city.day + 1,
     cash: Math.max(0, city.cash + b.net),

@@ -925,3 +925,28 @@ export const town62 = {
   none: "Henüz hizmet alan ev yok.",
   choose: "Vergi seçmek için önce bir mahalleye yerleş.",
 };
+
+export const bazaarText = {
+  title: "Çarşı",
+  visits: "toplam ziyaret",
+  master: "Usta esnaf",
+  favorite: "Mahalle favorisi",
+  unlock: "50 ziyaret",
+  third: "3. seviye",
+  hint: "Yakınlık, çalışanlar, seviye ve fiyat müşteri çeker. Her ziyaret bir puan. Fiyat değişikliği hemen uygulanır.",
+  empty: "İlk dükkânını yola bağladığında satışlar burada görünecek.",
+  low: "İndirim",
+  normal: "Standart",
+  high: "Premium",
+  income: "günlük",
+  visitors: "komşudan",
+  clients: "müşteri",
+  solo: "Rakipsiz gelir tahmini",
+  rivals: "Rakip",
+  none: "Bu bölgede rakip yok",
+  level: "Sv.",
+  staff: "çalışan",
+  total: "erişilebilir",
+  price: "Fiyat",
+  next: "sonraki seviye",
+};

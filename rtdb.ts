@@ -37,6 +37,7 @@ function upgraded(room: Room) {
 export function step(before: Room | undefined, e: Event) {
   const { action, title, seq, v: wire, seed } = JSON.parse(e.body);
   const protocol =
+    wire === 26 ||
     wire === 25 ||
     wire === 24 ||
     wire === 23 ||
@@ -93,13 +94,18 @@ export function step(before: Room | undefined, e: Event) {
     first.city.jobs = protocol === 12 || protocol === 13;
     first.city.production = protocol === 13;
     first.strictLedger = version === 10;
-    if (wire === 24 || wire === 25) first.city = begin(first.city, true);
-    if ((wire === 24 || wire === 25) && action.boulevard === true)
+    if (wire === 26 || wire === 24 || wire === 25)
+      first.city = begin(first.city, true);
+    if (
+      (wire === 26 || wire === 24 || wire === 25) &&
+      action.boulevard === true
+    )
       first.city = boulevard(first.city);
-    if (wire === 25) {
+    if (wire === 26 || wire === 25) {
       first.protectLinks = true;
       if (first.city.boulevard) first.city.localRates = {};
     }
+    if (wire === 26 && first.city.boulevard) first.city.competition = {};
     return first;
   }
   // The city reducer returns immutable boards. Copy only the mutable wallet and log data.
@@ -122,12 +128,17 @@ export function step(before: Room | undefined, e: Event) {
   if (protocol === 13 && !r.city.production)
     r.city = { ...r.city, jobs: true, production: true };
   if (protocol === 12 && !r.city.jobs) r.city = { ...r.city, jobs: true };
-  if (wire === 25 && !r.protectLinks) {
+  if ((wire === 26 || wire === 25) && !r.protectLinks) {
     r.protectLinks = true;
     if (r.city.boulevard) r.city = { ...r.city, localRates: {} };
     r.rev++;
   }
-  if ((wire === 25 || wire === 24) && !r.city.story) r.city = begin(r.city);
+  if (wire === 26 && r.city.boulevard && !r.city.competition) {
+    r.city = { ...r.city, competition: {} };
+    r.rev++;
+  }
+  if ((wire === 26 || wire === 25 || wire === 24) && !r.city.story)
+    r.city = begin(r.city);
   const changed = apply(r, e.uid, action, e.time, seq);
   // Keep the original allocation when replaying historical joins.
   if (
@@ -144,8 +155,15 @@ export function step(before: Room | undefined, e: Event) {
 // Returning members can inspect the new economy before the first new event.
 function liveView(room: Room) {
   const current = upgraded(room);
-  return current.city.boulevard && !current.city.localRates
-    ? { ...current, city: { ...current.city, localRates: {} } }
+  return current.city.boulevard && !current.city.competition
+    ? {
+        ...current,
+        city: {
+          ...current.city,
+          localRates: current.city.localRates ?? {},
+          competition: {},
+        },
+      }
     : current;
 }
 export function channel(db: Database, uid: string, code: string) {
@@ -210,7 +228,7 @@ export function channel(db: Database, uid: string, code: string) {
           action,
           title,
           seq,
-          v: 25,
+          v: 26,
           seed:
             n === 0
               ? crypto.getRandomValues(new Uint32Array(1))[0] || 1

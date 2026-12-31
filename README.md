@@ -1,6 +1,6 @@
 # Çiykent • Söğüt Vadisi
 
-Sürüm 6.2. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
+Sürüm 6.3. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
 
 ## Ana menü
 
@@ -333,7 +333,7 @@ Yapılar → İşyerleri → Üretim sekmesinden tesis seç. Üst çubuktan büt
 | Pamuk tarlası | Dokuma atölyesi | Giyim mağazası | 36 / 44 |
 | Oduncu kampı | Kereste fabrikası | Mobilyacı | 52 / 60 |
 
-Her sakin, yol erişim sınırı içindeki her mağaza türü için en yakın işletmenin bir müşterisi sayılır. Eşit uzaklıkta önce x, sonra z koordinatı küçük olan kazanır. Müşterisi olmayan mağaza vergi getirmez. İş pozisyonu başına dört müşteride talep çarpanı en yüksek değerine ulaşır. Personel çarpanı %25 ile %100 arasındadır. Her işyerine sırayla personel atanır.
+Klasik ve tek kişilik oyunda her sakin, yol erişim sınırı içindeki her mağaza türü için en yakın işletmenin bir müşterisi sayılır. Eşit uzaklıkta önce x, sonra z koordinatı küçük olan kazanır. Müşterisi olmayan mağaza vergi getirmez. İş pozisyonu başına dört müşteride talep çarpanı en yüksek değerine ulaşır. Personel çarpanı %25 ile %100 arasındadır. Her işyerine sırayla personel atanır.
 
 Her üretim tesisi dört kişi çalıştırır. Her çalışan günde sekiz birim üretir. Üretim tesisinin taban vergisi dolulukla orantılıdır. Günlük ihtiyaçlar şehir genelinde paylaşılır. Ham madde işleme tesisleri arasında, işlenen ürünler mağazalar arasında taleple orantılı dağıtılır. Eksik miktar otomatik ithal edilir. İthalat için kasadan ayrıca para çekilmez. Günlük üretim fazlası stoklanmaz. Fiziksel nakliye simülasyonu yoktur.
 
@@ -522,3 +522,21 @@ Tatlı Rekabet odasında günlük göstergeye dokun. **Mahallemin vergisi** ile 
 Tüm çevrimiçi odalarda komşuya ait veya ortak bir binanın son dış bağlantısını kesen işlemler reddedilir. Önce ikinci bir güzergâh bağla. Tek kişilik oyunda kurallar değişmedi.
 
 Olay defteri sürümü 25. Eski olaylar kendi kurallarıyla okunur. Birlikte oynayan herkes sayfayı yenilemeli. Firebase kuralları değişmedi. Yerel Firebase emülatörleri ve 127.0.0.1:4181 üzerinde üretim derlemesi açıkken `node municipal-test.mjs` ile iki komşu ve üçüncü oyuncunun bütçe ekranı sınanır.
+
+## 6.3 • Çarşı
+
+Tatlı Rekabet odasında üstteki gün göstergesine dokun ve **Mahalle bütçem → Çarşı** bölümünü aç. Yola bağlı işletmelerden seninkiler önce görünür. Her kartta işletmenin günlük müşteri sayısı, ulaşabildiği toplam talep, komşu mahallelerden gelenler, çalışan sayısı, rakipler ve gelir görünür. Rakipsiz gelir tahmini aynı personel, yerel tedarik oranı, fiyat, vergi ve seviyede, erişilebilen tüm talebi bu işletmenin aldığı varsayımıyla hesaplanır.
+
+| Fiyat | Tercih ağırlığı | Gelir çarpanı |
+|---|---:|---:|
+| İndirim | ×1,75 | ×0,80 |
+| Standart | ×1 | ×1 |
+| Premium | ×0,55 | ×1,15 |
+
+Fiyatı yalnızca sahibi değiştirebilir. Sonuç ekranda hemen görünür. Gün bittiğinde o anki değerlerle gelir ve ziyaretler kaydedilir. Her aktif evin her alışveriş kategorisinde nüfusu kadar günlük ziyareti vardır. Market ile AVM, kafe ile dondurmacı, pastane ve fırın, ayrıca restoran ile pizzacı ve hamburgerci kendi gruplarında yarışır. Kalan işletmeler kendi türleriyle yarışır. Aynı oyuncunun dükkânları da birbirine rakip olabilir.
+
+Her ev için yol üzerinden ulaşılabilen işletmelerin tercih ağırlığı fiyat, personel doluluğu ve seviyeye göre artar, yol mesafesine göre azalır. Tam ziyaretler en büyük kalan yöntemiyle dağıtılır. Eşitlikte önce x sonra z koordinatı kullanılır. Müşteri hesabı simülasyondaki nüfusa dayanır. Sokaktaki görsel yayalar ayrı hareket eder.
+
+İşletme 12 ziyarette ikinci seviyeye, 32 ek ziyarette üçüncü seviyeye çıkar. Her seviye taban gelire ve tercih ağırlığına %15 ekler. Başarılar mahallede toplam 50 ziyarette **Mahalle favorisi**, ilk üçüncü seviye işletmede **Usta esnaf** olarak açılır. Bunlar rozetlerdir. Ek para vermez.
+
+Olay defteri sürümü 26. 6.2 ve önceki kayıtların geçmiş günleri eski kurallarıyla okunur. Yeni rekabet hesapları Tatlı Rekabet odalarında uygulanır. Her oyuncu sayfayı yenilemeli. Firebase kuralları değişmedi. Yerel Firebase emülatörleri ve 127.0.0.1:4181 üzerinde üretim derlemesiyle `node bazaar-test.mjs` bir fırın ve kafenin müşteri paylaşımını üç ekran boyutunda sınar.

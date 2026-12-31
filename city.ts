@@ -65,6 +65,7 @@ export type Build = {
   turn: number;
 };
 export type Piece = Point & {
+  price?: Rate;
   stopOrder?: number;
   bus?: number;
   trace?: Point;
@@ -139,6 +140,7 @@ type Change = {
 };
 export type City = {
   boulevard?: boolean;
+  competition?: Record<string, { visits: number; star: boolean }>;
   localRates?: Record<string, Rate>;
   story?: Story;
   wards?: Ward[];
@@ -914,6 +916,7 @@ function checkedPlan(
       ...(home(src.kind)
         ? { family: identity(src, city.seed), arrived: src.arrived }
         : {}),
+      ...(src.price ? { price: src.price } : {}),
       paid: src.paid,
       owner: src.owner,
       names: src.names,
@@ -1010,6 +1013,7 @@ function perform(
           ...board[id],
           level: city.board[id].level,
           progress: city.board[id].progress,
+          ...(city.board[id].price ? { price: city.board[id].price } : {}),
         };
     if (last.moved) {
       const [from, to] = last.moved;
@@ -1019,6 +1023,7 @@ function perform(
         ...board[from],
         level: dst.level,
         progress: dst.progress,
+        ...(dst.price ? { price: dst.price } : {}),
       };
     }
     if (last.ids) {

@@ -1,3 +1,5 @@
+import { allocate, consider, type Demand } from "./customers.ts";
+import { retail } from "./config.ts";
 import type { Board, Piece } from "./city.ts";
 import {
   chains,
@@ -13,6 +15,10 @@ import { walk, range } from "./reach.ts";
 import { adjacent, key } from "./network.ts";
 import { occupied } from "./plots.ts";
 export type Business = {
+  potential: number;
+  visitors: number;
+  rivals: Set<Piece>;
+  soloIncome: number;
   clients: number;
   output: number;
   demand: number;
@@ -21,23 +27,25 @@ export type Business = {
   income: number;
   bonus: number;
 };
-const cache = new WeakMap<Board, Map<Rate, ReturnType<typeof compute>>>();
+const cache = new WeakMap<Board, Map<string, ReturnType<typeof compute>>>();
 export function trade(
   board: Board,
   all: Piece[],
   active: Set<string>,
   staff: Map<Piece, number>,
   rate: Rate,
+  competition = false,
 ) {
   let rates = cache.get(board);
   if (!rates) {
     rates = new Map();
     cache.set(board, rates);
   }
-  let data = rates.get(rate);
+  const id = rate + String(competition);
+  let data = rates.get(id);
   if (!data) {
-    data = compute(board, all, active, staff, rate);
-    rates.set(rate, data);
+    data = compute(board, all, active, staff, rate, competition);
+    rates.set(id, data);
   }
   return data;
 }
@@ -47,7 +55,9 @@ function compute(
   active: Set<string>,
   staff: Map<Piece, number>,
   rate: Rate,
+  competition: boolean,
 ) {
+  const demand: Demand = new Map();
   const used = occupied(board),
     records = new Map<Piece, Business>();
   const closest = new Map<
@@ -60,6 +70,10 @@ function compute(
   for (const p of places) {
     records.set(p, {
       clients: 0,
+      potential: 0,
+      visitors: 0,
+      rivals: new Set(),
+      soloIncome: 0,
       output: 0,
       demand: 0,
       local: 0,
@@ -74,12 +88,17 @@ function compute(
       for (const q of adjacent(board[id])) {
         const h = used[key(q)];
         if (!h || !home(h.kind) || !active.has(key(h))) continue;
+        if (competition) {
+          consider(demand, h, p, distance);
+          continue;
+        }
         const id = p.kind + ":" + key(h);
         if ((closest.get(id)?.distance ?? Infinity) > distance)
           closest.set(id, { distance, store: p, count: population(h) });
       }
     }
   }
+  if (competition) allocate(demand, records, staff);
   for (const { store, count } of closest.values())
     records.get(store)!.clients += count;
   const workers = (p: Piece) => staff.get(p) ?? 0;
@@ -145,6 +164,19 @@ function compute(
           Math.min(1, r.clients / (capacity(p) * rules.clientsPerSlot))
         : 0;
     r.income = tax * (1 + r.bonus) * config.rates[rate].factor;
+    if (competition && shop(p.kind)) {
+      const modifier =
+        retail.prices[p.price ?? "normal"].revenue *
+        (1 + retail.levelBonus * (p.level - 1));
+      r.income *= modifier;
+      r.soloIncome =
+        config.shops[p.kind].tax *
+        (rules.baseStaff + (1 - rules.baseStaff) * ratio) *
+        Math.min(1, r.potential / (capacity(p) * rules.clientsPerSlot)) *
+        (1 + r.bonus) *
+        config.rates[rate].factor *
+        modifier;
+    }
   }
   return { records, totals };
 }

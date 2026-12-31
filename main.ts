@@ -1,3 +1,5 @@
+import { bazaar } from "./bazaar";
+import { bazaarText } from "./tr";
 import { town62 } from "./tr";
 import { climate, ambience, looks, type Look } from "./climate";
 import { atmosphere } from "./atmosphere";
@@ -911,6 +913,7 @@ function hud() {
     !!city.jobs,
     !!city.production,
     city.localRates,
+    !!city.competition,
   );
   pins.replaceChildren();
   labels = [];
@@ -1134,6 +1137,8 @@ function renderPanel() {
   const local = city.localRates;
   const myRate = local?.[coop.uid] ?? city.rate;
   const mine = city.wards?.find((w) => w.owner === coop.uid);
+  const shopOpen =
+    panel.querySelector<HTMLDetailsElement>("#bazaar")?.open ?? false;
   const opened = panel.querySelector<HTMLDetailsElement>("#publicLedger")?.open;
   const wardName = (id?: string) =>
     [city.wards?.find((w) => w.owner === id)?.name, coop.owner(id)]
@@ -1223,6 +1228,8 @@ function renderPanel() {
       }
       details.append(row);
     }
+    if (city.competition && b.commerce)
+      wrap.append(bazaar(city, b, coop.uid, wardName, shopOpen, coop.pricing));
     wrap.append(details);
   }
 }
@@ -1314,7 +1321,22 @@ function inspect(p: Point) {
     );
     const line = plant(k)
       ? st.output + " " + sale.output + " " + st.units
-      : st.customers + " " + sale.clients + reachText(k);
+      : st.customers +
+        " " +
+        sale.clients +
+        reachText(k) +
+        (city.competition
+          ? "\n" +
+            bazaarText.level +
+            " " +
+            item.level +
+            " · " +
+            bazaarText[item.price ?? "normal"] +
+            " · " +
+            bazaarText.rivals +
+            " " +
+            sale.rivals.size
+          : "");
     const chain = link
       ? " · " + ui[link.farm] + " → " + ui[link.mill] + " → " + ui[link.store]
       : "";

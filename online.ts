@@ -464,6 +464,8 @@ export function online(
     if (room) note(t.offline);
   });
   return {
+    pricing: (at: Point, price: import("./config").Rate) =>
+      act({ type: "pricing", at: { x: at.x, z: at.z }, price }),
     grow: (tier: number, price: number) => act({ type: "grow", tier, price }),
     get council() {
       return room?.council;

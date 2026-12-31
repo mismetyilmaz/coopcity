@@ -4,7 +4,7 @@ import { settle } from "./story.ts";
 import { council, guard, type Council, type CivicAction } from "./council.ts";
 import { joint, decorCost, landCost } from "./config.ts";
 import { anchor } from "./plots.ts";
-import { config, building } from "./config.ts";
+import { config, building, shop, type Rate } from "./config.ts";
 import {
   batchLimit,
   execute,
@@ -31,6 +31,7 @@ export type Room = {
 export type Command = Parameters<typeof execute>[1];
 export type Action =
   | CivicAction
+  | { type: "pricing"; at: Point; price: Rate }
   | { type: "grow"; tier: number; price: number }
   | { type: "settle"; slot: number; name: string }
   | { type: "join"; boulevard?: boolean; name: string }
@@ -271,6 +272,7 @@ export function apply(
             !!r.city.jobs,
             !!r.city.production,
             r.city.localRates,
+            !!r.city.competition,
           ).net,
       );
     r.city = settle(
@@ -287,7 +289,17 @@ export function apply(
   }
   if (a.type === "tick" || a.type === "join") return changed;
 
-  if (a.type === "grow") {
+  if (a.type === "pricing") {
+    const id = key(point(a.at)),
+      p = r.city.board[id];
+    check(r.city.competition && p && p.owner === uid && shop(p.kind), "owner");
+    check(typeof a.price === "string" && Object.hasOwn(config.rates, a.price));
+    r.city = {
+      ...r.city,
+      board: { ...r.city.board, [id]: { ...p, price: a.price } },
+    };
+    r.rev++;
+  } else if (a.type === "grow") {
     const city = extendRear(r.city, uid, a.tier, a.price);
     check(city, "rejected");
     check(me.cash >= a.price, "funds");

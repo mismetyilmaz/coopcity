@@ -414,3 +414,18 @@ export const progression = {
   ],
   editionDays: 3,
 };
+
+export const retail = {
+  prices: {
+    low: { appeal: 1.75, revenue: 0.8 },
+    normal: { appeal: 1, revenue: 1 },
+    high: { appeal: 0.55, revenue: 1.15 },
+  },
+  targets: [12, 32],
+  categories: [
+    ["market", "mall"],
+    ["cafe", "ice", "patisserie", "bakery"],
+    ["burger", "restaurant", "pizza"],
+  ],
+  levelBonus: 0.15,
+};
