@@ -1,3 +1,5 @@
+import { incidentUI } from "./incident-ui";
+import { clash } from "./tr";
 import { bazaar } from "./bazaar";
 import { bazaarText } from "./tr";
 import { town62 } from "./tr";
@@ -833,6 +835,12 @@ for (const k of Object.keys(maps) as View[]) {
   picker.append(b);
   b.onclick = () => selectMap(k);
 }
+const incidents = incidentUI(
+  () => city,
+  () => coop.uid,
+  (id) => coop.owner(id),
+  (a) => coop.incident(a),
+);
 const neighborhoods = wardUI(
   scene,
   () => city,
@@ -898,6 +906,7 @@ function selectMap(k: View) {
   draw();
 }
 function hud() {
+  incidents.refresh();
   crest.dataset.level = String(rank(city.peak) + 1);
   crest.title = ct57.title + " · " + ct57.names[rank(city.peak)];
   crest.setAttribute("aria-label", crest.title);
@@ -918,6 +927,9 @@ function hud() {
   pins.replaceChildren();
   labels = [];
   neighborhoods.refresh();
+  for (const p of Object.values(city.board))
+    if (p.incident)
+      label(p, p.incident.kind === "blaze" ? "🔥" : "🎵", 1.35, true);
   for (const w of city.wards ?? []) {
     label(middle(w), w.name, 0.55, true);
     const n = labels.at(-1)!.node;
@@ -969,7 +981,7 @@ function hud() {
     }
   } else {
     for (const p of Object.values(city.board))
-      if (building(p.kind) && !report.active.has(key(p)))
+      if (!p.incident && building(p.kind) && !report.active.has(key(p)))
         label(p, "!", p.kind === "flats" ? 1.4 + p.level * 0.335 : 1.25);
     for (const [p, h] of report.houses) {
       const status = mood(h.happy);
@@ -1080,6 +1092,19 @@ prizeToast.setAttribute("role", "status");
 document.body.append(prizeToast);
 let hidePrize = 0;
 function celebrate(old: City, next: City, id: string) {
+  const event = next.attempts?.at(-1);
+  if (event && event.target === id && event !== old.attempts?.at(-1)) {
+    prizeToast.textContent = [
+      clash.news,
+      event.kind === "party" ? clash.noise : clash.fireEvent,
+      key(event.at),
+      event.success ? clash.ok : clash.fail,
+    ].join(" · ");
+    prizeToast.hidden = false;
+    clearTimeout(hidePrize);
+    hidePrize = window.setTimeout(() => (prizeToast.hidden = true), 5000);
+    return;
+  }
   const s = next.story;
   if (!s || next.day === old.day) return;
   const coins = s.paid[id] ?? 0;
@@ -1231,6 +1256,17 @@ function renderPanel() {
     if (city.competition && b.commerce)
       wrap.append(bazaar(city, b, coop.uid, wardName, shopOpen, coop.pricing));
     wrap.append(details);
+    if (city.competition) {
+      const log = document.createElement("button");
+      log.id = "incidentLog";
+      log.textContent =
+        "📋 " + clash.log + " · " + (city.attempts?.length ?? 0);
+      log.onclick = () => {
+        panel.close();
+        incidents.open();
+      };
+      wrap.append(log);
+    }
   }
 }
 function openPanel(which: typeof mode) {
@@ -1305,6 +1341,7 @@ function inspect(p: Point) {
   if (k === "decor") return item.decor ? garden[item.decor] : ui.decor;
   if (k === "road")
     return (fixed(p) ? ui.gate + " · " : "") + tabs[item.road ?? "street"];
+  if (item.incident?.kind === "blaze") return clash.damage;
   if (!report.active.has(key(p)))
     return (
       (building(k) ? (!home(k) ? ui.closed : ui.emptyHome) : ui[k]) +
@@ -2080,7 +2117,13 @@ window.onkeydown = (e) => {
     if (e.code === "Escape") parcel.modal.close();
     return;
   }
-  if (coop.panel.open || dialog.open || panel.open || namesUI.modal.open)
+  if (
+    incidents.modal.open ||
+    coop.panel.open ||
+    dialog.open ||
+    panel.open ||
+    namesUI.modal.open
+  )
     return;
   if (photo && e.code === "Escape") {
     setPhoto(false);
@@ -2104,6 +2147,7 @@ function frame(now: number) {
   if (
     (dx || dz) &&
     !parcel.modal.open &&
+    !incidents.modal.open &&
     !coop.panel.open &&
     !dialog.open &&
     !panel.open &&
@@ -2114,6 +2158,7 @@ function frame(now: number) {
     !reduced.matches &&
     !parcel.modal.open &&
     !panel.open &&
+    !incidents.modal.open &&
     !coop.panel.open &&
     !dialog.open &&
     !namesUI.modal.open &&
@@ -2271,6 +2316,17 @@ canvas.onpointerup = (e) => {
   if (selected) {
     send({ type: "select", ...selected });
     if (city.board[key(selected)]?.kind === "fund") coop.openFund();
+    const business = city.board[key(selected)];
+    if (
+      tool === "move" &&
+      city.competition &&
+      coop.active &&
+      business &&
+      shop(business.kind) &&
+      business.owner &&
+      (business.owner !== coop.uid || business.incident)
+    )
+      incidents.open(business);
   } else send({ type: "clear" });
 };
 function pick(e: PointerEvent) {

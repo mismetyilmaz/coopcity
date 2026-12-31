@@ -1,6 +1,6 @@
 # Çiykent • Söğüt Vadisi
 
-Sürüm 6.3. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
+Sürüm 6.4a. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
 
 ## Ana menü
 
@@ -540,3 +540,16 @@ Her ev için yol üzerinden ulaşılabilen işletmelerin tercih ağırlığı fi
 İşletme 12 ziyarette ikinci seviyeye, 32 ek ziyarette üçüncü seviyeye çıkar. Her seviye taban gelire ve tercih ağırlığına %15 ekler. Başarılar mahallede toplam 50 ziyarette **Mahalle favorisi**, ilk üçüncü seviye işletmede **Usta esnaf** olarak açılır. Bunlar rozetlerdir. Ek para vermez.
 
 Olay defteri sürümü 26. 6.2 ve önceki kayıtların geçmiş günleri eski kurallarıyla okunur. Yeni rekabet hesapları Tatlı Rekabet odalarında uygulanır. Her oyuncu sayfayı yenilemeli. Firebase kuralları değişmedi. Yerel Firebase emülatörleri ve 127.0.0.1:4181 üzerinde üretim derlemesiyle `node bazaar-test.mjs` bir fırın ve kafenin müşteri paylaşımını üç ekran boyutunda sınar.
+
+## 6.4a • Mahalle rekabeti
+
+Tüm oyuncuların sayfayı yenilemesi gerekir. Gez aracında başka bir mahalleye ait işletmeye dokun. Girişimi seçip ödemeyi ayrıca onayla. İstatistiklerdeki Olay günlüğü son 50 girişimi gösterir. Tek kişilik oyunda ve klasik ortak şehirlerde sabotaj yoktur.
+
+- **Yangın** için kendi mahallende 40 sakin ve 3 aktif işletme gerekir. Yakındaki itfaiye veya kurtarma binası başarı şansını düşürür. Trafik, beş yol karesi içinde kalan yapıların ve sakinlerin oluşturduğu tahmini yüktür. Başarı halinde işletme iki oyun günü kapanır. Sahibi işletmeye dokunup yapım bedelinin %40’ını ödeyerek hemen açabilir. Beklerse kendiliğinden ücretsiz açılır.
+- **Gürültülü etkinlik** için 2 aktif işletme ve hedefin yakınında en az bir aktif komşu evi gerekir. Sekiz yol karesi içindeki parklar ve bahçeler savunma sağlar. Başarı halinde hedef oyuncunun beş kare içindeki evlerinde mutluluk iki gün boyunca 20 puan azalır. Gürültü cezaları birikmez.
+- Başarı olasılığı %15 ile %85 arasındadır. Temel fiyat yangında 300, etkinlikte 150. Ücret, temel fiyatın 1,5 eksi başarı olasılığı ile çarpılıp yuvarlanmasıyla bulunur. Her kabul edilen deneme ücreti tüketir ve tüm hedefler için 7 oyun günü bekleme başlatır. Hedef çevrimdışı olabilir. Süreler şehir günleriyle ilerler.
+- Yakalanma olasılığı %20, 15 yol karesi içinde karakol varsa %65. İsim yalnızca yakalanınca başkalarına gösterilir. Bu gizlilik oyun arayüzüyle sınırlıdır. Oda kayıtlarında oyuncu kimlikleri bulunur.
+
+RTDB kuralları değişmedi. Oyun girişim için Firebase sunucu zamanını kaydeder. İstemciler aynı kayıttan sonucu hesaplar. Kurallar oyun mantığını ve çekilişi bağımsız doğrulamadığından değiştirilmiş istemcilere karşı güvenilir hakem garantisi yoktur.
+
+Emülatörler ve 4181 portundaki yerel önizleme açıkken `node incident-test.mjs` ile paneli, `node incident-race.mjs` ile iki eşzamanlı istek ve yeniden bağlantıyı dene.

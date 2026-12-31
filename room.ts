@@ -1,3 +1,4 @@
+import { incidentCommand, type IncidentAction } from "./incidents.ts";
 import { connected } from "./network.ts";
 import { claim, extendRear } from "./boulevard.ts";
 import { settle } from "./story.ts";
@@ -30,6 +31,7 @@ export type Room = {
 };
 export type Command = Parameters<typeof execute>[1];
 export type Action =
+  | IncidentAction
   | CivicAction
   | { type: "pricing"; at: Point; price: Rate }
   | { type: "grow"; tier: number; price: number }
@@ -219,6 +221,8 @@ function play(r: Room, uid: string, cmd: Command) {
       next.localRates = { ...c.localRates, [uid]: next.rate };
     next.rate = r.city.rate;
   }
+  for (const [id, p] of Object.entries(c.board))
+    if (p.incident) check(next.board[id]?.incident === p.incident, "incident");
   guard(r, uid, next, action);
   r.players[uid].cash = next.cash;
   // Ownership replaces pieces after planning. Drop caches keyed by the draft board.
@@ -289,7 +293,9 @@ export function apply(
   }
   if (a.type === "tick" || a.type === "join") return changed;
 
-  if (a.type === "pricing") {
+  if (a.type === "attempt" || a.type === "repair")
+    incidentCommand(r, uid, a, now);
+  else if (a.type === "pricing") {
     const id = key(point(a.at)),
       p = r.city.board[id];
     check(r.city.competition && p && p.owner === uid && shop(p.kind), "owner");

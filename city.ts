@@ -65,6 +65,7 @@ export type Build = {
   turn: number;
 };
 export type Piece = Point & {
+  incident?: import("./incidents.ts").Incident;
   price?: Rate;
   stopOrder?: number;
   bus?: number;
@@ -140,6 +141,8 @@ type Change = {
 };
 export type City = {
   boulevard?: boolean;
+  attempts?: import("./incidents.ts").Attempt[];
+  nextAttempt?: Record<string, number>;
   competition?: Record<string, { visits: number; star: boolean }>;
   localRates?: Record<string, Rate>;
   story?: Story;

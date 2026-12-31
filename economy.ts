@@ -1,4 +1,5 @@
 import { grants, type Grant } from "./municipal.ts";
+import { affected, noiseLoss } from "./incidents.ts";
 import { retail } from "./config.ts";
 import { isTrack } from "./rail.ts";
 import { employment, adults, population } from "./families.ts";
@@ -50,6 +51,11 @@ export function budget(
   competition = false,
 ) {
   const active = connected(board);
+  const parties: Piece[] = [];
+  for (const p of Object.values(board)) {
+    if (p.incident?.kind === "blaze") active.delete(key(p));
+    else if (p.incident?.kind === "party") parties.push(p);
+  }
   const routes = legacyRadius ? undefined : served(board, active);
   const all = Object.values(board).filter((p) => active.has(key(p)));
   const labor = employment(board, all, production);
@@ -149,13 +155,19 @@ export function budget(
       ? (labor.jobs.get(p)?.length ?? 0) / adults(population(p))
       : 0;
     const work = Math.round(share * workforce.mood);
-    const happy = Math.min(
-      100,
-      (legacy ? 60 + bonus : c.baseMood + Math.round(c.moodPerBonus * bonus)) +
-        c.rates[rate].mood +
-        shopMood +
-        bonusDecor +
-        work,
+    const happy = Math.max(
+      0,
+      Math.min(
+        100,
+        (legacy
+          ? 60 + bonus
+          : c.baseMood + Math.round(c.moodPerBonus * bonus)) +
+          c.rates[rate].mood +
+          shopMood +
+          bonusDecor +
+          work -
+          (parties.some((q) => affected(p, q)) ? noiseLoss : 0),
+      ),
     );
     const def = c.homes[p.kind],
       factor = c.levels[p.level - 1];
@@ -237,6 +249,12 @@ export function advance(city: City): City {
       progress >= c.growthDays
         ? { ...p, level: p.level + 1, progress: 0 }
         : { ...p, progress };
+  }
+  for (const [id, p] of Object.entries(board)) {
+    if (p.incident && p.incident.until <= city.day + 1) {
+      const { incident, ...rest } = p;
+      board[id] = rest;
+    }
   }
   return {
     ...city,

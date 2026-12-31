@@ -72,12 +72,15 @@ export function atmosphere(scene: T.Scene) {
     hash(i, 4, 143),
     hash(i, 7, 598),
   ]);
+  let signals: Board[string][] = [];
   let lamps: Point[] = [],
     smoke: Board[string][] = [];
   function reset(board: Board) {
     lamps = [];
+    signals = [];
     smoke = [];
     for (const p of Object.values(board)) {
+      if (p.incident) signals.push(p);
       if (p.decor === "lamp") lamps.push(p);
       if (p.kind === "house") smoke.push(p);
       if (
@@ -118,6 +121,31 @@ export function atmosphere(scene: T.Scene) {
       night = c.night;
     solid.count = flakes.count = bulbs.count = halos.count = 0;
     halos.material.opacity = night * 0.36;
+    for (const p of signals) {
+      const { x, z } = p,
+        y = surface(x, z, cuts) + 1.15;
+      const fire = p.incident!.kind === "blaze";
+      for (let i = 0; i < 6; i++) {
+        const phase = (t * 0.85 + i / 6) % 1;
+        const size = 0.06 + (1 - phase) * 0.13;
+        box(
+          x + Math.sin(i * 4) * 0.28,
+          y + phase,
+          z + 0.24,
+          size,
+          fire ? size * 1.7 : size,
+          size,
+          fire
+            ? phase > 0.65
+              ? "#625854"
+              : i % 2
+                ? "#ff752f"
+                : "#ffd25a"
+            : ["#ff699d", "#54e9de", "#ffe78a"][i % 3],
+          phase * 5,
+        );
+      }
+    }
     for (const p of lamps) {
       if (Math.abs(p.x - at.x) > radius || Math.abs(p.z - at.z) > radius)
         continue;

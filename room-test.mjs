@@ -977,3 +977,65 @@ test("Çarşı · eski oda yeni olayla yükselir, fiyat ve ziyaretler tekrar oyn
   assert.deepEqual(events.reduce(step, undefined).players, r.players);
   assert(!old.city.competition);
 });
+
+import {quote as quote64} from "./incidents.ts";
+function attackRoom(){
+ const r=marketRoom();
+ play(r,"a","market",9,-9);
+ play(r,"a","flower",9,-10);
+ r.city.board={...r.city.board};
+ for(const z of [-13,-12,-11,-6,-5,-4,-3,-2,-1,0,1,2])r.city.board["9,"+z]={...r.city.board["9,-8"],z,level:2};
+ return r;
+}
+const offer64=(r,kind="blaze")=>quote64(r.city,"a",r.city.board["11,-7"],kind);
+function attempt64(kind,win){
+ const base=attackRoom(),d=offer64(base,kind);
+ assert.equal(d.block,undefined);
+ for(let now=1;now<160;now++){
+ const r=structuredClone(base);
+ apply(r,"a",d.action,now,r.players.a.seq+1);
+ if(r.city.attempts.at(-1).success===win){
+ assert.equal(r.players.a.cash,base.players.a.cash-d.action.fee);
+ return r;
+ }
+ }
+ assert.fail("outcome");
+}
+test("Sabotaj · kilit, sahiplik, değişen fiyat ve bakiye",()=>{
+ assert.equal(offer64(marketRoom()).block,"locked");
+ const r=attackRoom(),a=offer64(r).action,m=r.players.a.cash;
+ assert.throws(()=>send(r,"b",a));
+ assert.throws(()=>send(r,"a",{...a,fee:0}));
+ r.city.board={...r.city.board,"9,-12":{...r.city.board["9,-12"],kind:"fire"}};
+ assert(offer64(r).action.fee>a.fee);
+ assert.throws(()=>send(r,"a",a));
+ assert.equal(m,r.players.a.cash);
+ r.players.a.cash=1;
+ assert.throws(()=>send(r,"a",offer64(r).action));
+ assert(!r.city.nextAttempt);
+});
+test("Sabotaj · başarısızlık da 7 gün bekletir",()=>{
+ const r=attempt64("party",false);
+ assert.equal(offer64(r).wait,7);
+ assert.throws(()=>send(r,"a",offer64(r).action));
+ for(let i=1;i<=7;i++)apply(r,"a",{type:"tick"},i*30000);
+ assert.equal(offer64(r).wait,0);
+});
+test("Yangın · sahibi onarabilir, ikinci tahsilat engellenir",()=>{
+ const r=attempt64("blaze",true),d=r.city.board["11,-7"].incident,m=r.players.b.cash;
+ const repair={type:"repair",at:{x:11,z:-7},until:d.until};
+ assert.throws(()=>send(r,"a",repair));
+ assert.throws(()=>play(r,"b","remove",11,-7));
+ send(r,"b",repair);
+ assert.throws(()=>send(r,"b",repair));
+ assert.equal(r.players.b.cash,m-d.repair);
+ assert(!r.city.board["11,-7"].incident);
+});
+test("Gürültü · yalnız hedefin evleri etkilenir ve iki gün sonra düzelir",()=>{
+ const r=attempt64("party",true);
+ const mood=(r,x)=>finances53(r.city.board,r.city.rate).houses.get(r.city.board[x+",-8"]).happy;
+ assert.equal(mood(attackRoom(),11)-mood(r,11),20);
+ assert.equal(mood(attackRoom(),9),mood(r,9));
+ for(let i=1;i<=2;i++)apply(r,"a",{type:"tick"},i*30000);
+ assert(!r.city.board["11,-7"].incident);
+});

@@ -1571,3 +1571,11 @@ body:has(#tunnelOverlay:not([hidden])) #pins {visibility:hidden}
 #bazaar progress{width:100%;height:10px;accent-color:#297b59}
 #bazaar .rates{margin-top:8px;gap:4px}
 #bazaar .rates button{font-size:12px;min-height:44px}
+#incident{width:390px;max-width:92vw;max-height:88dvh;overflow:auto;padding:16px}
+#incident .heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#incident article,#incidentResult{background:#e6f0dc;border-radius:16px;margin:10px 0;padding:12px}
+#incident article+article{background:#f9e6cb}
+#incident :is(small,em,b,strong){display:block;margin:5px 0;line-height:1.35}
+#incident article button,#incidentLog{margin:5px 3px;min-height:44px}
+#incident #confirmIncident{background:#19604d;color:white}
+#incident summary{padding:12px 0;cursor:pointer}

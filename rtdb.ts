@@ -1,6 +1,13 @@
 import { boulevard } from "./boulevard.ts";
 import { begin } from "./story.ts";
-import { ref, get, onValue, update, type Database } from "firebase/database";
+import {
+  serverTimestamp,
+  ref,
+  get,
+  onValue,
+  update,
+  type Database,
+} from "firebase/database";
 import { fresh, square, territory } from "./city.ts";
 import { config } from "./config.ts";
 import { createRoom, apply, type Room, type Action } from "./room.ts";
@@ -236,7 +243,12 @@ export function channel(db: Database, uid: string, code: string) {
         }),
       };
       if (step(room, event) === room) return;
-      const patch: Record<string, unknown> = { ["orders/e" + n]: event };
+      const patch: Record<string, unknown> = {
+        ["orders/e" + n]:
+          action.type === "attempt"
+            ? { ...event, time: serverTimestamp() }
+            : event,
+      };
       if (join) {
         patch["members/" + uid] = "e" + n;
         patch.size = Object.keys(room?.players ?? {}).length + 1;
@@ -253,7 +265,11 @@ export function channel(db: Database, uid: string, code: string) {
       }
       // Only consume acknowledged writes. On a slot collision, replay the winner and validate again.
       if (!failure) {
-        replay({ ["e" + expected]: event });
+        const accepted =
+          action.type === "attempt"
+            ? (await get(order(expected))).val()
+            : event;
+        replay({ ["e" + expected]: accepted });
         watch();
         return;
       }
