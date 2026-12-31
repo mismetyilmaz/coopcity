@@ -65,6 +65,7 @@ export type Build = {
   turn: number;
 };
 export type Piece = Point & {
+  town?: "hall" | "dump" | "yard";
   signature?: import("./specialty.ts").Path;
   incident?: import("./incidents.ts").Incident;
   price?: Rate;
@@ -141,6 +142,7 @@ type Change = {
   owner: string;
 };
 export type City = {
+  gov?: import("./government.ts").Government;
   specialties?: import("./specialty.ts").Specialties;
   pacts?: import("./pacts.ts").Pact[];
   pactSerial?: number;

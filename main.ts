@@ -1,3 +1,5 @@
+import { hall, sites } from "./government";
+import { town } from "./tr";
 import { paths } from "./specialty";
 import { specialText } from "./tr";
 import { treatyText } from "./tr";
@@ -213,6 +215,7 @@ function updateAir(now: number) {
     quality,
     r,
     cityLayer.stages,
+    city.gov,
   );
   if (now - lastSound > 480) {
     lastSound = now;
@@ -929,10 +932,16 @@ function hud() {
     !!city.competition,
     city.pacts,
     city.specialties,
+    city.gov,
   );
   pins.replaceChildren();
   labels = [];
   neighborhoods.refresh();
+  if (city.gov) {
+    label(hall, town.title, 1.58, true);
+    labels.at(-1)!.node.title = town.title;
+    if (city.gov.site) label(sites[city.gov.site], town.landfill, 1.3, true);
+  }
   for (const d of city.pacts ?? [])
     if (d.active && d.at && (d.from === coop.uid || d.to === coop.uid)) {
       label(
@@ -1354,6 +1363,7 @@ function inspect(p: Point) {
       " · " +
       busText[life.routes()[item.bus - 1].status]
     );
+  if (item.town) return item.town === "hall" ? town.title : town.landfill;
   if (k === "decor") return item.decor ? garden[item.decor] : ui.decor;
   if (k === "road")
     return (fixed(p) ? ui.gate + " · " : "") + tabs[item.road ?? "street"];
@@ -2332,6 +2342,10 @@ canvas.onpointerup = (e) => {
   coop.signal(selected, tool, true);
   if (selected) {
     send({ type: "select", ...selected });
+    if (city.board[key(selected)]?.town && coop.active) {
+      coop.government();
+      return;
+    }
     if (city.board[key(selected)]?.kind === "fund") coop.openFund();
     const business = city.board[key(selected)];
     if (

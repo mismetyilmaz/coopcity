@@ -1,3 +1,4 @@
+import { initialize } from "./government.ts";
 import { boulevard } from "./boulevard.ts";
 import { begin } from "./story.ts";
 import { ref, get, onValue, update, type Database } from "firebase/database";
@@ -35,7 +36,8 @@ function upgraded(room: Room) {
       };
 }
 export function step(before: Room | undefined, e: Event) {
-  const { action, title, seq, v: wire, seed } = JSON.parse(e.body);
+  const { action, title, seq, v: ledger, seed } = JSON.parse(e.body);
+  const wire = ledger === 27 ? 26 : ledger;
   const protocol =
     wire === 26 ||
     wire === 25 ||
@@ -106,6 +108,7 @@ export function step(before: Room | undefined, e: Event) {
       if (first.city.boulevard) first.city.localRates = {};
     }
     if (wire === 26 && first.city.boulevard) first.city.competition = {};
+    if (ledger === 27) first.city = initialize(first.city);
     return first;
   }
   // The city reducer returns immutable boards. Copy only the mutable wallet and log data.
@@ -139,6 +142,10 @@ export function step(before: Room | undefined, e: Event) {
   }
   if ((wire === 26 || wire === 25 || wire === 24) && !r.city.story)
     r.city = begin(r.city);
+  if (ledger === 27 && r.city.boulevard && !r.city.gov) {
+    r.city = initialize(r.city);
+    r.rev++;
+  }
   const changed = apply(r, e.uid, action, e.time, seq);
   // Keep the original allocation when replaying historical joins.
   if (
@@ -154,7 +161,8 @@ export function step(before: Room | undefined, e: Event) {
 }
 // Returning members can inspect the new economy before the first new event.
 function liveView(room: Room) {
-  const current = upgraded(room);
+  const upgradedRoom = upgraded(room);
+  const current = { ...upgradedRoom, city: initialize(upgradedRoom.city) };
   return current.city.boulevard && !current.city.competition
     ? {
         ...current,
@@ -228,7 +236,7 @@ export function channel(db: Database, uid: string, code: string) {
           action,
           title,
           seq,
-          v: 26,
+          v: 27,
           seed:
             n === 0
               ? crypto.getRandomValues(new Uint32Array(1))[0] || 1

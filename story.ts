@@ -46,6 +46,7 @@ export function census(c: City, players: string[], solo: boolean) {
     !!c.competition,
     c.pacts,
     c.specialties,
+    c.gov,
   );
   const personal: Record<string, number[]> = Object.fromEntries(
     players.map((id) => [id, [0, 0, 0]]),

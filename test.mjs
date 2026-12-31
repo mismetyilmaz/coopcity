@@ -14,7 +14,7 @@ test("Nehir kesintisiz ve üç kare genişliğinde", () => {
 });
 test("Kamera sınırları", () => {
   assert.equal(reduce(start, { type: "zoom", value: 12 }).scale, 3);
-  assert.equal(reduce(start, { type: "zoom", value: 0.01 }).scale, 0.65);
+  assert.equal(reduce(start, { type: "zoom", value: 0.01 }).scale, 0.42);
   assert.equal(reduce(start, { type: "pan", dx: 100, dz: 0 }).x, 20);
 });
 test("Kare seçimi ve iptal", () => {

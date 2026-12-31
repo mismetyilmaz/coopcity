@@ -1,6 +1,6 @@
 # Çiykent • Söğüt Vadisi
 
-Sürüm 6.6. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
+Sürüm 6.7. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
 
 ## Ana menü
 
@@ -597,3 +597,13 @@ Seçimden sonra aynı bölümde kendi bağlı yapılarından birini seçip dön�
 Aynı anda tek özel bina olabilir. Bağlantı koparsa veya özel binada bir olay sürüyorsa yalnız temel avantaj geçerlidir. Son seçimden 14 oyun günü sonra 150 altına uzmanlık değiştirilebilir. Özel bina eski hâline döner ve dönüşüm bedeli geri ödenmez. Tek kişilik kopyaya temel binalar aktarılır.
 
 Tüm oyuncular sayfayı yenilemeli. Yeni Firebase kuralı gerekmez. RTDB ve Auth emülatörleri ile 127.0.0.1:4181 önizlemesi açıkken `node specialty-test.mjs` iki oyuncunun seçimlerini ve yeniden bağlantıyı sınar. `node model-test.mjs` üç modeli oyun çizim koduyla görüntüler.
+
+## 6.7 • Belediye ve atık yönetimi
+
+Çevrimiçi bulvar şehirlerinde Gez aracıyla 12 mahallenin ortasındaki belediyeye dokun veya çevrimiçi panelinden belediyeyi aç. Kamera artık daha fazla uzaklaşır. Mevcut şehirlerde tüm oyuncuların sayfayı yenilemesi önerilir. Firebase kuralları değişmedi.
+
+- Mahalle sahipleri seçim başına bir oy kullanır. Salt çoğunluk seçimi erken bitirir. Üç gün sonunda en çok oyu alan aday 14 gün başkan olur. Oy çıkmazsa seçim uzar.
+- Belediye kasası 900 ile başlar. Nüfusa göre günlük destek ve gönüllü katkı alır. Meclis yedi günlük yeşil alan desteğini (+6 mutluluk) veya geri dönüşümü (%40 daha az yeni atık) oylayabilir.
+- Başkan kuzey veya güneyde tek bir atık sahası kurar (500). Her kamyon (180) günde 24 birim toplar. Filo en çok 20 araçtır. Bulvardaki araçlar görseldir. Toplama kapasitesi şehir genelinde hesaplanır. Birikmiş her 10 birim atık yukarı yuvarlanarak mutluluğu bir puan düşürür. Kayıp 15 puanla sınırlıdır.
+
+Arayüz testi için Firebase Auth ve Realtime Database emülatörlerini çalıştır. Derlemeden sonra ayrı terminalde `python3 -m http.server 4181 --directory dist` ve ardından `node government-test.mjs` kullan.

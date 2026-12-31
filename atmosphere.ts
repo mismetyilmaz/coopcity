@@ -1,3 +1,4 @@
+import { trucks } from "./town-model.ts";
 import * as T from "three";
 import { boatAt, particleLimit, type Climate } from "./climate.ts";
 import type { Board, Point } from "./city.ts";
@@ -115,11 +116,13 @@ export function atmosphere(scene: T.Scene) {
     quality: Quality,
     radius: number,
     stages?: ReadonlyMap<string, number>,
+    gov?: import("./government.ts").Government,
   ) {
     const t = time / 1000,
       low = quality === "low",
       night = c.night;
     solid.count = flakes.count = bulbs.count = halos.count = 0;
+    if (gov?.site) trucks(gov, t, cuts, box);
     halos.material.opacity = night * 0.36;
     for (const p of signals) {
       const { x, z } = p,

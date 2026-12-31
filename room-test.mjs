@@ -1292,3 +1292,97 @@ test("6.6 · ticaret primi ortaklık payından önce hesaplanır",()=>{
  run65(r,1)
  assert.equal(r.players.b.cash,expected+(r.city.story?.paid.b??0))
 })
+
+import {initialize as civic67,sanitation as waste67,wastePenalty} from "./government.ts"
+import {validAlignment as valid67,ring as ring67} from "./alignment.ts"
+import {exits as exits67} from "./streets.ts"
+import {connected as links67} from "./network.ts"
+function city67(){
+ const r=marketRoom()
+ r.city=civic67(r.city)
+ return r
+}
+const act67=(r,id,op,args={})=>send(r,id,{type:"gov",op,...args})
+function elect67(r){
+ for(const id of ["a","b"])act67(r,id,"vote",{term:1,candidate:"a"})
+}
+test("6.7 · kavşak, iki yön, 12 boş parsel ve dış bağlantı",()=>{
+ const r=city67(),b=r.city.board
+ assert(valid67(b))
+ assert.equal(b["10,0"].town,"hall")
+ const ring=ring67({x:10,z:0})
+ for(const [i,p] of ring.entries()){
+ const next=ring[(i+1)%8],prev=ring[(i+7)%8]
+ const out=exits67(b,b[p.x+","+p.z])
+ assert(out.includes(b[next.x+","+next.z]))
+ assert(!out.includes(b[prev.x+","+prev.z]))
+ }
+ const live=links67(b,true)
+ for(const id of ["10,-116","10,116","9,-7","11,-7","11,0","10,-1"])assert(live.has(id),id)
+ for(let slot=0;slot<12;slot++){
+ const game=newBoulevard();game.city=civic67(game.city)
+ settleLot(game,"a",slot)
+ assert.equal(game.city.wards[0].cells.length,120)
+ assert(!game.city.wards[0].cells.some(id=>game.city.board[id]?.circle))
+ }
+})
+test("6.7 · başkanlık seçimi, tek oy, dönem sonu ve eski yetki",()=>{
+ const r=city67()
+ act67(r,"b","vote",{term:1,candidate:"a"})
+ assert.throws(()=>act67(r,"b","vote",{term:1,candidate:"b"}))
+ assert.throws(()=>act67(r,"a","landfill",{site:"north"}))
+ act67(r,"a","vote",{term:1,candidate:"a"})
+ assert.equal(r.city.gov.mayor,"a")
+ assert.throws(()=>act67(r,"b","landfill",{site:"north"}))
+ run65(r,14)
+ assert.equal(r.city.gov.term,2)
+ assert(!r.city.gov.mayor)
+ assert.throws(()=>act67(r,"a","vote",{term:1,candidate:"a"}))
+ assert.throws(()=>act67(r,"a","landfill",{site:"south"}))
+})
+test("6.7 · saha, filo ve kademeli temizlik, çift tahsilat yok",()=>{
+ const r=city67();elect67(r)
+ const load=waste67(r.city).generated
+ run65(r,2);assert.equal(r.city.gov.waste,2*load)
+ assert(wastePenalty(r.city.gov)>0)
+ const cash=r.players.a.cash,treasury=r.city.gov.balance
+ assert.throws(()=>act67(r,"a","truck",{count:0}))
+ act67(r,"a","landfill",{site:"south"})
+ assert.throws(()=>act67(r,"a","landfill",{site:"north"}))
+ act67(r,"a","truck",{count:0})
+ assert.throws(()=>act67(r,"a","truck",{count:0}))
+ assert.equal(r.city.gov.balance,treasury-680)
+ assert.equal(cash,r.players.a.cash)
+ assert.equal(r.city.board["12,52"].town,"dump")
+ assert.equal(waste67(r.city).capacity,24)
+ run65(r,1);assert.equal(r.city.gov.waste,0)
+ const solo=read61(copy61({title:"Paylaşım",city:view(r,"a"),camera:{...camera61,scale:.42}}))
+ assert(!solo.city.gov);assert.equal(solo.camera.scale,.42)
+})
+test("6.7 · meclis kararı, rezerv, katkı ve program süresi",()=>{
+ const r=city67();elect67(r)
+ act67(r,"b","motion",{kind:"recycle"})
+ assert.throws(()=>act67(r,"b","ballot",{id:1,yes:true}))
+ act67(r,"a","landfill",{site:"north"})
+ act67(r,"a","truck",{count:0})
+ assert.throws(()=>act67(r,"a","truck",{count:1}))
+ const before=waste67(r.city).generated
+ act67(r,"a","ballot",{id:1,yes:true})
+ assert.equal(r.city.gov.balance,20)
+ assert(waste67(r.city).generated<before)
+ assert.throws(()=>act67(r,"a","ballot",{id:1,yes:true}))
+ const cash=r.players.b.cash
+ act67(r,"b","give",{amount:50})
+ assert.equal(r.players.b.cash,cash-50);assert.equal(r.city.gov.balance,70)
+ assert.throws(()=>act67(r,"b","give",{amount:-100}))
+ run65(r,7);assert(!r.city.gov.programs.recycle)
+})
+test("6.7 · önceki şehir kaydı bir kez yükselir",()=>{
+ const r=marketRoom(),old=r.city.board["9,-7"]
+ const event={uid:"a",join:false,time:1,n:9,body:JSON.stringify({v:27,seq:r.players.a.seq+1,action:{type:"gov",op:"give",amount:50}})}
+ const next=step(r,event)
+ assert.equal(next.city.gov.balance,950)
+ assert.equal(next.city.board["9,-7"],old)
+ assert(!r.city.gov)
+ assert.equal(civic67(next.city),next.city)
+})

@@ -1,3 +1,4 @@
+import { wastePenalty } from "./government.ts";
 import { grants, type Grant } from "./municipal.ts";
 import { affected, noiseLoss } from "./incidents.ts";
 import { retail } from "./config.ts";
@@ -51,6 +52,7 @@ export function budget(
   competition = false,
   pacts?: City["pacts"],
   specialties?: City["specialties"],
+  gov?: City["gov"],
 ) {
   const active = connected(board);
   const parties: Piece[] = [];
@@ -189,6 +191,7 @@ export function budget(
           c.rates[rate].mood +
           shopMood +
           bonusDecor +
+          (gov ? (gov.programs.gardens ? 6 : 0) - wastePenalty(gov) : 0) +
           strength(p, "green") * 4 +
           work -
           (parties.some((q) => affected(p, q)) ? noiseLoss : 0),
@@ -248,6 +251,7 @@ export function advance(city: City): City {
     !!city.competition,
     city.pacts,
     city.specialties,
+    city.gov,
   );
   const competition = city.competition ? { ...city.competition } : undefined;
   const board = { ...city.board };

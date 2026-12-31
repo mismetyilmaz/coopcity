@@ -1,3 +1,4 @@
+import { municipalModel } from "./town-model.ts";
 import { signature } from "./signature.ts";
 import { scaffold } from "./worksite.ts";
 import { railway } from "./rail-model.ts";
@@ -213,6 +214,10 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
       if (ghost && (bad || piece?.kind !== "road"))
         box(0, 0.04, 0, width - 0.03, 0.05, depth - 0.03, shade);
       if (!piece || (bad && piece.kind !== "house")) continue;
+      if (piece.town) {
+        municipalModel(piece.town, box, shape);
+        continue;
+      }
       if (piece.kind === "decor" && piece.decor) {
         if (isTrack(piece.decor) || trackFor(piece.decor)) {
           railway(box, piece, board);

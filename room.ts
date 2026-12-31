@@ -36,7 +36,9 @@ import {
   guardSpecialties,
   type SpecialtyAction,
 } from "./specialty.ts";
+import { govern, dailyGovernment, type GovAction } from "./government.ts";
 export type Action =
+  | GovAction
   | SpecialtyAction
   | PactAction
   | IncidentAction
@@ -293,10 +295,11 @@ export function apply(
             !!r.city.competition,
             r.city.pacts,
             r.city.specialties,
+            r.city.gov,
           ).net,
       );
     r.city = settle(
-      { ...advance(r.city), cash: 0 },
+      { ...dailyGovernment(r.city, advance(r.city)), cash: 0 },
       Object.keys(r.players),
       false,
     );
@@ -310,7 +313,8 @@ export function apply(
   }
   if (a.type === "tick" || a.type === "join") return changed;
 
-  if (a.type === "specialty") specialize(r, uid, a);
+  if (a.type === "gov") govern(r, uid, a);
+  else if (a.type === "specialty") specialize(r, uid, a);
   else if (a.type === "pact") negotiate(r, uid, a);
   else if (a.type === "attempt" || a.type === "repair")
     incidentCommand(r, uid, a, now);

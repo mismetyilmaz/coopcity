@@ -165,7 +165,7 @@ export function reduce(
     case "rotate":
       return { ...s, angle: s.angle + c.value };
     case "zoom":
-      return { ...s, scale: Math.min(3, Math.max(0.65, s.scale * c.value)) };
+      return { ...s, scale: Math.min(3, Math.max(0.42, s.scale * c.value)) };
     case "grid":
       return { ...s, grid: !s.grid };
     case "reset":
