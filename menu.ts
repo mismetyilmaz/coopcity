@@ -1,3 +1,4 @@
+import { avenue } from "./tr";
 import {
   writeCurrent,
   checkpoint,
@@ -35,7 +36,13 @@ export function remember(code: string, title: string) {
 export function menu(
   panel: HTMLDialogElement,
   solo: (title: string, save?: Save) => void,
-  enter: (create: boolean, name: string, title: string, key: string) => void,
+  enter: (
+    create: boolean,
+    name: string,
+    title: string,
+    key: string,
+    boulevard: boolean,
+  ) => void,
   busy: () => boolean,
 ) {
   type Page =
@@ -269,6 +276,15 @@ export function menu(
       const nick = field("nick", m.nickname);
       nick.value = localStorage.getItem("cityNick") || "";
       const town = create ? field("townTitle", t.title) : undefined;
+      let boulevard = false;
+      if (create) {
+        const toggle = add("boulevard", avenue.classic, () => {
+          boulevard = !boulevard;
+          toggle.textContent = boulevard ? avenue.mode : avenue.classic;
+          toggle.setAttribute("aria-pressed", String(boulevard));
+        });
+        hint(avenue.hint);
+      }
       const key =
         !create && !code ? field("joinCode", t.code, 1024) : undefined;
       submit(where, create ? t.create : t.join, () =>
@@ -279,6 +295,7 @@ export function menu(
           code ||
             key?.value.trim().split("city=").pop()?.split(/[&#]/)[0] ||
             "",
+          boulevard,
         ),
       );
     }

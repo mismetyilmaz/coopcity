@@ -82,18 +82,20 @@ export function land(scene: T.Scene, buy: (side: Side, size: number) => void) {
     document.body.append(button);
     return { side, button };
   });
-  function update(c: City) {
+  function update(c: City, uid?: string) {
     city = c;
     if (modal.open && selected) show(selected);
     const b = bounds(c),
-      id = JSON.stringify(b);
+      w = c.boulevard && c.wards?.find((w) => w.owner === uid),
+      ps = w ? w.cells.map((k) => k.split(",").map(Number)) : [],
+      id = JSON.stringify([b, w && w.id]);
     if (previous === id) return;
     previous = id;
     group.clear();
-    const l = -b.west - 0.5,
-      r = b.east + 0.5,
-      u = -b.north - 0.5,
-      d = b.south + 0.5,
+    const l = (w ? Math.min(...ps.map((p) => p[0])) : -b.west) - 0.5,
+      r = (w ? Math.max(...ps.map((p) => p[0])) : b.east) + 0.5,
+      u = (w ? Math.min(...ps.map((p) => p[1])) : -b.north) - 0.5,
+      d = (w ? Math.max(...ps.map((p) => p[1])) : b.south) + 0.5,
       mid = (l + r) / 2,
       z = (u + d) / 2,
       h = Math.max(...Object.values(b)) + 60;

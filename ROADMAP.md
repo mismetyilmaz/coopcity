@@ -44,3 +44,37 @@ Her adım ayrı oynanabilir sürüm. Komut ve kayıt uyumluluğu, otomatik test,
 ## 5.8 • Atmosfer (tamamlandı)
 - Dört mevsim, yaprak, kar, yağmur ve şemsiye. Sokak lambaları, farlar, tekne ve kuşlar.
 - Vinç ve iskelelerle aşamalı inşaat, konuma bağlı doğa, kıyı ve kent sesleri. Düşük grafik ayarında maliyeti sınırla.
+
+## 6 • Tatlı Rekabet
+
+| Sürüm | İçerik |
+|---|---|
+| 6.0 • Tamamlandı | İsteğe bağlı rekabet odası, ana yol, 12 aday, kişi başı tek ücretsiz 10×12 parsel, mülkiyet, ortak hizmet erişimi ve yeniden katılma |
+| 6.1 | Arkaya büyüme. Batı parselleri yalnız batıya, doğu parselleri yalnız doğuya genişler. Cephe hep 12 kare kalır. Dörder sıra için ilk fiyatlar 250, 400 ve 600. Otoyolu geçmek için korunan geçit ve su ağırlıklı alanlara fiyat indirimi. Yanal ihale yok. |
+| 6.2 | Mahalle vergileri, hizmet alan komşu sayısı, ortak bakıma belediye katkısı ve son dış bağlantının korunması |
+| 6.3 | Ticari rekabet, müşteri tercihleri, yerel başarılar ve işletme seviyeleri |
+| 6.4a | Hedef bina paneli, ücret, olasılık, girişim kaydı, 7 günlük bekleme, hasar ve onarım. İlk deney yangın ve gürültülü etkinlik. |
+| 6.4b | Sağlık krizi, arıza, lojistik, festival ve itibar olayları. Görsel efektler, çevrimdışı rapor ve savunma seçenekleri. |
+| 6.5 | Diplomasi, kiralama, ortak işletme ve sigorta |
+| 6.6 | Mahalle uzmanlıkları ve özel binalar |
+| 6.7 | Seçimler, meclis ve ortak bütçe |
+| 6.8 | Mahalleler ligi, ödüller ve Çiykent Postası |
+| 6.9 | 10 oyunculu denge, tekrarlı girişim ve performans testleri |
+
+### Sabotaj taslağı
+
+Rakibin ticari binasına dokununca Sabotaj sekmesinde tahmini ücret, başarı yüzdesi, etkili savunmalar, azami hasar ve açılma koşulu görünsün. Mahalle olayları için hedef bina hangi mahallenin etkileneceğini göstersin. Aşağıdaki değerler denenecek başlangıç ayarlarıdır.
+
+| Seçenek | Açılma hedefi | Savunma | Başarı halinde |
+|---|---|---|---|
+| Yangın | 40 mahalle sakini ve 3 işletme | İtfaiyenin yolculuk süresi, trafik | Alev ve is, 2 gün kapanma ve onarılabilir cephe hasarı |
+| Gürültülü etkinlik | 2 işletme | Park ve yeşil kuşak | Sahne ve hoparlörler, yakındaki evlerde 2 gün mutluluk kaybı |
+| Mevsimsel hastalık | Mahallede sağlık yatırımı ve 80 sakin | Sağlık erişimi ve kapasite | Kurgusal mahalle olayı, 3 gün iş gücü düşüşü |
+| Soğutucu arızası | 3 gıda işletmesi | Bakım kalitesi | Bir günlük stok kaybı, geçici kapalı vitrin |
+| Teslimat karmaşası | Bir üretim zinciri | Alternatif tedarikçi ve depo | Teslimat gecikmesi, rafların boşalması |
+| Neon tabela krizi | 5 işletme | Yedek tabela ve marka itibarı | Gece ışıkları söner, akşam müşteri kaybı |
+| Festival kapma | Bir ortak projeye katkı | Kültür hizmetleri | Gezici etkinliğin bonusu bir gün rakip mahalleye geçer |
+
+Başarı şansı %15–85 aralığında kalsın. Daha iyi savunma şansı düşürürken bedeli artırır. Örnek bedel, temel fiyat × (1,5 − başarı olasılığı). 300 temel fiyat ve %60 şansta 270, %25 şansta 375 ödenir. Onay anında koşullar değiştiyse yeni fiyatı göster. Kabul edilen her girişim ücreti tüketir ve oyuncu genelinde 7 gün bekleme başlatır. Yetersiz bakiye, geçersiz hedef ve reddedilen tekrarlar ücret tüketmez. Çevrimdışı hedefler de etkilenir. Tek binadaki eşzamanlı hasara tavan koy. Onarımı hızlandırmak için ödeme veya kendiliğinden toparlanma seçeneği sun. Hasar hedef binada kalır, oyuncu bakiyesinden doğrudan para aktarılmaz.
+
+İlk teknik denemede aynı olayın tüm cihazlarda ve kayıt yüklemesinde aynı sonucu vermesini, çevrimdışı sürenin şehir günleriyle sayılmasını ve iki eşzamanlı istekte tek tahsilatı doğrula. RTDB istemci doğrulaması güvenilir hakem sağlamaz. Rastgele sonuçların rekabetçi güvenilirliğini 6.4 öncesinde ayrıca değerlendir.

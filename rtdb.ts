@@ -1,3 +1,4 @@
+import { boulevard } from "./boulevard.ts";
 import { begin } from "./story.ts";
 import { ref, get, onValue, update, type Database } from "firebase/database";
 import { fresh, square, territory } from "./city.ts";
@@ -92,6 +93,8 @@ export function step(before: Room | undefined, e: Event) {
     first.city.production = protocol === 13;
     first.strictLedger = version === 10;
     if (wire === 24) first.city = begin(first.city, true);
+    if (wire === 24 && action.boulevard === true)
+      first.city = boulevard(first.city);
     return first;
   }
   // The city reducer returns immutable boards. Copy only the mutable wallet and log data.
@@ -239,7 +242,7 @@ export function channel(db: Database, uid: string, code: string) {
   }
   return {
     clock,
-    async enter(name: string, title?: string) {
+    async enter(name: string, title?: string, boulevard = false) {
       onValue(
         ref(db, ".info/serverTimeOffset"),
         (s) => {
@@ -249,7 +252,7 @@ export function channel(db: Database, uid: string, code: string) {
       );
       await refresh();
       if ((title !== undefined) === !!room) throw Error("code");
-      await append({ type: "join", name }, title);
+      await append({ type: "join", name, boulevard }, title);
       if (!room?.players[uid]) throw Error("member");
     },
     send: append,

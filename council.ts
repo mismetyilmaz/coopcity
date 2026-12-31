@@ -1,3 +1,4 @@
+import { allowed } from "./boulevard.ts";
 import { decks } from "./viaduct.ts";
 import type { Room, Command } from "./room.ts";
 import { ground, inside, key, plan, type Point, type City } from "./city.ts";
@@ -173,6 +174,7 @@ export function council(r: Room, uid: string, a: CivicAction) {
           !c.projects.some((p) => p.state === "open"),
       );
       const result = site(r.city, a.kind, at);
+      if (r.city.boulevard) ok(allowed(r.city, uid, result.cells), "owner");
       ok(!result.error && result.cells.every((t) => !c.plots[key(t)]));
       c.projects.push({
         id: ++c.serial,

@@ -1543,3 +1543,15 @@ body:has(#tunnelOverlay:not([hidden])) #pins {visibility:hidden}
 #views #skyOptions button[aria-pressed=true]{background:#216a53;color:white}
 #skyOptions small{grid-column:1/-1;font-size:12px;color:#526548}
 @media(max-height:480px){#skyOptions{grid-column:1/-1}}
+#boulevard[aria-pressed=true],#coop .lotGrid .picked,#coop #lotJoin{background:#1c735b;color:#fff}
+#boulevardMap:not(:empty){padding:12px;background:#e6eed8;border-radius:18px;margin-bottom:12px}
+#boulevardMap p{margin:4px 0 10px;font-size:13px}
+.lotGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 28px;position:relative;text-align:center;margin-bottom:12px}
+.lotGrid:before{content:"";position:absolute;left:calc(50% - 8px);width:16px;height:100%;background:repeating-linear-gradient(#fff9d7 0 7px,transparent 7px 14px) center/2px 100% no-repeat,#5f6864;border-radius:4px}
+#coop .lotGrid button{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:44px}
+#coop #lotName,#coop #lotJoin{width:100%;margin-top:5px}
+#coop #lotJoin:disabled,#coop .lotGrid button:disabled{opacity:.48}
+#coop .lotGrid button:not(.picked){background:#fffbed;color:#19543d}
+#coop .lotGrid .picked{box-shadow:0 0 0 3px #efb545}
+#coop .lotGrid .picked:before{content:"✓ "}
+#pins .wardLabel{color:white}

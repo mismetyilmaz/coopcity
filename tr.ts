@@ -111,6 +111,7 @@ export const ui = {
   school: "İlkokul",
   locked: "Nüfus hedefi gerekli",
   motorway: "Otoyol koridoru · Kavşaktan uzakta alt geçit için yol çiz",
+  privateLot: "Yalnızca kendi mahallene inşa edebilirsin",
   area: "İnşa alanının dışında",
   move: "Gez",
   road: "Yol",
@@ -882,4 +883,20 @@ export const skies = {
   night: "Gece",
   seasons: ["İlkbahar", "Yaz", "Sonbahar", "Kış"],
   hint: "Seçim yalnızca senin görünümünü ve çevre seslerini değiştirir.",
+};
+
+export const avenue = {
+  mode: "✓ Tatlı Rekabet · Mahalleli",
+  classic: "Klasik · Ortak arazi",
+  hint: "Oyun modunu değiştirmek için dokun. Tatlı Rekabet’te ana yolun iki yanından kendi mahalleni seçersin.",
+  title: "Mahalleni seç",
+  name: "Mahalle adı",
+  claim: "Ücretsiz yerleş",
+  west: "Batı",
+  east: "Doğu",
+  guide:
+    "Ana yol ortada. Bir cephe seç ve mahallene ad ver. Seçimin kalıcı, ilk 120 kare ücretsiz.",
+  own: "Mahallem",
+  again: "Bu parsel veya isim alınmış olabilir. Başka bir seçim dene.",
+  road: "Ana yol",
 };

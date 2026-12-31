@@ -11,6 +11,8 @@ import { onlineText as t, ui } from "./tr";
 import { config } from "./config";
 import { view, funded, type Room, type Command, type Action } from "./room";
 import type { City, Point } from "./city";
+import { lots } from "./boulevard";
+import { avenue } from "./tr";
 import type { connect } from "./firebase-client";
 
 export function online(
@@ -106,6 +108,7 @@ export function online(
     name: string,
     title: string,
     key: string,
+    boulevard: boolean,
   ) {
     if (busy) return;
     if (!name || (create && !title)) return note(t.errors.name);
@@ -114,7 +117,7 @@ export function online(
     note(t.pending);
     try {
       client ??= await (await import("./firebase-client")).connect();
-      code = await client.enter(create ? "" : key, title, name);
+      code = await client.enter(create ? "" : key, title, name, boulevard);
       uid = client.uid;
       localStorage.setItem("cityNick", name);
 
@@ -248,7 +251,7 @@ export function online(
   function dashboard() {
     panel.innerHTML =
       header +
-      `<div class="account"><div class="pair"><input id="invite" readonly><button id="copy">${t.copy}</button></div>
+      `<div class="account"><div id="boulevardMap"></div><div class="pair"><input id="invite" readonly><button id="copy">${t.copy}</button></div>
  <h3>${t.players}</h3><div id="players"></div>
  <details id="jointMenu"><summary>${civic.title} · ${civic.landTitle}</summary><div id="council"></div></details>
  <h3>🏛 ${t.fund}</h3><div id="needFund"><p>${t.price}</p><button id="buildFund">${t.build} · ${config.fund} 🪙</button></div>
@@ -277,6 +280,7 @@ export function online(
         title: room!.title,
         city: {
           ...view(room!, uid),
+          boulevard: undefined,
           story: room!.city.story
             ? localStory(room!.city.story, uid)
             : undefined,
@@ -333,8 +337,65 @@ export function online(
       }
     };
   }
+  function plots(r: Room) {
+    const box = get("boulevardMap");
+    if (!r.city.boulevard) return;
+    const mine = r.city.wards?.find((w) => w.owner === uid);
+    if (mine) {
+      box.textContent = avenue.own + " · " + mine.name;
+      return;
+    }
+    if (!box.childElementCount) {
+      box.innerHTML = `<h3>${avenue.title}</h3><p>${avenue.guide}</p><div class="lotGrid"><span>${avenue.west}</span><span>${avenue.east}</span></div><input id="lotName" maxlength="24" placeholder="${avenue.name}" aria-label="${avenue.name}"><button id="lotJoin" disabled>${avenue.claim}</button>`;
+      const join = get("lotJoin") as HTMLButtonElement;
+      let selected = -1;
+      const check = () =>
+        (join.disabled =
+          selected < 0 ||
+          !input("lotName").value.trim() ||
+          (get("slot" + selected) as HTMLButtonElement).disabled);
+      input("lotName").oninput = check;
+      lots.forEach((_, i) => {
+        const b = document.createElement("button");
+        b.id = "slot" + i;
+        b.onclick = () => {
+          if (selected >= 0) get("slot" + selected).classList.remove("picked");
+          selected = i;
+          b.classList.add("picked");
+          check();
+        };
+        box.querySelector(".lotGrid")!.append(b);
+      });
+      join.onclick = async () => {
+        join.disabled = true;
+        if (
+          await act({
+            type: "settle",
+            slot: selected,
+            name: input("lotName").value.trim(),
+          })
+        )
+          panel.close();
+        else {
+          check();
+          note(avenue.again);
+        }
+      };
+    }
+    lots.forEach(({ a }, i) => {
+      const w = r.city.wards?.find((w) => w.cells.includes(a.x + "," + a.z));
+      const b = get("slot" + i) as HTMLButtonElement;
+      b.disabled = !!w;
+      b.textContent =
+        w?.name ??
+        (i % 2 ? avenue.east : avenue.west) + " " + (1 + Math.floor(i / 2));
+      if (w && b.classList.contains("picked"))
+        (get("lotJoin") as HTMLButtonElement).disabled = true;
+    });
+  }
   function paint() {
     if (!room) return;
+    plots(room);
     const r = room,
       select = get("recipient") as unknown as HTMLSelectElement,
       old = select.value;

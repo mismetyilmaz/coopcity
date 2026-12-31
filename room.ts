@@ -1,3 +1,4 @@
+import { claim } from "./boulevard.ts";
 import { settle } from "./story.ts";
 import { council, guard, type Council, type CivicAction } from "./council.ts";
 import { joint, decorCost, landCost } from "./config.ts";
@@ -28,7 +29,8 @@ export type Room = {
 export type Command = Parameters<typeof execute>[1];
 export type Action =
   | CivicAction
-  | { type: "join"; name: string }
+  | { type: "settle"; slot: number; name: string }
+  | { type: "join"; boulevard?: boolean; name: string }
   | { type: "tick" }
   | { type: "chat"; text: string }
   | { type: "pay"; to: string; amount: number }
@@ -89,6 +91,7 @@ function play(r: Room, uid: string, cmd: Command) {
   const c = view(r, uid);
   check(cmd && typeof cmd.type === "string" && cmd.type !== "day");
   check(!joint(cmd.type) || cmd.type === "bridge", "rejected");
+  if (c.boulevard) check(cmd.type !== "ward" && cmd.type !== "expand", "owner");
   let action: Command;
   switch (cmd.type) {
     case "ward":
@@ -262,8 +265,19 @@ export function apply(
   }
   if (a.type === "tick" || a.type === "join") return changed;
 
-  if (a.type === "civic") council(r, uid, a);
-  else if (a.type === "chat") {
+  if (a.type === "settle") {
+    const city = claim(r.city, uid, a.slot, a.name);
+    check(city, "rejected");
+    r.city = city;
+    r.rev++;
+  } else if (a.type === "civic") {
+    if (r.city.boulevard)
+      check(
+        a.op !== "claim" && (a.op !== "offer" || a.mode === "access"),
+        "owner",
+      );
+    council(r, uid, a);
+  } else if (a.type === "chat") {
     check(
       typeof a.text === "string" && a.text.trim() && a.text.length <= 240,
       "invalid",

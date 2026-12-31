@@ -1,6 +1,6 @@
 # Çiykent • Söğüt Vadisi
 
-Sürüm 5.8. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
+Sürüm 6.0. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
 
 ## Ana menü
 
@@ -492,3 +492,13 @@ Her mevsim 6 oyun günü sürer. 24 gün sonra yeniden ilkbahar başlar. Kamera 
 Yeni binaların hizmet ve gelirleri hemen başlar. İnşaat animasyonu normalde 4,1 saniye, düşük kalitede 2,6 saniye sürer. Cihazın hareketi azaltma ayarında animasyon atlanır. Hava efektleri düşük, orta ve yüksek kalitede sırasıyla en fazla 60, 240 ve 480 parçacık kullanır.
 
 Arayüz testi için üretim derlemesini 127.0.0.1 adresinde 4181 numaralı portta sunarken ayrı terminalde `node atmosphere-test.mjs` çalıştır. Test Playwright ve Chromium kullanır.
+
+## 6.0 • İlk mahallem
+
+Çok oyunculu → Şehir kur ekranında **Klasik · Ortak arazi** düğmesine dokunup **Tatlı Rekabet · Mahalleli** seç. Şehri kur. Batı veya doğudan boş bir parsel seç, isim ver ve **Ücretsiz yerleş** düğmesine bas. Bu ekranı kapattıysan Çevrimiçi panelinden yeniden açabilirsin. Arkadaşın davette yalnızca takma adını girer ve oyuna katılınca kendi mahallesini seçer. Tüm oyuncular güncel sürümü kullanmalı.
+
+Her oyuncunun bir adet 10×12 parsel hakkı var. On oyuncu için 12 seçenek bulunur. Seçim kalıcıdır. Beyaz sınır kendi mahalleni gösterir. İlk evi doğrudan ana yola bakan kenara koyabilir veya ana yoldan içeriye yol çizebilirsin. Hizmetler ve işletmeler mevcut yol erişimi kurallarına göre komşulara ulaşır. Mahalle istatistikleri Katmanlar menüsündedir. Özel parsellerde bağımsız arsa ve bina satışı kapalıdır. Hizmet anlaşmaları sürer. Ortak projeyi kendi alanında öner.
+
+Bu sürümde rekabet odaları sabit büyüklükte. Genişleme ve sabotajlar sonraki aşamalarda. Ana yol kamera sınırlarının ötesine uzanır ve merkezde dış otoyola bağlanır. Eski şehirler ve tek kişilik oyun önceki kuralları kullanır. Çevrimdışı kopya kişisel inşa kısıtını kaldırır.
+
+Mevcut Firebase emülatörleri çalışırken `node boulevard-race.mjs` aynı parsel için yarış ve 10 oyuncuyla yeniden oynatma testi yapar. Üretim derlemesi 127.0.0.1 üzerinde 4181 portunda sunulurken `node boulevard-test.mjs` iki tarayıcı bağlamıyla katılımı, seçimleri ve yeniden bağlanmayı sınar. Denetimler mevcut RTDB olay defterinden istemcide yürütülür. Kurallar ve sunucu altyapısı değişmedi.

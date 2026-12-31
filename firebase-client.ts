@@ -43,14 +43,19 @@ export async function connect() {
   return {
     uid,
     clock: () => session.clock(),
-    async enter(roomCode: string, title: string, name: string) {
+    async enter(
+      roomCode: string,
+      title: string,
+      name: string,
+      boulevard = false,
+    ) {
       code =
         roomCode ||
         Array.from(crypto.getRandomValues(new Uint8Array(9)), (b) =>
           b.toString(16).padStart(2, "0"),
         ).join("");
       session = channel(db, uid, code);
-      await session.enter(name, roomCode ? undefined : title);
+      await session.enter(name, roomCode ? undefined : title, boulevard);
       return code;
     },
     send: (action: Action) => session.send(action),

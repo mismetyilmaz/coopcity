@@ -742,6 +742,20 @@ const coop = online(
       clearInterval(timer);
       soloName = "";
     }
+    const mine =
+      next.boulevard && next.wards?.find((w) => w.owner === coop.uid);
+    if (
+      next.boulevard &&
+      (!city.boulevard || !city.wards?.some((w) => w.owner === coop.uid))
+    )
+      state = {
+        ...arrival,
+        ...(mine
+          ? { x: middle(mine).x < 10 ? 5 : 15, z: middle(mine).z + 0.5 }
+          : { x: 10, z: 0 }),
+        angle: 0,
+        scale: innerWidth < innerHeight ? 0.65 : 0.78,
+      };
     city = { ...next, multiLot: true, legacyRadius: false };
     hud();
     if (changed) rebuild();
@@ -875,7 +889,7 @@ function hud() {
   crest.dataset.level = String(rank(city.peak) + 1);
   crest.title = ct57.title + " · " + ct57.names[rank(city.peak)];
   crest.setAttribute("aria-label", crest.title);
-  parcel.update(city);
+  parcel.update(city, coop.uid);
   report = budget(
     city.board,
     city.rate,

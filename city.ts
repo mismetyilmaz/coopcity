@@ -1,3 +1,4 @@
+import { allowed } from "./boulevard.ts";
 import { settle, type Story } from "./story.ts";
 import { progression } from "./config.ts";
 import { isTrack, trackFor, boarding } from "./rail.ts";
@@ -102,6 +103,7 @@ export function inside(c: City, p: Point) {
   return p.x >= -b.west && p.x <= b.east && p.z >= -b.north && p.z <= b.south;
 }
 export function offer(c: City, side: Side) {
+  if (c.boulevard) return;
   if (c.seed !== undefined) {
     const size = bounds(c)[side],
       start = c.seed === 0 ? 14 : config.startArea[side];
@@ -136,6 +138,7 @@ type Change = {
   owner: string;
 };
 export type City = {
+  boulevard?: boolean;
   story?: Story;
   wards?: Ward[];
   wardSerial?: number;
@@ -311,6 +314,7 @@ function basePlan(city: City, c: Build, owner?: string) {
       | "shore"
       | "same"
       | "locked"
+      | "privateLot"
       | "area",
   ) => ({ cells, cost, error, board });
   if (!valid(at) || !valid(end)) return result("bounds");
@@ -825,6 +829,12 @@ export function plan(
   owner?: string,
 ): ReturnType<typeof basePlan> {
   const r = checkedPlan(city, c, owner);
+  if (
+    city.boulevard &&
+    owner &&
+    !allowed(city, owner, r.cells, c.type === "road" && !c.widen && !c.lift)
+  )
+    return { ...r, error: "privateLot" };
   if (!r.error) {
     if (!validAlignment(r.board)) return { ...r, error: "traceSpace" };
     const over = decks(city.board);

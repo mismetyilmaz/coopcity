@@ -506,3 +506,91 @@ test("5.7 defterinde ortak ödül, kişisel görev, eşzamanlı gün ve tekrar o
   assert.deepEqual(day3.city.story.paid, { a: 0, b: 0 });
   assert.deepEqual(events.reduce(step, undefined), day3);
 });
+
+import { lots as slots } from "./boulevard.ts";
+function newBoulevard() {
+  return step(undefined, {
+    uid: "a",
+    n: 0,
+    time: 0,
+    join: true,
+    body: JSON.stringify({
+      action: { type: "join", name: "Ada", boulevard: true },
+      title: "Merkez",
+      v: 24,
+      seq: 1,
+      seed: 21,
+    }),
+  });
+}
+const settleLot = (r, id, slot) =>
+  send(r, id, { type: "settle", slot, name: "Mahalle " + id });
+test("Ana yolun iki yanında 10 mahalle ve ilk evleri", () => {
+  const r = newBoulevard();
+  for (let i = 0; i < 10; i++) {
+    const id = i ? "p" + i : "a";
+    if (i) apply(r, id, { type: "join", name: id }, 0);
+    const z = slots[i].a.z + 4,
+      x = i % 2 ? 11 : 9;
+    assert.throws(() => play(r, id, "house", x, z));
+    settleLot(r, id, i);
+    assert.equal(r.players[id].cash, 2000);
+    play(r, id, "house", x, z);
+    assert.equal(r.city.board[x + "," + z].owner, id);
+    assert(finances53(r.city.board, r.city.rate).active.has(x + "," + z));
+  }
+  assert.equal(r.city.wards.length, 10);
+  assert.equal(new Set(r.city.wards.flatMap((w) => w.cells)).size, 1200);
+});
+test("Parsel çakışması, ikinci hak, komşu yol ve ana yol koruması", () => {
+  const r = newBoulevard();
+  apply(r, "b", { type: "join", name: "Bora" }, 0);
+  settleLot(r, "a", 4);
+  assert.throws(() => settleLot(r, "a", 2));
+  assert.throws(() => settleLot(r, "b", 4));
+  settleLot(r, "b", 5);
+  assert.throws(() => play(r, "b", "house", 9, -5));
+  assert.throws(() => play(r, "a", "remove", 10, -5));
+  const road = (x) =>
+    send(r, "a", {
+      type: "play",
+      cmd: { type: "road", at: { x: 10, z: -5 }, end: { x, z: -5 }, turn: 0 },
+    });
+  assert.throws(() => road(13));
+  road(5);
+  play(r, "a", "house", 6, -4);
+  assert.throws(() => play(r, "b", "remove", 6, -4));
+  assert.throws(() =>
+    send(r, "b", {
+      type: "play",
+      cmd: { type: "expand", side: "west", size: 7 },
+    }),
+  );
+});
+test("Klasik odada özel parsel oluşturulamaz", () =>
+  assert.throws(() => settleLot(room(), "a", 0)));
+test("İki cephe aynı parktan yararlanır, bakım park sahibinde kalır", () => {
+  const r = newBoulevard();
+  apply(r, "b", { type: "join", name: "Bora" }, 0);
+  settleLot(r, "a", 4);
+  settleLot(r, "b", 5);
+  play(r, "a", "house", 9, -8);
+  play(r, "b", "house", 11, -8);
+  const report = (id) =>
+    finances53(
+      r.city.board,
+      r.city.rate,
+      id,
+      false,
+      true,
+      true,
+      false,
+      true,
+      true,
+    );
+  const net = report("b").net;
+  play(r, "a", "park", 9, -7);
+  assert(report("b").net > net);
+  assert.equal(report("a").fees, 5);
+  assert.equal(report("b").fees, 0);
+});

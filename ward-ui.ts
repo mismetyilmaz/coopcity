@@ -173,10 +173,11 @@ export function wardUI(
     const scroll = modal.scrollTop;
     head(t.compare);
     const rows = compareWards(city(), report());
-    modal.append(
-      b("wardNew", "＋ " + t.new, () => editor()),
-      el("p", rows.length ? t.hint : t.empty),
-    );
+    if (!city().boulevard)
+      modal.append(
+        b("wardNew", "＋ " + t.new, () => editor()),
+        el("p", rows.length ? t.hint : t.empty),
+      );
     const percent = (n: number, d: number) =>
       d ? "%" + Math.round((n / d) * 100) : t.emptyStat;
     for (const r of rows) {
@@ -192,7 +193,7 @@ export function wardUI(
           focus(middle(w));
         }),
       );
-      if (w.owner === uid())
+      if (!city().boulevard && w.owner === uid())
         top.append(b("wardEdit" + w.id, t.edit, () => editor(w)));
       const grid = el("div", "");
       grid.className = "wardMetrics";
