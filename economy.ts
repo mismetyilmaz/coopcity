@@ -49,6 +49,7 @@ export function budget(
   production = false,
   localRates?: City["localRates"],
   competition = false,
+  pacts?: City["pacts"],
 ) {
   const active = connected(board);
   const parties: Piece[] = [];
@@ -113,7 +114,16 @@ export function budget(
   >();
   for (const p of all) {
     const rate = localRate(p);
-    if (!owner || owner === p.owner) {
+    if (owner && commerce && shop(p.kind) && pacts?.length) {
+      const deal = pacts.find((d) => d.active && d.at && key(d.at) === key(p));
+      const revenue = commerce.records.get(p)?.income ?? 0;
+      const amount = deal
+        ? Math.floor(revenue * (deal.kind === "lease" ? 0.25 : 0.3))
+        : 0;
+      if (owner === p.owner) total += revenue - amount;
+      if (deal && owner === (deal.kind === "lease" ? deal.from : deal.to))
+        total += amount;
+    } else if (!owner || owner === p.owner) {
       if (commerce) total += commerce.records.get(p)?.income ?? 0;
       else if (shop(p.kind))
         total += c.shops[p.kind].tax * c.rates[rate].factor;

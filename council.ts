@@ -174,6 +174,12 @@ export function council(r: Room, uid: string, a: CivicAction) {
           !c.projects.some((p) => p.state === "open"),
       );
       const result = site(r.city, a.kind, at);
+      ok(
+        !r.city.pacts?.some(
+          (p) =>
+            p.active && p.at && result.cells.some((q) => key(q) === key(p.at!)),
+        ),
+      );
       if (r.city.boulevard) ok(allowed(r.city, uid, result.cells), "owner");
       ok(!result.error && result.cells.every((t) => !c.plots[key(t)]));
       c.projects.push({

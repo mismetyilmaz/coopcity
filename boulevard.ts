@@ -48,6 +48,11 @@ export function allowed(c: City, owner: string, cells: Point[], road = false) {
   const w = c.wards?.find((w) => w.owner === owner);
   if (!w) return false;
   const own = new Set(w.cells);
+  for (const d of c.pacts ?? [])
+    if (d.active && d.kind === "lease" && d.at) {
+      if (d.to === owner) own.add(key(d.at));
+      else own.delete(key(d.at));
+    }
   return cells.every(
     (p) =>
       own.has(key(p)) ||

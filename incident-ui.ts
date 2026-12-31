@@ -31,7 +31,12 @@ export function incidentUI(
   let selected: Point | undefined,
     busy = false;
   function outcome(e: Attempt) {
-    return [t[e.kind], e.success ? t.ok : t.fail, e.caught ? t.caught : ""]
+    return [
+      t[e.kind],
+      e.success ? t.ok : t.fail,
+      e.compensation ? t.paid + " +" + e.compensation : "",
+      e.caught ? t.caught : "",
+    ]
       .filter(Boolean)
       .join(" · ");
   }
@@ -205,6 +210,7 @@ export function incidentUI(
                 t.point,
         );
         add(row, "small", t[`${k}Result`]);
+        if (d.allied) add(row, "small", t.allied);
         add(row, "small", t.detection + " %" + d.detection);
         if (d.block === "locked")
           add(

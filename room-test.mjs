@@ -1095,3 +1095,101 @@ for(const kind of ["cooler","delay","neon","festival","health"])test("6.4b · et
  }
  assert(!r.city.board["11,-7"].incident);
 });
+
+const offer65=(r,kind,at,to="b",uid="a")=>send(r,uid,{type:"pact",op:"offer",kind,at,to})
+const accept65=(r,id=1,uid="b")=>send(r,uid,{type:"pact",op:"accept",id})
+const run65=(r,n)=>{for(let i=0;i<n;i++)apply(r,"a",{type:"tick"},r.clock+30000)}
+const income65=(r,id)=>finances53(r.city.board,r.city.rate,id,false,true,true,false,true,true,r.city.localRates,true,r.city.pacts).net
+test("6.5 · saldırmazlık iki yönlü, eski teklif ve yeniden kabul geçersiz",()=>{
+ const r=attackRoom(),old=offer64(r).action
+ offer65(r,"peace")
+ assert.throws(()=>accept65(r,1,"a"))
+ accept65(r)
+ assert.throws(()=>accept65(r))
+ assert.throws(()=>send(r,"a",old))
+ assert.equal(quote64(r.city,"b",r.city.board["9,-7"],"party").block,"truce")
+ run65(r,7)
+ assert.equal(offer64(r).block,undefined)
+ offer65(r,"peace")
+ run65(r,3)
+ assert.throws(()=>accept65(r,2))
+})
+test("6.5 · ittifak dış girişimi zorlaştırır, ikinci müttefik reddedilir",()=>{
+ const r=attackRoom()
+ apply(r,"c",{type:"join",name:"Cem"},0);settleLot(r,"c",6)
+ const before=offer64(r,"party").action.chance
+ offer65(r,"ally",undefined,"b","c");accept65(r)
+ assert.equal(offer64(r,"party").action.chance,before-10)
+ assert.throws(()=>offer65(r,"ally"))
+})
+test("6.5 · ortaklık satış gelirini korur, yıkımı engeller",()=>{
+ const r=attackRoom(),a=income65(r,"a"),b=income65(r,"b"),cash=r.players.a.cash
+ offer65(r,"share",{x:9,z:-7})
+ accept65(r)
+ assert.equal(r.players.a.cash,cash+60)
+ assert.equal(income65(r,"a")+income65(r,"b"),a+b)
+ assert(income65(r,"b")>b)
+ assert.throws(()=>play(r,"a","remove",9,-7))
+ run65(r,14);assert.equal(r.city.pacts.length,0)
+})
+test("6.5 · arsa yalnız kiracıya ve tek karelik işletmeye açılır",()=>{
+ const r=marketRoom(),at={x:9,z:-9}
+ offer65(r,"lease",at);accept65(r)
+ assert.throws(()=>play(r,"a","house",9,-9))
+ assert.throws(()=>play(r,"b","house",9,-9))
+ play(r,"b","market",9,-9)
+ assert.equal(r.city.board["9,-9"].owner,"b")
+ const paid=income65(r,"a"),plain=structuredClone(r)
+ plain.city.pacts=[]
+ assert(paid>income65(plain,"a"))
+ assert.throws(()=>play(r,"a","remove",9,-9))
+ run65(r,14);assert.equal(r.city.pacts.length,1)
+ play(r,"b","remove",9,-9)
+ assert.equal(r.city.pacts.length,0)
+ assert.throws(()=>send(r,"b",{type:"play",cmd:{type:"undo"}}))
+ play(r,"a","house",9,-9)
+})
+test("6.5 · sigorta yalnız başarıda bir kez ödeme yapar",()=>{
+ const base=attackRoom(),cash=base.players.b.cash
+ offer65(base,"cover",undefined,"b","b")
+ assert.throws(()=>offer65(base,"cover",undefined,"b","b"))
+ const outcomes=new Set()
+ for(let now=1;now<120&&outcomes.size<2;now++){
+ const r=structuredClone(base)
+ apply(r,"a",offer64(r).action,now,r.players.a.seq+1)
+ const win=r.city.attempts[0].success;outcomes.add(win)
+ assert.equal(r.players.b.cash,cash-60+(win?120:0))
+ assert.equal(r.city.pacts.length,win?0:1)
+ }
+ assert.equal(outcomes.size,2)
+ run65(base,10);assert.equal(base.city.pacts.length,0)
+})
+test("6.5 · bakiye ve mülkiyet kabulde tekrar kontrol edilir",()=>{
+ const r=marketRoom()
+ assert.throws(()=>offer65(r,"lease",{x:11,z:-9}))
+ offer65(r,"share",{x:9,z:-7})
+ r.players.b.cash=59
+ assert.throws(()=>accept65(r));assert.equal(r.players.b.cash,59)
+ r.players.b.cash=2000;play(r,"a","remove",9,-7)
+ assert.throws(()=>accept65(r))
+ send(r,"b",{type:"pact",op:"decline",id:1})
+ assert.equal(r.city.pacts.length,0)
+})
+test("6.5 · boş kira serbest bırakılabilir veya süre sonunda düşer",()=>{
+ const r=marketRoom(),at={x:9,z:-9}
+ offer65(r,"lease",at);accept65(r)
+ assert.throws(()=>send(r,"a",{type:"pact",op:"decline",id:1}))
+ send(r,"b",{type:"pact",op:"decline",id:1})
+ assert.equal(r.city.pacts.length,0)
+ offer65(r,"lease",at);accept65(r,2)
+ run65(r,14)
+ assert.equal(r.city.pacts.length,0)
+ play(r,"a","house",9,-9)
+})
+test("6.5 · gerçek gün kapanışında iki kasaya doğru pay yatırılır",()=>{
+ const r=attackRoom()
+ offer65(r,"share",{x:9,z:-7});accept65(r)
+ const balances=Object.fromEntries(["a","b"].map(id=>[id,r.players[id].cash+income65(r,id)]))
+ run65(r,1)
+ for(const id of ["a","b"])assert.equal(r.players[id].cash,balances[id]+(r.city.story?.paid[id]??0))
+})

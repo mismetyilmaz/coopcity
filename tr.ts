@@ -392,6 +392,7 @@ export const onlineText = {
   price: "Dış yola bağlı bir Ortak Fon kurarak herkese transfer aç.",
   init: "Şehir kur veya katıl",
   errors: {
+    pact: "Anlaşma koşulları sağlanmadı. Seçimi, süreyi ve bakiyeyi kontrol et.",
     rules:
       "Şehre erişim reddedildi. Firebase Realtime Database kurallarını kontrol et.",
     setup:
@@ -953,6 +954,9 @@ export const bazaarText = {
 };
 
 export const clash = {
+  truce: "Karşılıklı saldırmazlık anlaşması var.",
+  allied: "İttifak koruması · −10 puan",
+  paid: "Sigorta ödemesi",
   health: "🩺 Mevsimsel hastalık",
   cooler: "🧊 Soğutucu arızası",
   delay: "📦 Teslimat karmaşası",
@@ -1030,4 +1034,44 @@ export const clash = {
   noisy: "Gürültü −20",
   confirm: "Girişimi onayla",
   report: "Sonuç",
+};
+
+export const treatyText = {
+  title: "🤝 Diplomasi ve sigorta",
+  peace: "🕊️ Saldırmazlık",
+  ally: "🛡️ İttifak",
+  share: "🏪 İşletme ortaklığı",
+  lease: "🌱 Arsa kiralama",
+  cover: "☂️ Sabotaj sigortası",
+  peaceInfo: "7 gün boyunca iki taraf birbirine sabotaj yapamaz.",
+  allyInfo:
+    "14 gün saldırmazlık. Başkalarının sabotaj şansı 10 puan azalır. Aynı anda tek müttefik.",
+  shareInfo:
+    "Ortak, sahibine 60 altın öder. 14 gün boyunca günlük işletme gelirinin %30’unu alır. Bu sürede işletme taşınamaz ve yıkılamaz.",
+  leaseInfo:
+    "Kiracı bir karelik dükkân kurabilir. Günlük gelirin %25’i arsa sahibine gider. Boş kira 14 gün sonra biter. Dükkân varsa kiracı kaldırana kadar sürer.",
+  coverInfo:
+    "60 altın karşılığında 10 gün koruma. İlk başarılı sabotajda 120 altın ödenir ve poliçe biter. Olayın etkisi sürer.",
+  choose: "Teklif türü",
+  player: "Komşu seç",
+  offer: "Teklif gönder",
+  accept: "Kabul et",
+  decline: "Reddet",
+  cancel: "Geri çek",
+  release: "Arsayı bırak",
+  days: "gün",
+  pending: "Yanıt bekliyor",
+  active: "Etkin",
+  continued: "Dükkân açık olduğu sürece",
+  empty: "Gez modunda yola bağlı boş bir arsa veya işletmeni seç.",
+  focus: "Haritada gör",
+  buy: "Sigortala · 60 🪙",
+  expires: "Teklifler 3 gün geçerlidir.",
+  news: "Yeni diplomasi teklifi",
+  insured: "Sigortalı",
+  near: "Mahallesini seçen bir komşu gerekiyor.",
+  own: "Sen",
+  location: "Teklif yeri",
+  paid: "Sigortadan +120 🪙",
+  received: "Gelen teklif",
 };

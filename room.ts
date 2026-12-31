@@ -1,6 +1,7 @@
+import { negotiate, expires, guardDeals, type PactAction } from "./pacts.ts";
 import { incidentCommand, type IncidentAction } from "./incidents.ts";
 import { connected } from "./network.ts";
-import { claim, extendRear } from "./boulevard.ts";
+import { allowed, claim, extendRear } from "./boulevard.ts";
 import { settle } from "./story.ts";
 import { council, guard, type Council, type CivicAction } from "./council.ts";
 import { joint, decorCost, landCost } from "./config.ts";
@@ -31,6 +32,7 @@ export type Room = {
 };
 export type Command = Parameters<typeof execute>[1];
 export type Action =
+  | PactAction
   | IncidentAction
   | CivicAction
   | { type: "pricing"; at: Point; price: Rate }
@@ -223,10 +225,15 @@ function play(r: Room, uid: string, cmd: Command) {
   }
   for (const [id, p] of Object.entries(c.board))
     if (p.incident) check(next.board[id]?.incident === p.incident, "incident");
+  if (c.boulevard && action.type === "undo")
+    for (const [id, p] of Object.entries(next.board))
+      if (!c.board[id] && shop(p.kind) && p.owner === uid)
+        check(allowed(c, uid, [p]), "owner");
+  guardDeals(c, next);
   guard(r, uid, next, action);
   r.players[uid].cash = next.cash;
   // Ownership replaces pieces after planning. Drop caches keyed by the draft board.
-  r.city = { ...next, board: { ...next.board }, cash: 0 };
+  r.city = expires({ ...next, board: { ...next.board }, cash: 0 });
   r.rev++;
 }
 // Replay authenticated events with their recorded timestamps.
@@ -277,6 +284,7 @@ export function apply(
             !!r.city.production,
             r.city.localRates,
             !!r.city.competition,
+            r.city.pacts,
           ).net,
       );
     r.city = settle(
@@ -284,6 +292,7 @@ export function apply(
       Object.keys(r.players),
       false,
     );
+    r.city = expires(r.city);
     if (r.city.story)
       for (const [id, p] of Object.entries(r.players))
         p.cash += r.city.story.paid[id] ?? 0;
@@ -293,7 +302,8 @@ export function apply(
   }
   if (a.type === "tick" || a.type === "join") return changed;
 
-  if (a.type === "attempt" || a.type === "repair")
+  if (a.type === "pact") negotiate(r, uid, a);
+  else if (a.type === "attempt" || a.type === "repair")
     incidentCommand(r, uid, a, now);
   else if (a.type === "pricing") {
     const id = key(point(a.at)),

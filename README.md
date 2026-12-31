@@ -1,6 +1,6 @@
 # Çiykent • Söğüt Vadisi
 
-Sürüm 6.4b. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
+Sürüm 6.5. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
 
 ## Ana menü
 
@@ -569,3 +569,15 @@ Gez modunda rakip işletmeye dokun. Üstteki simgeler ilgili karta götürür. B
 Festival etkisi her yönde bir kez uygulanır. Stok kaybı karşılanabilen müşteri sayısıyla, bakım ve tabela kalitesi işletme seviyesiyle modellenir. Olaylar kendiliğinden sona erer.
 
 **Sen yokken** raporu yeniden girişte şehir panelinde çıkar. Aynı tarayıcıdaki son görülme kaydından itibaren sana yönelik girişimleri, sonuçları ve kalan süreyi gösterir. Son 50 şehir olayıyla sınırlıdır. Yerel depolama temizlenirse eski olaylar yeniden görünebilir. Firebase emülatörleri ve yerel önizleme açıkken `node away-test.mjs` bu akışı sınar.
+
+## 6.5 • Diplomasi ve sigorta
+
+Mahalle rekabeti açık şehirde parselini seç. Sol üstteki menüden **Diplomasi ve sigorta** bölümünü aç. Komşuyu ve teklif türünü seç. Teklifler 3 oyun günü açık kalır. Gönderen geri çekebilir, alıcı reddedebilir. Kabul anında arsa, işletme ve bütçe yeniden kontrol edilir.
+
+- **Saldırmazlık** iki oyuncunun birbirine sabotaj yapmasını 7 gün engeller.
+- **İttifak** 14 gün saldırmazlık sağlar. Üçüncü kişilerin başarı şansı 10 puan düşer. %15 alt sınırı korunur. Aynı anda tek müttefik mümkündür.
+- **Arsa kiralama** için Gez ile kendi mahallende dış bağlantısı olan yolun kenarında boş bir kare seç. Teklif kabul edilince kiracı yeşil filiz işaretine tek karelik işletme kurabilir. Arsa sahibi günlük gelirden %25 pay alır. Kiracı boş arsayı bırakabilir. 14 gün sonunda boş arsa geri döner. İşletme varsa kiracı binayı kaldırana dek paylaşım sürer.
+- **İşletme ortaklığı** için Gez ile kendi işletmeni seç. Yatırımcı 60 altın öder ve 14 gün boyunca günlük satış gelirinin %30’unu alır. Bu sırada işletme taşınamaz ve yıkılamaz. Kira ve ortaklık aynı karede birleşmez. Günlük paylar tam altına aşağı yuvarlanır.
+- **Sabotaj sigortası** 60 altındır. 10 gün içinde sana karşı ilk başarılı sabotajda 120 altın ödenir ve sigorta biter. Olayın etkisi devam eder. Ödeme olay günlüğünde görülür.
+
+Süreler şehir günleriyle ilerler. Tek kişilik dışa aktarıma sözleşmeler taşınmaz. Firebase kuralı değişmedi. Tüm oyuncular sayfayı yenilemeli. Emülatörler ve 127.0.0.1:4181 önizlemesi açıkken `node pact-test.mjs` ile teklif, ortaklık, sigorta ve yeniden bağlanma akışını sınayabilirsin.

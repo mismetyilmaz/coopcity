@@ -1,3 +1,4 @@
+import { treatyText } from "./tr";
 import { symbols } from "./incidents";
 import { incidentUI } from "./incident-ui";
 import { clash } from "./tr";
@@ -924,10 +925,21 @@ function hud() {
     !!city.production,
     city.localRates,
     !!city.competition,
+    city.pacts,
   );
   pins.replaceChildren();
   labels = [];
   neighborhoods.refresh();
+  for (const d of city.pacts ?? [])
+    if (d.active && d.at && (d.from === coop.uid || d.to === coop.uid)) {
+      label(
+        d.at,
+        d.kind === "lease" ? "🌱" : "🤝",
+        city.board[key(d.at)] ? 1.7 : 0.36,
+        true,
+      );
+      labels.at(-1)!.node.title = treatyText[d.kind];
+    }
   for (const p of Object.values(city.board))
     if (p.incident) label(p, symbols[p.incident.kind], 1.35, true);
   for (const w of city.wards ?? []) {

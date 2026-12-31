@@ -1,3 +1,4 @@
+import { protection as defenseOf } from "./pacts.ts";
 import type { City, Piece, Point } from "./city.ts";
 import type { Room } from "./room.ts";
 import { chains, shop, home, building, price } from "./config.ts";
@@ -45,6 +46,7 @@ export type Attempt = {
   fee: number;
   chance: number;
   caught: boolean;
+  compensation?: number;
 };
 export type IncidentAction =
   | {
@@ -181,15 +183,17 @@ export function quote(
   } = stats ?? survey(c, actor, p);
   const rule = events[kind];
   const traffic = Math.min(100, Math.round(load * 5));
+  const { peace, ally } = defenseOf(c, actor, p.owner);
   const chance = Math.max(
     15,
     Math.min(
       85,
-      kind !== "party" && kind !== "blaze"
-        ? 75 - protection[kind]
-        : kind === "party"
-          ? 70 - Math.min(50, green * 15)
-          : Math.round(30 + Math.min(40, nearest) + traffic * 0.15),
+      (ally ? -10 : 0) +
+        (kind !== "party" && kind !== "blaze"
+          ? 75 - protection[kind]
+          : kind === "party"
+            ? 70 - Math.min(50, green * 15)
+            : Math.round(30 + Math.min(40, nearest) + traffic * 0.15)),
     ),
   );
   const fee = Math.round(rule.base * (1.5 - chance / 100));
@@ -204,8 +208,9 @@ export function quote(
           : kind === "festival" && !c.contributors?.includes(actor)
             ? "needProject"
             : undefined;
-  const block =
-    p.incident || (kind === "health" && repeat)
+  const block = peace
+    ? "truce"
+    : p.incident || (kind === "health" && repeat)
       ? "busy"
       : !live.has(key(p))
         ? "closed"
@@ -233,6 +238,7 @@ export function quote(
   };
   return {
     action,
+    allied: ally,
     defense: protection[kind],
     foodCount,
     block,
@@ -304,9 +310,19 @@ export function incidentCommand(
       ...(a.kind === "festival" ? { beneficiary: uid } : {}),
       repair: a.kind === "blaze" ? Math.ceil(price(p.kind, false) * 0.4) : 0,
     };
+    const policy =
+      success &&
+      c.pacts?.find(
+        (d) => d.kind === "cover" && d.active && d.from === a.target,
+      );
+    if (policy) {
+      event.compensation = 120;
+      r.players[a.target].cash += 120;
+    }
     me.cash -= a.fee;
     r.city = {
       ...c,
+      ...(policy ? { pacts: c.pacts!.filter((d) => d !== policy) } : {}),
       board: success ? { ...c.board, [id]: { ...p, incident } } : c.board,
       nextAttempt: { ...c.nextAttempt, [uid]: c.day + waitDays },
       attempts: [...(c.attempts ?? []), event].slice(-50),

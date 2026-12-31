@@ -1,6 +1,6 @@
 import { allowed } from "./boulevard.ts";
 import { settle, type Story } from "./story.ts";
-import { progression } from "./config.ts";
+import { shop, progression } from "./config.ts";
 import { isTrack, trackFor, boarding } from "./rail.ts";
 import { platform } from "./transit.ts";
 import {
@@ -140,6 +140,8 @@ type Change = {
   owner: string;
 };
 export type City = {
+  pacts?: import("./pacts.ts").Pact[];
+  pactSerial?: number;
   contributors?: string[];
   boulevard?: boolean;
   attempts?: import("./incidents.ts").Attempt[];
@@ -836,6 +838,20 @@ export function plan(
   owner?: string,
 ): ReturnType<typeof basePlan> {
   const r = checkedPlan(city, c, owner);
+  if (
+    owner &&
+    city.pacts?.some(
+      (d) =>
+        d.active &&
+        d.kind === "lease" &&
+        d.at &&
+        r.cells.some((q) => key(q) === key(d.at!)) &&
+        (owner !== d.to ||
+          r.cells.length !== 1 ||
+          (!shop(c.type) && c.type !== "remove")),
+    )
+  )
+    return { ...r, error: "privateLot" };
   if (
     city.boulevard &&
     owner &&

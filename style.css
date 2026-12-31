@@ -1584,3 +1584,11 @@ body:has(#tunnelOverlay:not([hidden])) #pins {visibility:hidden}
 #incident #scheme-health,#incident #scheme-cooler{background:#def1eb}
 #incident #scheme-neon,#incident #scheme-festival{background:#efe5f7}
 #awayReport{padding:15px;background:#ffe9be;color:#593f24;border-radius:18px;max-height:35dvh;overflow:auto}
+#diplomacy{margin:10px 0;padding:10px;background:#e6f1df;border-radius:16px;overflow-wrap:anywhere}
+#diplomacy summary{cursor:pointer;font-weight:800;padding:10px}
+#diplomacy article{background:#fff9e8;border-radius:14px;padding:12px;margin:8px 0}
+#diplomacy article[data-state=pending]{background:#ffedc6}
+#diplomacy select{width:100%;margin:5px 0;min-height:44px}
+#diplomacy button{margin:5px 4px 5px 0;min-height:44px;white-space:normal;max-width:100%}
+#diplomacy button[data-op=accept],#diplomacy button[data-op=offer]{background:#216e54;color:#fff}
+#diplomacy small,#diplomacy strong{display:block;line-height:1.4}

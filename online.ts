@@ -1,3 +1,5 @@
+import { diplomacy } from "./diplomacy";
+import { treatyText } from "./tr";
 import { clash } from "./tr";
 import { localStory } from "./story.ts";
 import { civicView } from "./cooperation";
@@ -179,6 +181,14 @@ export function online(
                 ? civic.proposed
                 : civic[notification.state],
             );
+          if (
+            !first &&
+            r.city.pactSerial !== room?.city.pactSerial &&
+            r.city.pacts?.some(
+              (d) => d.id === r.city.pactSerial && !d.active && d.to === uid,
+            )
+          )
+            note(treatyText.news);
           room = r;
           if (first) {
             remember(code, r.title);
@@ -306,7 +316,7 @@ export function online(
   function dashboard() {
     panel.innerHTML =
       header +
-      `<div class="account"><div id="boulevardMap"></div><div class="pair"><input id="invite" readonly><button id="copy">${t.copy}</button></div>
+      `<div class="account"><div id="boulevardMap"></div><details id="diplomacy" hidden></details><div class="pair"><input id="invite" readonly><button id="copy">${t.copy}</button></div>
  <h3>${t.players}</h3><div id="players"></div>
  <details id="jointMenu"><summary>${civic.title} · ${civic.landTitle}</summary><div id="council"></div></details>
  <h3>🏛 ${t.fund}</h3><div id="needFund"><p>${t.price}</p><button id="buildFund">${t.build} · ${config.fund} 🪙</button></div>
@@ -469,6 +479,18 @@ export function online(
   function paint() {
     if (!room) return;
     plots(room);
+    diplomacy(
+      get("diplomacy"),
+      room,
+      uid,
+      selected() ?? undefined,
+      act,
+      (p) => {
+        panel.close();
+        choose("move");
+        focus(p);
+      },
+    );
     const r = room,
       select = get("recipient") as unknown as HTMLSelectElement,
       old = select.value;
