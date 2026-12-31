@@ -1,3 +1,4 @@
+import { walking } from "./walking";
 import { hall, sites } from "./government";
 import { town } from "./tr";
 import { paths } from "./specialty";
@@ -49,7 +50,7 @@ import { occupied, center, anchor as plotAnchor, sizeText } from "./plots";
 import { menuText } from "./tr";
 import { online } from "./online";
 import { onlineText } from "./tr";
-import { highway } from "./highway";
+
 import { census as ct } from "./tr";
 import { capacity, residents } from "./families";
 import { routine } from "./routine";
@@ -84,7 +85,7 @@ import {
   type Point,
   type Build,
 } from "./city";
-import { key } from "./city";
+import { key, personalGate, residentsOf } from "./city";
 import { eco } from "./tr";
 import { houseStyles } from "./architecture";
 import { needs, budget, mood } from "./economy";
@@ -120,12 +121,13 @@ function btn(k: keyof typeof icons) {
   return `<button id="${k}" title="${tr[k]}" aria-label="${tr[k]}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[k]}"/></svg>${k === "chatButton" ? "<span>" + tr.chatButton + "</span><b id=badge hidden></b>" : ""}</button>`;
 }
 document.body.innerHTML = `<header><svg width="54" height="54" viewBox="0 0 54 54"><clipPath id="disc"><circle cx="27" cy="27" r="27"/></clipPath><g clip-path="url(#disc)"><rect width="54" height="54" fill="#a5e3db"/><circle cx="35" cy="16" r="9" fill="#ffcf52"/><path d="M0 18Q21 18 54 49V54H0" fill="#78b54e"/><path d="M0 52Q28 23 54 24V54H0" fill="#267555"/><path d="M16 54Q44 41 30 34Q57 42 29 55" fill="#fffbee"/><path d="M14 10L5 28H10L4 36H24L18 28H23Z" fill="#195b46"/></g></svg><div><strong>${tr.title}</strong><small>${tr.region}</small></div></header><aside><button id="audio"></button>${btn("chatButton")}<i></i>${btn("help")}</aside><output></output><nav>${btn("left")}${btn("right")}<i></i>${btn("home")}<i></i>${btn("minus")}${btn("plus")}</nav><dialog>${tr.help}<p>${navigator.maxTouchPoints ? tr.mobile : tr.desktop}</p><button>${tr.close}</button></dialog>`;
-let quality: Quality = "medium";
+const handheld = matchMedia("(pointer:coarse)").matches;
+let quality: Quality = handheld ? "low" : "medium";
 try {
   const saved = localStorage.getItem("quality");
   if (saved && Object.hasOwn(presets, saved)) quality = saved as Quality;
 } catch {}
-const renderer = new T.WebGLRenderer({ antialias: true });
+const renderer = new T.WebGLRenderer({ antialias: !handheld });
 const canvas = renderer.domElement;
 document.body.append(canvas);
 renderer.shadowMap.enabled = !!presets[quality].shadow;
@@ -166,7 +168,13 @@ function updateAir(now: number) {
   const c = climate(
     city.day,
     city.seed ?? 0,
-    Math.max(0, (now - dayStart) / (config.daySeconds * 1000)),
+    Math.min(
+      1,
+      Math.max(
+        0,
+        (coop.elapsed() ?? now - dayStart) / (config.daySeconds * 1000),
+      ),
+    ),
     look,
   );
   const rain = c.weather === "rain";
@@ -174,7 +182,7 @@ function updateAir(now: number) {
   const badge = el("skyBadge");
   if (badge) {
     const icon =
-      c.night > 0.55
+      c.night > 0.5
         ? "🌙"
         : rain
           ? "🌧️"
@@ -211,7 +219,7 @@ function updateAir(now: number) {
   weatherFX.update(
     reduced.matches ? 0 : now,
     c,
-    state,
+    walker.active ? walker.pos : state,
     ground(city),
     city.board,
     quality,
@@ -226,10 +234,10 @@ function updateAir(now: number) {
 }
 
 const life = streetLife(scene);
-highway(scene);
+
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 let lastLife = 0;
-const { focus, clearLots, setGrid, setSeason } = landscape(scene);
+const { focus, clearLots, setGrid, setSeason } = landscape(scene, handheld);
 const marker = new T.Mesh(
   new T.BoxGeometry(1, 0.045, 1),
   new T.MeshBasicMaterial({ color: 0xfff5a1, transparent: true, opacity: 0.8 }),
@@ -283,7 +291,6 @@ document
   .querySelector("dialog p")!
   .append(" " + ui.instructions + " " + naming.hint);
 const list = (Object.keys(lots) as Lot[])
-  .filter((k) => !unlockedOnly || threshold(city, k) <= city.peak)
   .filter((k) => !joint(k))
   .sort((a, b) => lots[a].unlock - lots[b].unlock || price(a) - price(b));
 let group: "homes" | "public" | "shops" = "homes";
@@ -309,12 +316,18 @@ function rememberLot(k: Lot, star = false) {
   }
 }
 function catalogue() {
+  const population = residentsOf(city, coop.uid || "local");
   const sections =
     group === "homes" ? [] : group === "public" ? publicGroups : shopGroups;
   const items = (
     filterBy === "recent" ? recent : filterBy === "stars" ? stars : list
   )
-    .filter((k) => !unlockedOnly || threshold(city, k) <= city.peak)
+    .filter(
+      (k) =>
+        !unlockedOnly ||
+        (threshold(city, k) <= city.peak &&
+          population >= personalGate(city, k)),
+    )
     .filter((k) => !joint(k) && (k !== "fund" || coop.active))
     .filter((k) =>
       fold(query)
@@ -359,7 +372,8 @@ function catalogue() {
    .map((k, i) => {
      const data = lots[k],
        required = threshold(city, k),
-       locked = required > city.peak;
+       own = personalGate(city, k),
+       locked = required > city.peak || population < own;
      const detail = plant(k)
        ? st.base + " " + config.plants[k].tax + " 🪙 · 4 " + st.work
        : k === "fund"
@@ -384,7 +398,7 @@ function catalogue() {
                  range(k) +
                  " " +
                  eco.radius);
-     return `<div class="lotCard"><button id="lot-${k}" ${locked ? "disabled" : ""}><div>${home(k) ? emojis[i % 5] : plant(k) ? "🌾" : shop(k) ? "🏪" : "🏛️"} ${ui[k]}</div><em>${sizeText(k)} · ${price(k)} 🪙 ${locked ? " · 🔒 " + required + " 👥" : ""}</em><em>${detail}</em></button><button class="star" id="star-${k}" aria-label="${sc.star} · ${ui[k]}" aria-pressed="${stars.includes(k)}">${stars.includes(k) ? "★" : "☆"}</button></div>`;
+     return `<div class="lotCard"><button id="lot-${k}" ${locked ? "disabled" : ""}><div>${home(k) ? emojis[i % 5] : plant(k) ? "🌾" : shop(k) ? "🏪" : "🏛️"} ${ui[k]}</div><em>${sizeText(k)} · ${price(k, false, city.steady)} 🪙 ${population < own ? " · 🔒 " + ix.localPeople + " " + population + "/" + own : locked ? " · 🔒 " + required + " 👥" : ""}</em><em>${detail}</em></button><button class="star" id="star-${k}" aria-label="${sc.star} · ${ui[k]}" aria-pressed="${stars.includes(k)}">${stars.includes(k) ? "★" : "☆"}</button></div>`;
    })
    .join("")}</div>`;
   const box = panel.querySelector<HTMLElement>(".lots")!;
@@ -730,7 +744,12 @@ function label(point: Point, txt: string, height: number, isGate = false) {
   node.textContent = txt;
   node.title = isGate ? ui.gate : ui.isolated;
   pins.append(node);
-  labels.push({ node, point: center(point), height });
+  const pos = center(point);
+  labels.push({
+    node,
+    point: pos,
+    height: height + surface(pos.x, pos.z, ground(city)),
+  });
 }
 const parcel = land(
   scene,
@@ -743,7 +762,15 @@ let onlineStarted = false,
 function saveGame() {
   if (!soloName || coop.active) return;
   try {
-    writeCurrent({ title: soloName, city, camera: state });
+    writeCurrent({
+      title: soloName,
+      city,
+      camera: state,
+      elapsed:
+        lastWeatherDay === city.day
+          ? Math.max(0, performance.now() - dayStart)
+          : 0,
+    });
   } catch {
     el("online").textContent = menuText.failed;
     window.alert(menuText.failed);
@@ -810,6 +837,14 @@ const coop = online(
     city = save
       ? { ...save.city, multiLot: true, legacyRadius: false }
       : fresh();
+    city.steady = true;
+    dayStart =
+      performance.now() -
+      Math.min(
+        config.daySeconds * 1000,
+        Math.max(0, Number(save?.elapsed) || 0),
+      );
+    lastWeatherDay = city.day;
     city.jobs = true;
     city.production = true;
     city = begin(city, !save);
@@ -821,8 +856,12 @@ const coop = online(
     saveGame();
     clearInterval(timer);
     timer = window.setInterval(() => {
-      if (!coop.panel.open) commit({ type: "day" });
-    }, config.daySeconds * 1000);
+      const now = performance.now();
+      if (!coop.panel.open && now - dayStart >= config.daySeconds * 1000) {
+        dayStart = now;
+        commit({ type: "day" });
+      }
+    }, 500);
   },
 );
 let view: View = "off";
@@ -943,6 +982,7 @@ function hud() {
     city.pacts,
     city.specialties,
     city.gov,
+    city.steady,
   );
   pins.replaceChildren();
   labels = [];
@@ -1018,14 +1058,28 @@ function hud() {
     for (const p of Object.values(city.board))
       if (!p.incident && building(p.kind) && !report.active.has(key(p)))
         label(p, "!", p.kind === "flats" ? 1.4 + p.level * 0.335 : 1.25);
+    let uncollected = city.gov?.waste ?? 0;
     for (const [p, h] of report.houses) {
       const status = mood(h.happy);
       const floors =
         houseStyles[p.kind as keyof typeof houseStyles][0] + p.level - 1;
-      label(p, status.icon, 0.75 + 0.335 * floors, true);
+      const waste = uncollected > 0;
+      if (waste) uncollected -= Math.ceil(h.residents / 4);
+      label(
+        p,
+        waste ? "🗑️ " + status.icon : status.icon,
+        0.75 + 0.335 * floors,
+        true,
+      );
       const node = labels.at(-1)!.node;
-      node.className = "mood";
-      node.title = status.icon + " %" + h.happy + " · 🪙 " + Math.round(h.tax);
+      node.className = waste ? "mood waste" : "mood";
+      node.title =
+        (waste ? ix.trash + " · " : "") +
+        status.icon +
+        " %" +
+        h.happy +
+        " · 🪙 " +
+        Math.round(h.tax);
       node.setAttribute("aria-label", node.title);
     }
     const marked = new Set<string>();
@@ -1643,7 +1697,9 @@ function refresh() {
           : (building(tool)
               ? ui[tool] + " · " + sizeText(tool)
               : ui.tips[tool]) +
-            (tool === "remove" ? "" : " · " + price(tool) + " 🪙");
+            (tool === "remove"
+              ? ""
+              : " · " + price(tool, false, city.steady) + " 🪙");
     return;
   }
   if (
@@ -1687,7 +1743,10 @@ function refresh() {
   tip = r.error
     ? (r.error === "flat" && building(draft.type) ? tr.dryLand : ui[r.error]) +
       (r.error === "locked" && building(draft.type)
-        ? " · " + threshold(city, draft.type) + " 👥"
+        ? personalGate(city, draft.type) >
+          residentsOf(city, coop.uid || "local")
+          ? " · " + ix.localPeople + " " + personalGate(city, draft.type)
+          : " · " + threshold(city, draft.type) + " 👥"
         : "")
     : (draft.type === "road" &&
       draft.road &&
@@ -1973,7 +2032,7 @@ document.body.append(meter);
 let measureStart = 0,
   frames = 0;
 function render() {
-  renderer.render(scene, camera);
+  renderer.render(scene, walker.active ? walker.camera : camera);
   if (meter.hidden) return;
   const now = performance.now();
   if (!measureStart) {
@@ -2120,7 +2179,9 @@ function property(p: Piece, owner: string, msg: string) {
   }
   return card;
 }
+const pinPosition = new T.Vector3();
 function draw() {
+  if (walker.active) return;
   const { x, z, angle, scale, selected: t } = state;
   unit =
     Math.max(
@@ -2141,7 +2202,11 @@ function draw() {
   camera.lookAt(x, 0, z);
   camera.updateProjectionMatrix();
   const viewPort = viewport(x, z, w, h, angle);
-  const changed = cityLayer.display(viewPort, scale < presets[quality].lod);
+  const radius = Math.hypot(w, h / 0.747);
+  const changed = cityLayer.display(
+    handheld ? viewport(x, z, radius, radius * 0.747, 0) : viewPort,
+    scale < presets[quality].lod,
+  );
   if (focus(x, z, w, h, angle) || changed) {
     sun.position.set(x - 23, 34, z + 10);
     sun.target.position.set(x, 0, z);
@@ -2222,7 +2287,7 @@ function draw() {
     el("copyLot").disabled = threshold(city, item.kind) > city.peak;
     el("copyLot").title = el("copyLot").disabled
       ? edits.locked + " " + threshold(city, item.kind)
-      : price(item.kind) + " 🪙";
+      : price(item.kind, false, city.steady) + " 🪙";
   } else editTools.remove();
   if (tool === "move" && item && report.houses.has(item)) {
     if (!output.contains(familyBtn)) output.append(familyBtn);
@@ -2244,11 +2309,16 @@ function draw() {
       !node.classList.contains("placeTag")
     )
       node.hidden = false;
-    const v = new T.Vector3(
-      point.x,
-      height + surface(point.x, point.z, ground(city)),
-      point.z,
-    ).project(camera);
+    if (
+      handheld &&
+      unit < 38 &&
+      (node.className === "mood" || node.className === "offline") &&
+      (Math.round(point.x) % 3 !== 0 || Math.round(point.z) % 2 !== 0)
+    ) {
+      if (!node.hidden) node.hidden = true;
+      continue;
+    }
+    const v = pinPosition.set(point.x, height, point.z).project(camera);
     const px = ((1 + v.x) * innerWidth) / 2,
       py = ((1 - v.y) * innerHeight) / 2;
     if (node.classList.contains("mood")) {
@@ -2268,11 +2338,22 @@ function draw() {
       if (node.hidden) continue;
     }
     placed.push({ x: px, y: py, w: half });
-    node.style.left = ((1 + v.x) * innerWidth) / 2 + "px";
-    node.style.top = ((1 - v.y) * innerHeight) / 2 + "px";
+    node.style.translate = Math.round(px) + "px " + Math.round(py) + "px";
   }
   dirty = false;
 }
+const walker = walking(
+  canvas,
+  () => city,
+  () => {
+    scene.fog = null;
+    parcel.group.visible = true;
+    setGrid(true);
+    keys.clear();
+    dirty = true;
+  },
+);
+const haze = new T.Fog(0xa6dedb, 6, 15);
 function resize() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, presets[quality].ratio));
   renderer.setSize(innerWidth, innerHeight);
@@ -2296,6 +2377,11 @@ document.querySelectorAll("nav button,aside button").forEach((b) =>
 );
 const keys = new Set<string>();
 window.onkeydown = (e) => {
+  if (walker.active) {
+    if (e.code === "Escape") walker.exit();
+    else keys.add(e.code);
+    return;
+  }
   if (neighborhoods.modal.open) return;
   if (parcel.modal.open) {
     if (e.code === "Escape") parcel.modal.close();
@@ -2324,6 +2410,23 @@ window.onkeydown = (e) => {
 window.onkeyup = (e) => keys.delete(e.code);
 let last = performance.now();
 function frame(now: number) {
+  if (walker.active) {
+    requestAnimationFrame(frame);
+    if (now - last < presets[quality].interval) return;
+    last = now;
+    walker.step(now, keys);
+    const { x, z } = walker.pos;
+    const changed = cityLayer.display(viewport(x, z, 15, 11, 0), false);
+    if (focus(x, z, 11, 8, 0) || changed) {
+      sun.position.set(x - 23, 34, z + 10);
+      sun.target.position.set(x, 0, z);
+      renderer.shadowMap.needsUpdate = true;
+    }
+    updateAir(now);
+    haze.color.copy(scene.background as T.Color);
+    render();
+    return;
+  }
   const step = (Math.min(0.05, (now - last) / 1000) * 480) / unit;
   last = now;
   const dx = +keys.has("KeyD") - +keys.has("KeyA"),
@@ -2339,14 +2442,13 @@ function frame(now: number) {
   )
     send({ type: "pan", dx: dx * step, dz: dz * step });
   const animate =
-    !reduced.matches &&
     !parcel.modal.open &&
     !panel.open &&
     !incidents.modal.open &&
     !coop.panel.open &&
     !dialog.open &&
     !namesUI.modal.open &&
-    now - lastLife > presets[quality].interval;
+    now - lastLife > (reduced.matches ? 5000 : presets[quality].interval);
   if (cityLayer.progress(now, quality, reduced.matches)) {
     dirty = true;
     renderer.shadowMap.needsUpdate = true;
@@ -2355,7 +2457,10 @@ function frame(now: number) {
     updateAir(now);
     lastLife = now;
   }
-  if (dirty && !animate) updateAir(now);
+  if (dirty && !animate && now - lastLife >= presets[quality].interval) {
+    updateAir(now);
+    lastLife = now;
+  }
   if (dirty) draw();
   else if (animate) render();
   if (
@@ -2372,6 +2477,7 @@ function frame(now: number) {
 requestAnimationFrame(frame);
 canvas.oncontextmenu = (e) => e.preventDefault();
 canvas.onwheel = (e) => {
+  if (walker.active) return;
   e.preventDefault();
   send({ type: "zoom", value: Math.exp(-0.001 * e.deltaY) });
 };
@@ -2385,6 +2491,7 @@ window.onblur = () => {
 };
 const point = (e: PointerEvent) => new T.Vector2(e.clientX, e.clientY);
 canvas.onpointerdown = (e) => {
+  if (walker.active) return;
   canvas.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId, point(e));
   if (neighborhoods.drawing && !e.button && pointers.size === 1) {
@@ -2407,11 +2514,13 @@ canvas.onpointerdown = (e) => {
   tap = !e.button && pointers.size === 1 ? point(e) : null;
 };
 canvas.onpointermove = (e) => {
+  if (walker.active) return;
   if (neighborhoods.dragging) {
     neighborhoods.move(pick(e));
     return;
   }
-  if (coop.active && coop.ready()) coop.signal(pick(e), tool);
+  if (coop.active && coop.ready() && pointers.size < 2 && !(e.buttons & 2))
+    coop.signal(pick(e), tool);
   const prev = pointers.get(e.pointerId);
   if (!prev) {
     if (!batch && tool !== "move" && e.pointerType === "mouse" && !e.buttons)
@@ -2444,6 +2553,7 @@ canvas.onpointermove = (e) => {
     });
 };
 canvas.onpointercancel = (e) => {
+  if (walker.active) return;
   neighborhoods.cancel();
   anchor = draft = null;
   refresh();
@@ -2451,6 +2561,7 @@ canvas.onpointercancel = (e) => {
   tap = null;
 };
 canvas.onpointerup = (e) => {
+  if (walker.active) return;
   pointers.delete(e.pointerId);
   if (neighborhoods.dragging) {
     neighborhoods.up(pick(e));
@@ -2606,7 +2717,7 @@ function showViews() {
     (coop.active
       ? new URL(location.href).searchParams.get("city")
       : "solo-" + city.seed);
-  views.innerHTML = `<div class="heading">${sc.camera}<button id="closeViews">×</button></div><button id="photo">${sc.photo}</button>`;
+  views.innerHTML = `<div class="heading">${sc.camera}<button id="closeViews">×</button></div><button id="walk">${ix.walk}</button><button id="photo">${sc.photo}</button>`;
   views.insertAdjacentHTML(
     "beforeend",
     `<fieldset id="quality"><legend>${gfx.title}</legend>${(Object.keys(presets) as Quality[]).map((k) => `<button id="quality-${k}" aria-pressed="${k === quality}">${gfx[k]}</button>`).join("")}</fieldset><button id="monitor" aria-pressed="${!meter.hidden}">${gfx.monitor}</button>`,
@@ -2683,6 +2794,21 @@ function showViews() {
       showViews();
     };
   }
+  el("walk").onclick = () => {
+    const at = state.selected ?? state;
+    views.close();
+    keys.clear();
+    pointers.clear();
+    choose("move");
+    selectMap("off");
+    walker.enter(at);
+    if (walker.active) {
+      marker.visible = false;
+      setGrid(false);
+      parcel.group.visible = false;
+      scene.fog = haze;
+    }
+  };
   if (!views.open) views.showModal();
 }
 cameraBtn.onclick = showViews;

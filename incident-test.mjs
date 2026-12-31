@@ -78,6 +78,9 @@ try {
   await host.session.send({ type: "settle", slot: 4, name: "Çınarlı" });
   for (const [type, z] of [
     ["house", -8],
+    ["house", -9],
+    ["house", -10],
+    ["fund", -11],
     ["bakery", -7],
   ])
     await host.session.send({
@@ -93,7 +96,7 @@ try {
   await p.click("#online");
   for (const [i, target] of [
     [1, "#players"],
-    [2, "#needFund"],
+    [2, "#transfer"],
     [3, "#leave"],
     [0, "#government"],
   ]) {
@@ -107,13 +110,37 @@ try {
   assert.equal(await p.locator(".lotCard button:disabled").count(), 0);
   await p.click("#unlocked");
   await p.fill("#findLot", "Kafe");
-  await p.click("#lot-cafe");
+  assert(await p.isDisabled("#lot-cafe"));
+  await p.fill("#findLot", "Ev");
+  await p.click("#lot-house");
   const u = (760 / 12) * 0.78;
   let cuts;
   host.session.listen((r) => (cuts = ground(r.city)), console.error)();
   const y = (x, z) =>
     380 +
     (u * ((z + 7.5) * 45 - surface(x, z, cuts) * 40)) / Math.hypot(45, 40);
+  for (const z of [-9, -10, -11]) {
+    const old = await p.innerText("header small");
+    await p.mouse.click(600 - 4 * u, y(11, z));
+    await p.waitForFunction(
+      (v) => document.querySelector("header small").innerText !== v,
+      old,
+    );
+  }
+  const donor = channel(host.db, host.uid, code);
+  await donor.enter("Ada");
+  let to;
+  donor.listen(
+    (r) => (to = Object.keys(r.players).find((id) => id !== host.uid)),
+    console.error,
+  )();
+  await donor.send({ type: "pay", to, amount: 300 });
+  await p.waitForFunction(() =>
+    document.querySelector("header small").innerText.includes("2.000"),
+  );
+  await p.click("#catalog");
+  await p.fill("#findLot", "Kafe");
+  await p.click("#lot-cafe");
   await p.mouse.click(600 - 4 * u, y(11, -7));
   await p.waitForFunction(
     () => !document.querySelector("header small").textContent.includes("2.000"),

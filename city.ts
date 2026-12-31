@@ -19,7 +19,9 @@ import {
   type Lift,
   type Deck,
 } from "./viaduct.ts";
-import { identity } from "./families.ts";
+import { connected } from "./network.ts";
+import { joint, plant, service } from "./config.ts";
+import { identity, population } from "./families.ts";
 import {
   home,
   decorCost,
@@ -41,7 +43,7 @@ import { price, roads, type Road, carFree, upgradeCost } from "./config.ts";
 import { extend, rename, type Rename, type Axis } from "./names.ts";
 import { frontage, entrance, joined, fixed, key, adjacent } from "./network.ts";
 export { key, adjacent } from "./network.ts";
-import { motorway, tile, type Cuts } from "./world.ts";
+import { motorway as oldCorridor, tile, type Cuts } from "./world.ts";
 import { budget, advance } from "./economy.ts";
 import { config, building, lots, zone, type Lot, type Rate } from "./config.ts";
 export type Point = { x: number; z: number };
@@ -142,6 +144,7 @@ type Change = {
   owner: string;
 };
 export type City = {
+  steady?: boolean;
   gov?: import("./government.ts").Government;
   specialties?: import("./specialty.ts").Specialties;
   pacts?: import("./pacts.ts").Pact[];
@@ -237,6 +240,23 @@ function countOf(board: Board, k: Kind) {
   }
   return counts.get(k) ?? 0;
 }
+export function personalGate(city: City, k: Lot) {
+  if (!city.steady || k === "fund" || joint(k)) return 0;
+  const d = config.development;
+  return plant(k) ? d.plant : shop(k) ? d.shop : service(k) ? d.service : 0;
+}
+export function residentsOf(city: City, owner?: string) {
+  const active = connected(city.board);
+  return Object.values(city.board).reduce(
+    (sum, p) =>
+      sum +
+      ((p.owner === owner || (!p.owner && !city.boulevard)) &&
+      active.has(key(p))
+        ? population(p)
+        : 0),
+    0,
+  );
+}
 export function threshold(city: City, k: Lot) {
   const base =
     (city.story?.modern
@@ -283,6 +303,7 @@ function stamp(c: Build, cuts: Cuts): Stamp {
   return { x, z, sculpt: c.sculpt, target };
 }
 function basePlan(city: City, c: Build, owner?: string) {
+  const motorway = (x: number, z: number) => !city.steady && oldCorridor(x, z);
   const { type } = c,
     at = type === "remove" ? anchor(city.board, c.at) : c.at,
     end = c.end ?? at;
@@ -464,6 +485,13 @@ function basePlan(city: City, c: Build, owner?: string) {
   }
   if (type === "road" && c.road !== undefined && !Object.hasOwn(roads, c.road))
     return result("bounds");
+  if (
+    !c.from &&
+    building(type) &&
+    personalGate(city, type) &&
+    residentsOf(city, owner) < personalGate(city, type)
+  )
+    return result("locked");
   if (!c.from && building(type) && city.peak < threshold(city, type))
     return result("locked");
   if (!inside(city, at) || !inside(city, end)) return result("area");
@@ -474,7 +502,7 @@ function basePlan(city: City, c: Build, owner?: string) {
         ? [turn]
         : [];
     });
-    cost = price(type, city.legacy);
+    cost = price(type, city.legacy, city.steady);
     let first: ReturnType<typeof result> | undefined;
     for (const turn of options.length ? options : [0])
       for (const plot of candidates(at, type, turn)) {
@@ -738,7 +766,7 @@ function basePlan(city: City, c: Build, owner?: string) {
       board[k].road = r;
       cost += roads[r].cost;
     } else {
-      board[k].paid = price(type, city.legacy);
+      board[k].paid = price(type, city.legacy, city.steady);
       cost += board[k].paid!;
     }
   }

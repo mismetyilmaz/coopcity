@@ -1,29 +1,53 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
+import { fresh, execute } from "./city.ts";
+import { start } from "./world.ts";
+import { initialize } from "./government.ts";
+import { boulevard } from "./boulevard.ts";
 const browser = await chromium.launch({
-  executablePath: process.env.CHROME || "/usr/bin/chromium",
+  executablePath: "/usr/bin/chromium",
   args: ["--enable-unsafe-swiftshader"],
 });
 try {
-  const p = await browser.newPage({ viewport: { width: 1366, height: 768 } });
-  await p.goto("http://127.0.0.1:4173");
-  await p.click("#newCity");
-  await p.fill("#soloTitle", "Bahar");
-  await p.click("#startCity");
-  await p.waitForSelector("#stats", { state: "attached" });
-  const time = Date.now();
+  const c = execute(
+    fresh(21),
+    { type: "house", at: { x: 14, z: 1 }, turn: 0 },
+    "local",
+  );
+  c.gov = initialize(boulevard(fresh(21))).gov;
+  c.gov.waste = 5;
+  const p = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+    reducedMotion: "reduce",
+  });
+  const errors = [];
+  p.on("pageerror", (e) => errors.push(e));
+  await p.addInitScript(
+    (save) => (localStorage.solo45 = JSON.stringify(save)),
+    {
+      city: c,
+      title: "Çınar",
+      elapsed: 589000,
+      camera: { ...start, x: 14, z: 1, angle: 0, scale: 1.5 },
+    },
+  );
+  await p.goto("http://127.0.0.1:4181");
+  await p.tap("#continue");
+  await p.waitForSelector(".waste");
+  await p.screenshot({ path: "/tmp/trash672.png" });
   await p.waitForFunction(
     () => document.querySelector("#stats").innerText.includes("Gün 2"),
     null,
-    { timeout: 45000 },
+    { timeout: 40000 },
   );
-  console.log(Date.now() - time, await p.locator("#stats").innerText());
-  await p.click("#catalog");
-  await p.screenshot({ path: "catalog.png" });
-  await p.locator(".heading button").click();
-  await p.click("#stats");
-  await p.screenshot({ path: "budget.png" });
-  assert.equal(await p.locator("small").innerText(), "🪙 3.000");
+  assert.equal(
+    await p.evaluate(() => JSON.parse(localStorage.solo45).city.day),
+    2,
+  );
+  assert.deepEqual(errors, []);
+  console.log("PASS resumed clock and waste pin");
 } finally {
   await browser.close();
 }

@@ -12,7 +12,12 @@ import { menuText as m, onlineText as t, tr } from "./tr";
 import type { City } from "./city";
 import { normalizeName } from "./names";
 import type { start } from "./world";
-export type Save = { title: string; city: City; camera: typeof start };
+export type Save = {
+  elapsed?: number;
+  title: string;
+  city: City;
+  camera: typeof start;
+};
 type Visit = { code: string; title: string };
 function read<T>(key: string, fallback: T): T {
   try {

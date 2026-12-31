@@ -621,6 +621,8 @@ export function online(
     },
     panel,
     marks,
+    elapsed: () =>
+      room && client ? Math.max(0, client.clock() - room.clock) : undefined,
     get uid() {
       return uid;
     },

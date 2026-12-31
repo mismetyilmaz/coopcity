@@ -37,7 +37,7 @@ function upgraded(room: Room) {
 }
 export function step(before: Room | undefined, e: Event) {
   const { action, title, seq, v: ledger, seed } = JSON.parse(e.body);
-  const wire = ledger === 27 ? 26 : ledger;
+  const wire = ledger === 28 || ledger === 27 ? 26 : ledger;
   const protocol =
     wire === 26 ||
     wire === 25 ||
@@ -108,7 +108,8 @@ export function step(before: Room | undefined, e: Event) {
       if (first.city.boulevard) first.city.localRates = {};
     }
     if (wire === 26 && first.city.boulevard) first.city.competition = {};
-    if (ledger === 27) first.city = initialize(first.city);
+    if (ledger === 28) first.city.steady = true;
+    if (ledger === 27 || ledger === 28) first.city = initialize(first.city);
     return first;
   }
   // The city reducer returns immutable boards. Copy only the mutable wallet and log data.
@@ -142,7 +143,11 @@ export function step(before: Room | undefined, e: Event) {
   }
   if ((wire === 26 || wire === 25 || wire === 24) && !r.city.story)
     r.city = begin(r.city);
-  if (ledger === 27 && r.city.boulevard && !r.city.gov) {
+  if (ledger === 28 && !r.city.steady) {
+    r.city = { ...r.city, steady: true };
+    r.rev++;
+  }
+  if ((ledger === 27 || ledger === 28) && r.city.boulevard && !r.city.gov) {
     r.city = initialize(r.city);
     r.rev++;
   }
@@ -162,7 +167,10 @@ export function step(before: Room | undefined, e: Event) {
 // Returning members can inspect the new economy before the first new event.
 function liveView(room: Room) {
   const upgradedRoom = upgraded(room);
-  const current = { ...upgradedRoom, city: initialize(upgradedRoom.city) };
+  const current = {
+    ...upgradedRoom,
+    city: initialize({ ...upgradedRoom.city, steady: true }),
+  };
   return current.city.boulevard && !current.city.competition
     ? {
         ...current,
@@ -236,7 +244,7 @@ export function channel(db: Database, uid: string, code: string) {
           action,
           title,
           seq,
-          v: 27,
+          v: 28,
           seed:
             n === 0
               ? crypto.getRandomValues(new Uint32Array(1))[0] || 1

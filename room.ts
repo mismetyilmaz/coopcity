@@ -275,7 +275,8 @@ export function apply(
   if (a.type !== "tick" && a.type !== "join")
     check(Number.isSafeInteger(seq) && seq === me.seq + 1, "stale");
   let changed = a.type === "join";
-  const step = config.daySeconds * 1000;
+  const step =
+    (r.city.steady ? config.daySeconds : config.oldDaySeconds) * 1000;
   if (now - r.clock >= step) {
     for (const [id, p] of Object.entries(r.players))
       p.cash = Math.max(
@@ -296,6 +297,7 @@ export function apply(
             r.city.pacts,
             r.city.specialties,
             r.city.gov,
+            r.city.steady,
           ).net,
       );
     r.city = settle(

@@ -6,13 +6,13 @@ import { advance, intersections } from "./traffic.ts";
 const empty = new Map<Piece, Piece[]>();
 import { position, distance } from "./alignment.ts";
 import { roadSurface } from "./viaduct.ts";
-import { freewayCars } from "./highway.ts";
+
 import * as T from "three";
 import type { Board, Piece } from "./city.ts";
 import { connected, key } from "./network.ts";
 import { links, exits, cycleExits, roadHeight, motion } from "./streets.ts";
 import type { Outing } from "./routine.ts";
-import { config, roads } from "./config.ts";
+import { roads } from "./config.ts";
 import type { Cuts } from "./world.ts";
 type Trip = {
   from: Piece;
@@ -53,7 +53,7 @@ export function streetLife(scene: T.Scene) {
   let plans: Outing[] = [],
     epoch = 0,
     lastDay = -1;
-  function reset(b: Board, c: Cuts, outings: Outing[], day: number) {
+  function reset(b: Board, c: Cuts, outings: Outing[] = [], day = 1) {
     const nextNetwork = railNetwork(b);
     for (const r of nextNetwork.routes) {
       const old = network.routes.find(
@@ -96,7 +96,25 @@ export function streetLife(scene: T.Scene) {
     }
     buses = next;
     if (lastDay !== day) arrived.clear();
-    plans = outings;
+    // Keep scheduled pedestrians on their current path when destinations change.
+    if (lastDay === day) {
+      const retained: Outing[] = [];
+      for (const o of plans) {
+        const path = o.path.map((p) => b[key(p)]);
+        if (
+          path.some(
+            (p, i) => !p || (i > 0 && !links(b, path[i - 1]).includes(p)),
+          )
+        )
+          continue;
+        retained.push({ ...o, path });
+      }
+      const ids = new Set(retained.map((o) => o.house && key(o.house)));
+      plans = [
+        ...retained,
+        ...outings.filter((o) => o.house && !ids.has(key(o.house))),
+      ].slice(0, 96);
+    } else plans = outings;
     for (const a of plans)
       if (a.house && !departures.has(a.house))
         departures.set(a.house, performance.now());
@@ -116,6 +134,7 @@ export function streetLife(scene: T.Scene) {
     );
     nodes = intersections(b, central);
     lights.reset(nodes, c);
+    const previous = trips;
     trips = [];
     for (const walk of [false, true]) {
       let i = 0;
@@ -149,6 +168,39 @@ export function streetLife(scene: T.Scene) {
         t: 0.27,
       });
       if (index >= 61) break;
+    }
+    // Preserve the actual edge and progress, even if the board was cloned.
+    const seeds = trips;
+    trips = [];
+    const group = (t: Trip) => (t.walk ? 0 : t.bike ? 1 : 2);
+    for (const kind of [0, 1, 2]) {
+      const pool = seeds.filter((t) => group(t) === kind);
+      const live: Trip[] = [];
+      for (const old of previous) {
+        if (group(old) !== kind) continue;
+        const from = b[key(old.from)],
+          to = b[key(old.to)];
+        if (
+          !from ||
+          !to ||
+          !reached.has(key(from)) ||
+          !["road", "bridge"].includes(from.kind)
+        )
+          continue;
+        const edges = old.walk
+          ? links(b, from)
+          : old.bike
+            ? cycleExits(b, from)
+            : exits(b, from);
+        if (!edges.includes(to)) continue;
+        live.push({ ...old, from, to });
+      }
+      const busy = new Set(live.map((t) => key(t.from)));
+      for (const seed of pool) {
+        if (live.length >= pool.length) break;
+        if (!busy.has(key(seed.from))) live.push(seed);
+      }
+      trips.push(...live);
     }
   }
   let n = 0;
@@ -281,10 +333,8 @@ export function streetLife(scene: T.Scene) {
     trains.update(network.routes, cuts);
     n = 0;
     wheels.count = 0;
-    const phase = Math.min(
-      1,
-      Math.max(0, (now - epoch) / (config.daySeconds * 1000)),
-    );
+    // Visual commutes repeat independently of the tax clock.
+    const phase = (Math.max(0, now - epoch) % 30000) / 30000;
     const scheduled: Trip[] = [];
     for (const bus of buses) {
       drive(bus, dt, now, nodes);
@@ -538,13 +588,6 @@ export function streetLife(scene: T.Scene) {
           cube(0, 0.225, 0, 0.064, 0.066, 0.067, "#ffca98");
         }
       }
-    freewayCars(now, (p, d, style) => {
-      moving
-        .makeRotationY(-Math.atan2(d.z, d.x))
-        .multiply(new T.Matrix4().makeRotationZ(Math.asin(d.y)))
-        .setPosition(p);
-      car(["#e75539", "#ffeabf", "#5992a6", "#ece5d1", "#e2a443"][style % 5]);
-    });
     if (covers.count) {
       covers.instanceMatrix.needsUpdate = true;
       covers.instanceColor!.needsUpdate = true;
@@ -556,6 +599,7 @@ export function streetLife(scene: T.Scene) {
     if (models.instanceColor) models.instanceColor.needsUpdate = true;
   }
   return {
+    positions: () => trips.map((t) => [key(t.from), key(t.to), t.t, t.style]),
     reset,
     update,
     rail: () => network,

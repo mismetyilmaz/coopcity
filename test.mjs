@@ -86,7 +86,7 @@ const park = run(block, cmd("park", 0, -1));
 const report = (s) =>
   budget(s.board, s.rate, undefined, false, s.seed !== undefined);
 test("Günlük vergi, bakım ve mutsuzluk", () => {
-  assert.equal(config.daySeconds, 30);
+  assert.equal(config.daySeconds, 600);
   assert.equal(park.cash, 2460);
   assert.equal(report(park).happiness, 70);
   assert.equal(report(park).net, 12);

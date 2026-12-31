@@ -1188,6 +1188,12 @@ export const town = {
 };
 
 export const ix = {
+  localPeople: "Kendi nüfusun",
+  trash: "Atık birikiyor",
+  walk: "Sokakta gez",
+  leaveWalk: "Haritaya dön",
+  walkHelp: "WASD ile yürü · Sürükleyerek bak · Esc ile dön",
+  touchWalk: "Oklarla yürü · Sürükleyerek bak",
   sabotage: "Sabotaj seçenekleri",
   repair: "Müdahale",
   details: "Ayrıntılar",

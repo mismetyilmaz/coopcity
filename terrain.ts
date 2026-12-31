@@ -1,12 +1,5 @@
 import * as T from "three";
-import {
-  elevation,
-  surface,
-  waterDistance,
-  hash,
-  motorway,
-  type Cuts,
-} from "./world";
+import { elevation, surface, waterDistance, hash, type Cuts } from "./world";
 const size = 16,
   half = size / 2;
 function texture() {
@@ -33,10 +26,16 @@ function chunk(
   cuts: Cuts,
   map: T.Texture,
   season: number,
+  compact: boolean,
 ) {
   const cx = ox + 7.5,
     cz = oz + 7.5;
-  const ground = new T.PlaneGeometry(size, size, size * 4, size * 4)
+  const ground = new T.PlaneGeometry(
+    size,
+    size,
+    size * (compact ? 2 : 4),
+    size * (compact ? 2 : 4),
+  )
     .rotateX(-Math.PI / 2)
     .translate(cx, 0, cz);
   const colors = new T.BufferAttribute(
@@ -54,14 +53,21 @@ function chunk(
   );
   earth.receiveShadow = true;
   scene.add(earth);
-  const river = new T.PlaneGeometry(size, size, size * 3, size * 3)
+  const river = new T.PlaneGeometry(
+    size,
+    size,
+    size * (compact ? 1 : 3),
+    size * (compact ? 1 : 3),
+  )
     .rotateX(-Math.PI / 2)
     .translate(cx, 0, cz);
   const wc = [];
+  let wet = false;
   for (let i = 0; i < river.attributes.position.count; i++) {
     const x = river.attributes.position.getX(i),
       z = river.attributes.position.getZ(i);
     const mix = Math.min(1, waterDistance(x, z, cuts) * 0.68);
+    if (mix < 1) wet = true;
     const col = new T.Color("#1c829a")
       .lerp(new T.Color("#7adacc"), mix ** 2)
       .multiplyScalar(0.97 + 0.05 * Math.sin(x * 7 + z * 16));
@@ -74,7 +80,7 @@ function chunk(
   );
   water.position.y = -0.12;
   water.receiveShadow = true;
-  scene.add(water);
+  if (wet) scene.add(water);
   const grid = new T.LineSegments(
     new T.BufferGeometry(),
     new T.LineBasicMaterial({
@@ -87,8 +93,12 @@ function chunk(
   const shapes = {
     trunk: new T.CylinderGeometry(0.034, 0.068, 1, 6),
     pine: new T.ConeGeometry(0.48, 1, 9),
-    ball: new T.DodecahedronGeometry(0.5),
-    rock: new T.DodecahedronGeometry(0.5),
+    ball: compact
+      ? new T.IcosahedronGeometry(0.5)
+      : new T.DodecahedronGeometry(0.5),
+    rock: compact
+      ? new T.IcosahedronGeometry(0.5)
+      : new T.DodecahedronGeometry(0.5),
     wave: new T.BoxGeometry(),
     tuft: new T.ConeGeometry(0.5, 1, 4),
   };
@@ -129,9 +139,9 @@ function chunk(
       const line = (x: number, z: number) =>
         lines.push(x, surface(x, z, cuts) + 0.018, z);
       for (let a = -half; a < half; a++)
-        for (let i = -half; i < half; i += 0.25) {
-          for (const u of [i, i + 0.25]) line(cx + a, cz + u);
-          for (const u of [i, i + 0.25]) line(cx + u, cz + a);
+        for (let i = -half; i < half; i += compact ? 0.5 : 0.25) {
+          for (const u of [i, i + (compact ? 0.5 : 0.25)]) line(cx + a, cz + u);
+          for (const u of [i, i + (compact ? 0.5 : 0.25)]) line(cx + u, cz + a);
         }
       grid.geometry.dispose();
       grid.geometry = new T.BufferGeometry().setAttribute(
@@ -152,9 +162,7 @@ function chunk(
       for (let j = oz; j < oz + size; j++) {
         seed = 1 + Math.floor(hash(i, j, cuts.seed ?? 1267) * 2147483645);
         const hidden =
-          motorway(i, j) ||
-          occupied.has(i + "," + j) ||
-          (i >= 13 && i <= 15 && j === 1);
+          occupied.has(i + "," + j) || (i >= 13 && i <= 15 && j === 1);
         const x = i + rand() * 0.43 - 0.215,
           z = j + rand() * 0.43 - 0.215,
           y = elevation(x, z, cuts);
@@ -287,7 +295,7 @@ function chunk(
             }
           }
         } else if (rand() < 0.42) {
-          for (let k = 0; k < 6; k++) {
+          for (let k = 0; k < (compact ? 2 : 6); k++) {
             const a = x + rand() * 0.33,
               b = z + rand() * 0.3;
             add(
@@ -329,7 +337,7 @@ function chunk(
     },
   };
 }
-export function landscape(scene: T.Scene) {
+export function landscape(scene: T.Scene, compact = false) {
   const map = texture(),
     chunks = new Map<string, ReturnType<typeof chunk>>();
   let occupied = new Set<string>(),
@@ -350,10 +358,10 @@ export function landscape(scene: T.Scene) {
     occupied = next;
   }
   function focus(x: number, z: number, w: number, h: number, angle: number) {
-    const a = Math.abs(Math.cos(angle)),
-      b = Math.abs(Math.sin(angle));
-    const dx = a * w + (b * h) / 0.747 + 3,
-      dz = b * w + (a * h) / 0.747 + 3;
+    const span = Math.hypot(w, h / 0.747) + 3;
+    // A rotation-invariant footprint avoids rebuilding terrain during a turn.
+    const dx = span,
+      dz = span;
     const keep = new Set<string>();
     let changed = false;
     for (let i = origin(x - dx); i <= origin(x + dx); i += size)
@@ -361,7 +369,7 @@ export function landscape(scene: T.Scene) {
         const id = i + "," + j;
         keep.add(id);
         if (chunks.has(id)) continue;
-        const m = chunk(scene, i, j, cuts, map, season);
+        const m = chunk(scene, i, j, cuts, map, season, compact);
         m.grid.visible = showGrid;
         m.clearLots(occupied, cuts);
         chunks.set(id, m);

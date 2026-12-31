@@ -51,9 +51,9 @@ const forms = {
 };
 const cube = new T.BoxGeometry();
 const shapes = new Map<number, T.BoxGeometry>();
-function roadBox(w: number, d: number) {
-  const nx = Math.ceil(w * 8),
-    nz = Math.ceil(d * 8),
+function roadBox(w: number, d: number, steps: number) {
+  const nx = Math.ceil(w * steps),
+    nz = Math.ceil(d * steps),
     id = nx * 100 + nz;
   if (!shapes.has(id)) shapes.set(id, new T.BoxGeometry(1, 1, 1, nx, 1, nz));
   return shapes.get(id)!;
@@ -185,7 +185,7 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
           else pieces.push([m, ghost ? shade : color]);
           return;
         }
-        const shape = roadBox(w, d),
+        const shape = roadBox(w, d, simple ? 4 : 8),
           pos = shape.attributes.position,
           off = vertices.length / 3;
         const tint = new T.Color(ghost ? shade : color),

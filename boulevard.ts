@@ -69,8 +69,14 @@ export function rearOffer(c: City, owner: string) {
   const side = lot.a.x === 0 ? "west" : "east";
   const tier = (ward.cells.length - 120) / 48;
   if (!Number.isSafeInteger(tier) || tier < 0) return;
-  const edge = side === "west" ? -4 * tier : tier === 0 ? 20 : 26 + 4 * tier;
-  const left = side === "west" ? edge - 4 : 27 + 4 * tier;
+  const gap =
+    !c.steady ||
+    (ward.cells.some((id) => Number(id.split(",")[0]) >= 27) &&
+      !ward.cells.some((id) => id.startsWith("21,")));
+  const edge =
+    side === "west" ? -4 * tier : 20 + 4 * tier + (tier && gap ? 6 : 0);
+  const left =
+    side === "west" ? edge - 4 : edge + 1 + (tier === 0 && gap ? 6 : 0);
   const cells: Point[] = [];
   const cuts = Object.assign(c.cuts.slice(), { seed: c.seed });
   for (let x = left; x < left + 4; x++)
@@ -87,7 +93,7 @@ export function rearOffer(c: City, owner: string) {
     discount,
     price: base - discount,
     z: lot.a.z + 5,
-    pass: side === "east" && tier === 0,
+    pass: gap && side === "east" && tier === 0,
   } as const;
 }
 export function extendRear(

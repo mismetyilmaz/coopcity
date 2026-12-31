@@ -53,6 +53,7 @@ export function budget(
   pacts?: City["pacts"],
   specialties?: City["specialties"],
   gov?: City["gov"],
+  steady = false,
 ) {
   const active = connected(board);
   const parties: Piece[] = [];
@@ -181,13 +182,17 @@ export function budget(
       ? (labor.jobs.get(p)?.length ?? 0) / adults(population(p))
       : 0;
     const work = Math.round(share * workforce.mood);
+    const gaps = steady ? needs(covered) : undefined;
+    const missing = gaps ? gaps.public.length + gaps.shops.length : 0;
     const happy = Math.max(
       0,
       Math.min(
-        100,
-        (legacy
-          ? 60 + bonus
-          : c.baseMood + Math.round(c.moodPerBonus * bonus)) +
+        100 - missing * 8 - (steady && gov ? wastePenalty(gov) : 0),
+        (steady
+          ? 38 + Math.round(bonus * 0.85)
+          : legacy
+            ? 60 + bonus
+            : c.baseMood + Math.round(c.moodPerBonus * bonus)) +
           c.rates[rate].mood +
           shopMood +
           bonusDecor +
@@ -252,6 +257,7 @@ export function advance(city: City): City {
     city.pacts,
     city.specialties,
     city.gov,
+    city.steady,
   );
   const competition = city.competition ? { ...city.competition } : undefined;
   const board = { ...city.board };

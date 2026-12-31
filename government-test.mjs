@@ -76,8 +76,8 @@ try {
   await host.session.send({ type: "settle", slot: 4, name: "Çınarlı" });
   for (const [type, z] of [
     ["house", -8],
-    ["market", -9],
-    ["ice", -10],
+    ["house", -9],
+    ["house", -10],
     ["bakery", -7],
   ])
     await host.session.send({

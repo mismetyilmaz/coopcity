@@ -308,7 +308,10 @@ export function incidentCommand(
             ? duration
             : 1),
       ...(a.kind === "festival" ? { beneficiary: uid } : {}),
-      repair: a.kind === "blaze" ? Math.ceil(price(p.kind, false) * 0.4) : 0,
+      repair:
+        a.kind === "blaze"
+          ? Math.ceil(price(p.kind, false, c.steady) * 0.4)
+          : 0,
     };
     const policy =
       success &&

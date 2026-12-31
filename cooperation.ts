@@ -219,7 +219,7 @@ export function civicView(
       );
       const vacant =
         !occupied(r.city.board)[here] &&
-        !motorway(pos.x, pos.z) &&
+        (r.city.steady || !motorway(pos.x, pos.z)) &&
         !tile(pos.x, pos.z, ground(r.city))?.water;
       if (!r.city.boulevard && vacant && !owner)
         d.append(

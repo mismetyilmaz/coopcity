@@ -124,7 +124,7 @@ export function council(r: Room, uid: string, a: CivicAction) {
       ok(
         !c.plots[id] &&
           !occupied(r.city.board)[id] &&
-          !motorway(at.x, at.z) &&
+          (r.city.steady || !motorway(at.x, at.z)) &&
           !fixed(at) &&
           !tile(at.x, at.z, ground(r.city))?.water,
       );

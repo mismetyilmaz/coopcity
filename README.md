@@ -1,6 +1,6 @@
 # Çiykent • Söğüt Vadisi
 
-Sürüm 6.7.1. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
+Sürüm 6.7.2. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
 
 ## Ana menü
 
@@ -16,7 +16,7 @@ Sürüm 6.7.1. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiç
 - Yeni oyuncular 2.000 parayla başlar. Mevcut oyuncuların bakiyeleri korunur. Yola bağlı konut ve işyerlerinden gelen vergi ve aktif kamu binalarının bakımı sahibine aittir. Hizmet etkileri, harita, nüfus ve kilitler ortaktır. Vergi oranını kurucu değiştirir. Arazi genişletme bedelini satın alan öder.
 - Bina, yol veya köprüyü yalnızca sahibi adlandırabilir ve yıkabilir. Geri alma şehirdeki en son düzenlemeyi yapan kişiye açıktır. Gez modunda kare seçerek sahibini görebilirsin.
 - Sağ üstte **Sohbet** düğmesi son 50 mesaj ve transfer kaydını açar. Kırmızı rozet okunmamış mesaj sayısını gösterir. Sol üstteki Çevrimiçi düğmesine dokunarak bütçeleri gör. **Ortak Fon kur** ile 300 paraya binayı yerleştir. Dış bağlantılı bir yolun yanında olmalı. Binaya veya Çevrimiçi düğmesine dokunarak alıcı ve tutar seç. Para doğrudan iki oyuncu arasında taşınır. Binanın sahibi ayrıca onay vermez.
-- İşaretle düğmesi haritada bir noktayı geçici olarak vurgular. Diğer oyuncuların imleç etiketi seçili aracı gösterir. Oyun açıkken her 30 saniyede bir ortak gün işlenir. Uzun süre kimse oynamazsa geri dönüşte en fazla bir gün işlenir.
+- İşaretle düğmesi haritada bir noktayı geçici olarak vurgular. Diğer oyuncuların imleç etiketi seçili aracı gösterir. Oyun açıkken her 10 dakikada bir ortak gün işlenir. Uzun süre kimse oynamazsa geri dönüşte en fazla bir gün işlenir.
 
 ## Firebase kurulumu
 
@@ -57,7 +57,7 @@ Ardından `npm test`, `node emulator-test.mjs` ve `node coop-test.mjs` çalışt
 
 Yeni şehirlerin başlangıç alanı 41 × 41 karedir. Kamerayı sınıra kaydır ve **+** düğmesine bas. Her onay seçilen kenara altı sıra ekler. Doğuya ilk genişlemeden sonra alan 47 × 41 olur. Genişleme sayısı için sabit bir üst sınır yoktur. Her kenarda ilk genişleme 500, sonraki her genişleme bir öncekinden 500 daha pahalıdır. Ücretsiz genişleme eşikleri 16 kişiden başlar ve her adımda 24 kişi artar.
 
-Her yeni şehirde rastgele bir tohum nehirlerin, tepelerin ve ağaçların konumunu belirler. Otoyol ve giriş çevresi inşaata uygun kalır. Çevrimiçi şehirlerde ilk kayıt bu tohumu içerir. Eski şehirler mevcut yüzeyini ve geçmiş günlerin gelirlerini korur. Kamera hareket ettikçe 16 × 16 karelik arazi parçaları yüklenir ve uzak parçalar kaldırılır. Yapı sayısı, cihaz belleği ve Firebase kotası pratik sınırlar oluşturur.
+Her yeni şehirde rastgele bir tohum nehirlerin, tepelerin ve ağaçların konumunu belirler. Giriş çevresi inşaata uygun kalır. Çevrimiçi şehirlerde ilk kayıt bu tohumu içerir. Eski şehirler mevcut yüzeyini ve geçmiş günlerin gelirlerini korur. Kamera hareket ettikçe 16 × 16 karelik arazi parçaları yüklenir ve uzak parçalar kaldırılır. Yapı sayısı, cihaz belleği ve Firebase kotası pratik sınırlar oluşturur.
 
 Nüfus eşiğine ulaşınca alanı + ile ücretsiz açabilirsin. Geri al son genişletmeyi ve ücretini geri çevirir. Çevrimiçi şehirde alan ortaktır. Önceki sürümde açılan alanlar ve bakiyeler korunur. Birlikte oynarken herkes yeni sürümü yüklemeli.
 
@@ -112,15 +112,15 @@ Gez modunda bir binanın tabanını, yol karesini veya köprüyü seç. Bilgi ku
 
 ## Şehir girişi ve doluluk
 
-Haritanın dışında iki yönde uzanan otoyol, dört rampayla başlangıç arazisinin doğu sınırına bağlanır. Otoyoldaki araçlar ve şehir içi hareket ayrı görsel döngülerdir. Şehirde ve otoyolda trafik sağdan akar. Dış şeritlerden ayrılan rampalar, şehir sınırında iki şeritli giriş ve çıkışa bağlanır. Yamaçta asfalt, çizgiler ve kaldırımlar arazi yüksekliğini birlikte izler. Otoyoldan gelen iki ayrı tek yönlü yol ücretsizdir ve korunur. Tabelanın önünden uzatabilir veya yanına sokak bağlayabilirsin. Yeni paralel sokaklar ayrı kalır. Aralarında bağlantı kurmak için bir yolun üstünden diğerinin üstüne sürükle. İki bitişik yol arasında mevcut karelerden ücret alınmaz. Aynı doğrultudaki uçlar kendiliğinden birleşir. 4.4 ve öncesinde inşa edilen yolların eski bağlantıları korunur. Nehrin iki kıyısı köprüyle bağlanır. Binalar, çapraz kareler ve yan yana iki köprünün korkulukları geçiş sağlamaz.
+Bulvar şehirlerinde mahalleler arasındaki ana yol harita sınırlarını aşar. Şehir dışındaki ikinci otoyol ve rampalar kaldırıldı. Eski şehirlerin bağlantıları ve tek kişilik oyunun giriş yolu korunur.
 
 Bağımsız bir sokak ve yanına yapılar kurabilirsin. Dışarıya yol yoksa ünlem görünür. Gez modunda yapının tabanına dokunarak durumunu kontrol et. Bağlantı yokken evler nüfus ve vergi üretmez, seviye atlamaz. Kamu yapılarının hizmeti ve bakım gideri durur. Bir yol veya köprü yıkıldığında alternatif güzergâh varsa mahalle çalışmaya devam eder. Yeniden bağlantı kurduğunda doluluk ve hizmet anında geri döner. Kazanılan bina seviyeleri ve açılmış alanlar korunur.
 
 ## Kasabanı büyüt
 
-2.000 para ile beş standart yol karesi, dört küçük ev ve bir park kurduğunda 1.150 paran kalır. Yapılar düğmesi Evler, Kamu binaları ve İşyerleri sekmelerini açar. Yapı kartında hizmet mesafesi yol karesi olarak gösterilir. Yerleştirme önizlemesinde veya Gez modunda bir hizmet binasını seçtiğinde ulaşılabilen yollar yeşil olur. Gez modunda bir evin tabanına dokunarak seviyesini, mutluluğunu, bonusunu ve vergisini incele.
+2.000 para ile beş standart yol karesi, dört küçük ev ve bir park kurduğunda 450 paran kalır. Yapılar düğmesi Evler, Kamu binaları ve İşyerleri sekmelerini açar. Yapı kartında hizmet mesafesi yol karesi olarak gösterilir. Yerleştirme önizlemesinde veya Gez modunda bir hizmet binasını seçtiğinde ulaşılabilen yollar yeşil olur. Gez modunda bir evin tabanına dokunarak seviyesini, mutluluğunu, bonusunu ve vergisini incele.
 
-Üstteki gün ve nüfus düğmesi bütçeyi açar. Her 30 saniyede bir konut ve işyeri vergileri toplanır, toplam en yakın tam sayıya yuvarlanır ve bakım düşülür. Kasa sıfırın altına inmez. Gelir yoksa yıkım iadesiyle tekrar inşa edebilirsin. Vergi değişiklikleri de geri alınabilir.
+Üstteki gün ve nüfus düğmesi bütçeyi açar. Her 10 dakikada bir konut ve işyeri vergileri toplanır, toplam en yakın tam sayıya yuvarlanır ve bakım düşülür. Kasa sıfırın altına inmez. Gelir yoksa yıkım iadesiyle tekrar inşa edebilirsin. Vergi değişiklikleri de geri alınabilir.
 
 ### Yoldan erişim
 
@@ -130,7 +130,7 @@ Hizmet binasının arsasına bitişik aktif yol kareleri sıfırdan başlar. Her
 
 Gez modunda bir ev seç. Eksikler listesinde yeşil alan, eğitim, sağlık, güvenlik, alışveriş, yeme içme ve eczane ihtiyaçları için öneriler görünür. Örneğin fırın, kafe ihtiyacını da karşılar. Aktif işyerleri kendi erişim mesafelerinde farklı tür başına 5 mutluluk puanı verir. Ev başına üst sınır 20 puandır. Kamu binalarının vergi bonusu ayrı hesaplanır.
 
-Tablolardaki hedef ilk bina içindir. Aynı türde her ek işyeri için ilk hedef veya 20, her ek kamu binası için ilk hedef veya 32 kadar nüfus daha gerekir. İki değerden büyük olanı kullanılır. Örneğin market 0, 20, 40 ve lise 64, 128, 192 kişide açılır. Tüm oyuncuların yapıları birlikte sayılır. Şehrin ulaştığı en yüksek nüfus esas alınır. Yıkılan yapı sayımdan çıkar.
+Şehir nüfusu hedeflerine ek olarak kendi bağlı evlerinde işletme için 12, kamu binası için 16, üretim için 24 sakin gerekir. Ortak Fon ve ortak projeler ayrı kurallara tabidir. Tablolardaki hedef ilk bina içindir. Aynı türde her ek işyeri için ilk hedef veya 20, her ek kamu binası için ilk hedef veya 32 kadar nüfus daha gerekir. İki değerden büyük olanı kullanılır. Örneğin market 0, 20, 40 ve lise 64, 128, 192 kişide açılır. Tüm oyuncuların yapıları birlikte sayılır. Şehrin ulaştığı en yüksek nüfus esas alınır. Yıkılan yapı sayımdan çıkar.
 
 İlk dokunuş veya tuşla müzik başlar. Sağ üstteki 🎵 düğmesi müziği ve efektleri birlikte kapatır. Tercih cihazda saklanır.
 
@@ -158,26 +158,26 @@ Konut kulesi | 52 | 1100 | +145 | — | —
 
 | Yapı | Nüfus hedefi | Fiyat | Günlük vergi veya bakım | Bonus | Yol karesi |
 |---|---:|---:|---:|---:|---:|
-Park | 0 | 400 | −5 | %10 | 12
-Anaokulu | 4 | 608 | −12 | %11 | 24
-Zabıta merkezi | 6 | 752 | −14 | %12 | 23
-Botanik bahçesi | 6 | 720 | −14 | %13 | 34
-Diş kliniği | 10 | 880 | −18 | %13 | 15
-Karakol | 12 | 1088 | −23 | %16 | 42
-Yüzme havuzu | 12 | 928 | −18 | %14 | 44
-İlkokul | 12 | 1280 | −30 | %20 | 33
-Spor salonu | 14 | 1040 | −20 | %16 | 45
-Ambulans merkezi | 16 | 1056 | −21 | %15 | 32
-Kütüphane | 16 | 960 | −20 | %15 | 25
-Ortaokul | 32 | 1520 | −34 | %21 | 49
-Tiyatro | 48 | 1312 | −25 | %18 | 36
-İtfaiye | 20 | 1120 | −25 | %15 | 40
-Arama kurtarma | 22 | 1264 | −26 | %17 | 31
-Sağlık ocağı | 24 | 1440 | −35 | %20 | 16
-Lise | 64 | 1840 | −40 | %22 | 60
-Müze | 60 | 1504 | −30 | %20 | 50
-Hastane | 90 | 2480 | −52 | %26 | 120
-Üniversite | 150 | 3040 | −60 | %28 | 144
+Park | 0 | 1100 | −5 | %10 | 12
+Anaokulu | 4 | 1140 | −12 | %11 | 24
+Zabıta merkezi | 6 | 1410 | −14 | %12 | 23
+Botanik bahçesi | 6 | 1350 | −14 | %13 | 34
+Diş kliniği | 10 | 1650 | −18 | %13 | 15
+Karakol | 12 | 2040 | −23 | %16 | 42
+Yüzme havuzu | 12 | 1740 | −18 | %14 | 44
+İlkokul | 12 | 2400 | −30 | %20 | 33
+Spor salonu | 14 | 1950 | −20 | %16 | 45
+Ambulans merkezi | 16 | 1980 | −21 | %15 | 32
+Kütüphane | 16 | 1800 | −20 | %15 | 25
+Ortaokul | 32 | 2850 | −34 | %21 | 49
+Tiyatro | 48 | 2460 | −25 | %18 | 36
+İtfaiye | 20 | 2100 | −25 | %15 | 40
+Arama kurtarma | 22 | 2370 | −26 | %17 | 31
+Sağlık ocağı | 24 | 2700 | −35 | %20 | 16
+Lise | 64 | 3450 | −40 | %22 | 60
+Müze | 60 | 2820 | −30 | %20 | 50
+Hastane | 90 | 4650 | −52 | %26 | 120
+Üniversite | 150 | 5700 | −60 | %28 | 144
 
 ### İşyerleri
 
@@ -185,33 +185,33 @@ Bu tablodaki vergiler tam personel ve yeterli müşteri ile normal oranda elde e
 
 | Yapı | Nüfus hedefi | Fiyat | Günlük vergi veya bakım | Bonus | Yol karesi |
 |---|---:|---:|---:|---:|---:|
-Market | 0 | 180 | +16 | — | 13
-Çiçekçi | 0 | 120 | +12 | — | 8
-Kafe | 0 | 160 | +16 | — | 9
-Fırın | 0 | 180 | +18 | — | 20
-Kuaför | 0 | 160 | +16 | — | 7
-Eczane | 4 | 230 | +22 | — | 17
-Dondurmacı | 4 | 140 | +14 | — | 6
-Bisikletçi | 4 | 200 | +19 | — | 19
-Kitapçı | 6 | 240 | +22 | — | 11
-Oyuncakçı | 6 | 220 | +20 | — | 10
-Pastane | 6 | 240 | +23 | — | 21
-Giyim mağazası | 8 | 330 | +30 | — | 28
-Pizzacı | 8 | 260 | +25 | — | 14
-Burgerci | 8 | 280 | +27 | — | 22
-Veteriner | 8 | 320 | +29 | — | 18
-Restoran | 20 | 350 | +34 | — | 29
-Fitness merkezi | 12 | 390 | +36 | — | 27
-Elektronik mağazası | 28 | 500 | +46 | — | 30
-Mobilyacı | 16 | 480 | +44 | — | 47
-Sinema | 56 | 720 | +66 | — | 46
-Banka | 48 | 800 | +74 | — | 26
-Otel | 72 | 960 | +89 | — | 48
-Ofis kulesi | 96 | 1200 | +110 | — | 39
-AVM | 120 | 1450 | +130 | — | 96
+Market | 0 | 850 | +16 | — | 13
+Çiçekçi | 0 | 850 | +12 | — | 8
+Kafe | 0 | 850 | +16 | — | 9
+Fırın | 0 | 850 | +18 | — | 20
+Kuaför | 0 | 850 | +16 | — | 7
+Eczane | 4 | 920 | +22 | — | 17
+Dondurmacı | 4 | 850 | +14 | — | 6
+Bisikletçi | 4 | 850 | +19 | — | 19
+Kitapçı | 6 | 960 | +22 | — | 11
+Oyuncakçı | 6 | 880 | +20 | — | 10
+Pastane | 6 | 960 | +23 | — | 21
+Giyim mağazası | 8 | 1320 | +30 | — | 28
+Pizzacı | 8 | 1040 | +25 | — | 14
+Burgerci | 8 | 1120 | +27 | — | 22
+Veteriner | 8 | 1280 | +29 | — | 18
+Restoran | 20 | 1400 | +34 | — | 29
+Fitness merkezi | 12 | 1560 | +36 | — | 27
+Elektronik mağazası | 28 | 2000 | +46 | — | 30
+Mobilyacı | 16 | 1920 | +44 | — | 47
+Sinema | 56 | 2880 | +66 | — | 46
+Banka | 48 | 3200 | +74 | — | 26
+Otel | 72 | 3840 | +89 | — | 48
+Ofis kulesi | 96 | 4800 | +110 | — | 39
+AVM | 120 | 5800 | +130 | — | 96
 
 - Tablodaki konut vergileri taban değerlerdir. Seviye, hizmet bonusu ve vergi oranından sonra mutluluk payı uygulanır. %25 altında 😢 %10, %25–39 arasında 😟 %20, %40–49 arasında 😐 %50, %50–69 arasında 🙂 %70, %70 ve üzerinde 😄 %100 tahsil edilir. Normal oranda hizmet almayan küçük ev günde 3 kazandırır. İşyerleri bu kesintiden etkilenmez.
-- Hizmet bonusları tür başına bir kez uygulanır. Toplam bonus en fazla %75 olur. Normal vergide mutluluk %35 ile başlar. Hizmet bonusunun her puanı 3,5 mutluluk puanı getirir. Park tek başına mutluluğu %70’e yükseltir. Düşük vergi ×0,8 ve +10 puan, normal ×1 ve yüksek ×1,25 ve −20 puan getirir.
+- Hizmet bonusları tür başına bir kez uygulanır. Toplam bonus en fazla %75 olur. Normal vergide mutluluk %38 ile başlar. Hizmet bonusunun her puanı 0,85 mutluluk puanı getirir. Yedi ihtiyaç grubunun her eksiği mutluluk tavanını 8 puan düşürür. Düşük vergi ×0,8 ve +10 puan, normal ×1 ve yüksek ×1,25 ve −20 puan getirir.
 - Hizmet alan ve en az %70 mutlu olan evler iki ardışık gün sonunda bir seviye yükselir. Üç seviyenin nüfus ve vergi çarpanları 1, 1,5 ve 2 olur. Yeni seviye bir sonraki günün vergisini etkiler.
 
 ## Yerelde çalıştırma
@@ -412,7 +412,7 @@ Hedef genişlikteki kareler ücretsiz geçilir. Mevcut yönler, bağlantılar ve
 - **Katmanlar → Yer altı** görünümünde turuncu halkalar girişleri, mavi çizgiler bağlantıları gösterir. Alt etikete dokunarak kapatabilirsin. Tünel aracı açıkken de mevcut hatlar görünür.
 - İki uç arasındaki her iç kare 76 altın tutar. Bu tutara 10 altın yol ve 66 altın kazı dahildir. Yeni açılan her uç için ayrıca 10 altın ödenir. Dokuz boş karede toplam bedel 552 altındır.
 - **Yol → Tünel → Tüneli sök** ile kendi hattını seç. İki uç ve yüzeydeki yapılar kalır. İç karelerin bedelinin yarısı iade edilir. İşlem geri alınabilir.
-- Bu sürüm tek yer altı katı ve düz 1 + 1 yolları destekler. Su, dış otoyol, diğer tüneller ve viyadüklerle aynı kareden geçilemez. Bağımsız hatları yüzey yollarıyla bağlayabilirsin.
+- Bu sürüm tek yer altı katı ve düz 1 + 1 yolları destekler. Su, diğer tüneller ve viyadüklerle aynı kareden geçilemez. Bağımsız hatları yüzey yollarıyla bağlayabilirsin.
 
 Çevrimiçi oyuncular güncel sayfayı yüklemeli. Firebase kuralları değişmedi. Üretim derlemesini 127.0.0.1 üzerinde 4181 portunda sunarken `node tunnel-test.mjs` ile inşa, yer altı görünümü, sökme ve geri alma adımlarını üç ekran boyutunda dene.
 
@@ -499,7 +499,7 @@ Arayüz testi için üretim derlemesini 127.0.0.1 adresinde 4181 numaralı portt
 
 Her oyuncunun bir adet 10×12 parsel hakkı var. On oyuncu için 12 seçenek bulunur. Seçim kalıcıdır. Beyaz sınır kendi mahalleni gösterir. İlk evi doğrudan ana yola bakan kenara koyabilir veya ana yoldan içeriye yol çizebilirsin. Hizmetler ve işletmeler mevcut yol erişimi kurallarına göre komşulara ulaşır. Mahalle istatistikleri Katmanlar menüsündedir. Özel parsellerde bağımsız arsa ve bina satışı kapalıdır. Hizmet anlaşmaları sürer. Ortak projeyi kendi alanında öner.
 
-6.1 ile rekabet odalarında arkaya genişleme açıldı. Sabotajlar sonraki aşamalarda. Ana yol kamera sınırlarının ötesine uzanır ve merkezde dış otoyola bağlanır. Eski şehirler ve tek kişilik oyun önceki kuralları kullanır. Çevrimdışı kopya kişisel inşa kısıtını kaldırır.
+Rekabet odalarında mahalleler ana yoldan uzaklaşarak arkaya doğru büyür. Çevrimdışı kopyada kişisel inşa kısıtı kaldırılır.
 
 Mevcut Firebase emülatörleri çalışırken `node boulevard-race.mjs` aynı parsel için yarış ve 10 oyuncuyla yeniden oynatma testi yapar. Üretim derlemesi 127.0.0.1 üzerinde 4181 portunda sunulurken `node boulevard-test.mjs` iki tarayıcı bağlamıyla katılımı, seçimleri ve yeniden bağlanmayı sınar. Denetimler mevcut RTDB olay defterinden istemcide yürütülür. Kurallar ve sunucu altyapısı değişmedi.
 
@@ -509,7 +509,7 @@ Tatlı Rekabet odalarında mahalle seçtikten sonra **Çevrimiçi → Arka sın�
 
 - Cephe 12 kare kalır. Her alım batıda batıya, doğuda doğuya 4 sıra ekler. Komşuların sınırı ve bütçesi değişmez.
 - İlk üç taban fiyat 250, 400 ve 600 altındır. Sonrasında taban fiyat alım başına 200 artar. Su oranının %75’i kadar indirim en yakın altına yuvarlanır. Su kareleri alanın parçasıdır ve köprü kuralları geçerlidir.
-- Doğudaki ilk alım otoyolun 6 karelik koridorunu atlar. Koridorun bedeli yoktur. Geçit otomatik açılır ve çıkış ağzı 48 yeni kareden birini kullanır. Mahalle yolunu girişin önündeki son kareye kadar uzat. Önceden tam bu noktaya uzanan bir yol varsa otomatik bağlanır. Yeni yolunu karşıdaki çıkıştan devam ettir.
+- Yeni doğu parselleri ilk alımda 21. sütundan itibaren kesintisiz genişler. Eski kayıtlarda daha önce satın alınan alanların ve geçitlerin konumu korunur.
 - 6.0 odaları desteklenir. Herkes güncel sürümü açmalı. Oyuncu ve şehir bilgileri mevcut Firebase olay defterinde tutulur. Yeni bir Firebase kuralı gerekmez.
 - Yerel denetim için `npm test` ve `npm run build` çalıştır. Firebase emülatörleriyle `node boulevard-race.mjs` komutu satın almanın tekrarını da denetler. Derleme 127.0.0.1:4181 adresinde sunulurken `node rear-test.mjs` ile masaüstü, dikey ve yatay mobil akışlarını çalıştır.
 
@@ -616,3 +616,14 @@ Arayüz testi için Firebase Auth ve Realtime Database emülatörlerini çalış
 - Çevrimiçi menüsünde Şehir sekmesi mahalle ve belediye yönetimini, Oyuncular davet ve bütçeleri, Fon para transferini, Kayıt ise kopyalama ve ayrılma işlemlerini içerir.
 
 Arayüz testi için 6.7 bölümündeki yerel sunucuyu ve emülatörleri kullanarak `node incident-test.mjs` ve `node family-test.mjs` çalıştır.
+
+## 6.7.2 • Sokakta gezinti, ekonomi ve mobil çizim
+
+Kamera menüsünden **Sokakta gez** seçeneğini aç. Seçili noktaya veya ekran merkezine en yakın yolda başlarsın. Bilgisayarda WASD, telefonda yön düğmeleri ile yürü. Bakış yönü için sürükle. Esc veya Haritaya dön düğmesi üstten görünüme döndürür.
+
+- Otomatik aydınlatmada 5 dakika gündüz, 5 dakika gece yaşanır. Altı oyun günü bir saattir. Solo otomatik kayıt gün içindeki ilerlemeyi saklar. Oda geçmişi 28. komut sürümüyle yeni fiyatlara geçer. Aynı odadaki tüm oyuncular sayfayı yenilemeli.
+- Başlangıç bütçesi 2.000, küçük ev 100 altındır. İşletmeler en az 850, üretim yapıları en az 1.600, kişisel kamu yapıları en az 1.100 altına mal olur.
+- Atık sahası yönetilen şehirlerde birikim büyüdükçe daha fazla evde turuncu çöp işareti görünür. Gösterge toplam birikimin evlere dağıtılmış temsili görünümüdür. Kamyonlar tek tek kapıya uğramaz.
+- Telefonda kayıtlı bir tercih yoksa düşük kaliteyle başlanır. Arazi ve binalar kamera dönerken yeniden üretimi azaltacak şekilde çevrede tutulur. Görsel yolculuklar vergi süresinden bağımsızdır.
+
+Derleme sonrası 4181 numaralı yerel sunucuda `node walk-test.mjs`, `node timer-test.mjs` ve `node rotation-test.mjs 4181` ile gezinti, saat ve büyük şehirde dönüş testlerini çalıştırabilirsin. Testler Chromium kullanır. Sonuçlar cihaz ve grafik sürücüsüne bağlıdır.

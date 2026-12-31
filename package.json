@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node --test test.mjs room-test.mjs",
+    "test": "node --test test.mjs room-test.mjs balance.test.mjs",
     "dev": "vite",
     "build": "tsc && vite build --base=./"
   },

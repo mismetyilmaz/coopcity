@@ -97,7 +97,9 @@ export const config = {
   road: 10,
   bridge: 40,
   refund: 0.5,
-  daySeconds: 30,
+  daySeconds: 600,
+  oldDaySeconds: 30,
+  development: { shop: 12, service: 16, plant: 24 },
   house: 100,
   family: 250,
   flats: 600,
@@ -317,7 +319,16 @@ export function upgradeCost(from: Road, to: Road) {
   return b.cost - a.cost;
 }
 
-export function price(k: Lot | "road" | "bridge" | "grade", legacy = false) {
+export function price(
+  k: Lot | "road" | "bridge" | "grade",
+  legacy = false,
+  steady = false,
+) {
+  if (steady && k !== "fund" && !joint(k)) {
+    if (shop(k)) return Math.max(850, config[k] * 4);
+    if (plant(k)) return Math.max(1600, config[k] * 4);
+    if (service(k)) return Math.max(1100, config[k] * 3);
+  }
   return !legacy && !joint(k) && service(k) && k !== "fund"
     ? Math.round(config[k] * config.publicMultiplier)
     : config[k];

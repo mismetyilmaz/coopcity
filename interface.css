@@ -367,3 +367,84 @@ body:has(#move[aria-pressed="true"]) output.property button {
     max-height: min(45dvh, calc(100dvh - 265px));
   }
 }
+#walkPad,
+body.walking > :not(canvas):not(#walkPad) {
+  display: none !important;
+}
+body.walking #walkPad {
+  display: block !important;
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 12;
+}
+#walkPad button,
+#walkPad span {
+  background: #fffbeaee;
+  color: #1a4738;
+  box-shadow: 0 2px 10px #12282133;
+  border-radius: 15px;
+  padding: 0 13px;
+}
+#walkPad button {
+  pointer-events: auto;
+  touch-action: none;
+}
+#walkPad button:active {
+  background: #ffda84;
+}
+#walkExit {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: 12px;
+}
+#walkPad span {
+  display: block;
+  position: absolute;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  right: 12px;
+  padding: 9px;
+  font-size: 13px;
+  max-width: 38vw;
+}
+#walkPad > div {
+  position: absolute;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  left: 16px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  font-size: 23px;
+}
+#walkKeyW {
+  grid-column: 2;
+}
+#walkKeyA {
+  grid-column: 1;
+}
+#views #walk {
+  width: 100%;
+  margin: 8px 0 12px;
+  background: #ffd888;
+  color: #3f371a;
+}
+#pins div {
+  left: 0;
+  top: 0;
+}
+#pins .waste {
+  background: #ffe5b9;
+  border: 2px solid #c87128;
+  border-radius: 16px;
+  animation: trash 2s ease-in-out infinite alternate;
+}
+@keyframes trash {
+  to {
+    transform: translate(-50%, calc(-100% - 4px));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #pins .waste {
+    animation: none;
+  }
+}
