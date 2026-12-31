@@ -1,0 +1,369 @@
+body {
+  --ink: #19493e;
+  --leaf: #176850;
+  --wash: #edf3e9;
+  --paper: #fffdf6;
+  --line: #dce6d9;
+  color: var(--ink);
+  font-weight: 650;
+}
+body :is(header, aside, section, nav, #stats, dialog, output) {
+  background: var(--paper);
+  border: 1px solid #fff;
+  box-shadow:
+    0 5px 20px #163b3326,
+    0 1px 3px #163b3326;
+  border-radius: 18px;
+}
+body button {
+  border-radius: 12px;
+}
+button:focus-visible,
+summary:focus-visible {
+  outline: 3px solid #db8821;
+  outline-offset: -3px;
+}
+dialog::backdrop {
+  background: #102f304f;
+}
+body #panel,
+body #coop {
+  padding: 16px;
+  box-sizing: border-box;
+  max-width: 96vw;
+  overscroll-behavior: contain;
+}
+:is(#panel, #coop) > .heading {
+  position: sticky;
+  top: -16px;
+  z-index: 5;
+  background: var(--paper);
+  padding: 5px 0 7px;
+  margin-bottom: 9px;
+  border-bottom: 1px solid var(--line);
+}
+.heading button,
+.propertyHead button {
+  background: var(--wash);
+  min-width: 44px;
+  height: 44px;
+  font-size: 22px;
+}
+body:has(#move[aria-pressed="true"]) output.property {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  pointer-events: auto;
+  left: 18px;
+  right: auto;
+  transform: none;
+  bottom: 110px;
+  width: 340px;
+  max-width: 94vw;
+  max-height: calc(100dvh - 220px);
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.45;
+  white-space: normal;
+  overflow: auto;
+  overscroll-behavior: contain;
+  box-sizing: border-box;
+  padding: 14px;
+  z-index: 4;
+  overflow-wrap: anywhere;
+}
+#propertyCard {
+  width: 100%;
+  min-width: 0;
+}
+.propertyHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.propertyHead strong {
+  font-size: 19px;
+}
+.propertyHead small {
+  display: block;
+  font-size: 13px;
+  color: #576e60;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  gap: 5px;
+  margin-top: 10px;
+}
+.metrics > div {
+  background: var(--wash);
+  padding: 9px 3px;
+  border-radius: 10px;
+  text-align: center;
+  color: #486556;
+  font-size: 12px;
+}
+.metrics b {
+  display: block;
+  font-size: 15px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+#propertyCard summary {
+  line-height: 44px;
+  color: var(--leaf);
+  cursor: pointer;
+}
+#propertyCard details div {
+  white-space: pre-line;
+  font-weight: 500;
+  padding-bottom: 8px;
+}
+output.property button {
+  min-height: 44px;
+  font-size: 13px;
+}
+output.property #editTools {
+  display: flex;
+  gap: 5px;
+  flex: 1;
+}
+output.property #editTools button {
+  flex: 1;
+}
+#propertyAction {
+  margin-left: auto;
+  padding: 0 14px;
+  background: #ffeadc;
+  color: #913d25;
+  height: 44px;
+}
+#roomTabs {
+  display: flex;
+  gap: 4px;
+  background: var(--wash);
+  padding: 4px;
+  border-radius: 14px;
+  margin: 0 0 14px;
+}
+#coop #roomTabs button {
+  flex: 1;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  padding: 0 4px;
+  min-height: 44px;
+  margin: 0;
+  width: auto;
+}
+#coop #roomTabs button[aria-pressed="true"] {
+  background: var(--leaf);
+  color: white;
+}
+#coop .account[hidden],
+#coop[data-chat="true"] #roomTabs {
+  display: none;
+}
+#coop [data-pane] details > summary {
+  padding: 12px 8px;
+  cursor: pointer;
+  line-height: 1.5;
+}
+#panel[data-view="budget"] {
+  text-align: left;
+  width: 470px;
+}
+#panel .rows > div {
+  padding: 6px 4px;
+  font-weight: 500;
+  border-bottom: 1px solid var(--line);
+}
+#panel .rows > div:nth-child(3) {
+  color: var(--leaf);
+  font-weight: 800;
+  background: var(--wash);
+}
+#panel[data-view="budget"] h3 {
+  font-size: 14px;
+  margin: 13px 0 4px;
+  color: var(--leaf);
+}
+.reportLinks {
+  display: flex;
+  gap: 6px;
+}
+#panel .reportLinks button {
+  margin: 0;
+  min-width: 0;
+  width: auto;
+  flex: 1;
+  font-size: 13px;
+  height: auto;
+  min-height: 54px;
+  padding: 8px;
+}
+#panel[data-view="catalog"] {
+  width: 690px;
+}
+#panel .quick {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+}
+#panel .quick input {
+  width: 100%;
+  box-sizing: border-box;
+}
+#panel .lotCard button:first-child {
+  background: var(--wash);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  padding: 10px 8px;
+  text-align: left;
+  align-items: start;
+}
+#panel .lotCard button:first-child div {
+  padding: 0 32px 0 0;
+  font-size: 14px;
+}
+#panel .lotCard em {
+  font-size: 12px;
+  white-space: normal;
+}
+#panel .lotCard button:first-child:disabled {
+  background: #f1eee7;
+  color: #645f53;
+  opacity: 1;
+}
+#panel .lotCard button:first-child:not(:disabled):hover {
+  border-color: var(--leaf);
+  background: #dfefdb;
+}
+#panel .lots button.star {
+  width: 44px;
+  height: 44px;
+}
+@media (max-width: 700px) {
+  #panel .quick {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  #panel .quick input {
+    grid-column: 1/-1;
+  }
+  #panel .quick button {
+    padding: 2px;
+    font-size: 12px;
+  }
+  body:has(#move[aria-pressed="true"]) output.property {
+    left: 3vw;
+    width: 94vw;
+    bottom: 90px;
+    max-height: 45dvh;
+    padding: 10px;
+  }
+}
+@media (max-height: 510px) {
+  body:has(#move[aria-pressed="true"]) output.property {
+    left: 8px;
+    bottom: 73px;
+    width: min(340px, 46vw);
+    max-height: calc(100dvh - 143px);
+    padding: 8px;
+  }
+  #panel[data-view="catalog"] .lots {
+    max-height: none;
+  }
+}
+dialog .heading button {
+  color: var(--ink);
+}
+body:has(#move[aria-pressed="true"]) output.property button {
+  white-space: nowrap;
+  padding-inline: 9px;
+}
+#propertyCard .propertyHead button {
+  font-size: 21px;
+}
+#propertyCard .rates {
+  gap: 4px;
+  margin: 8px 0;
+}
+#propertyCard .rates button {
+  flex: 1;
+  white-space: normal;
+}
+#propertyCard .rates button[aria-pressed="false"] {
+  background: var(--wash);
+  color: var(--ink);
+}
+#familyBtn {
+  flex: auto;
+}
+#panel[data-view="budget"] #incidentLog {
+  width: 100%;
+  margin: 0 0 10px;
+  background: #f5e9d9;
+  color: #75472a;
+}
+#incident {
+  box-sizing: border-box;
+}
+#incident .heading {
+  position: sticky;
+  top: -16px;
+  background: var(--paper);
+  padding-block: 8px;
+  z-index: 2;
+}
+#incident .heading button {
+  flex: none;
+}
+#coop #roomTabs {
+  position: sticky;
+  top: 47px;
+  z-index: 4;
+}
+#coop .heading {
+  margin-bottom: 0;
+}
+#panel .lots button.star {
+  padding: 4px;
+  justify-content: center;
+  align-items: center;
+}
+#panel .lotCard button:first-child div {
+  line-height: 1.35;
+}
+@media (min-width: 701px) and (min-height: 511px) {
+  body:has(#move[aria-pressed="true"]) output.property {
+    width: 362px;
+  }
+}
+@media (max-height: 510px) {
+  #coop #roomTabs {
+    position: static;
+  }
+  body:has(#move[aria-pressed="true"]) output.property {
+    top: auto;
+  }
+}
+@media (max-height: 510px) and (min-width: 740px) {
+  body #stats {
+    left: 50%;
+    top: 10px;
+  }
+}
+@media (max-height: 510px) and (max-width: 630px) {
+  body:has(#move[aria-pressed="true"]) output.property {
+    left: auto;
+    right: 65px;
+    width: calc(100vw - 180px);
+  }
+}
+@media (min-height: 511px) and (max-width: 900px) {
+  body:has(#move[aria-pressed="true"]) output.property {
+    max-height: min(45dvh, calc(100dvh - 265px));
+  }
+}

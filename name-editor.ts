@@ -23,9 +23,22 @@ export function editor(
   const info = document.createElement("div");
   info.append(title, detail);
   let current: Piece | undefined;
-  function display(msg: string, p?: Piece) {
+  function display(msg: string, p?: Piece, card?: HTMLElement) {
     current = p;
     output.classList.toggle("editable", !!p);
+    if (card) {
+      if (!output.contains(card)) output.replaceChildren(card);
+      if (p && !output.contains(button)) output.append(button);
+      if (!p) button.remove();
+      if (p)
+        button.textContent =
+          "✎ " + (Object.values(p.names ?? {}).length ? t.edit : t.add);
+      return;
+    }
+    if (output.classList.contains("property")) {
+      output.classList.remove("property");
+      output.replaceChildren();
+    }
     if (!p) {
       if (output.contains(button) || output.value !== msg) output.value = msg;
       return;

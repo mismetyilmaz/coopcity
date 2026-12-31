@@ -42,6 +42,7 @@ try {
   await a.fill("#nick", "Ada");
   await a.fill("#townTitle", "Kirazlı");
   await a.click("#create");
+  await a.click("#pane1");
   await a.waitForSelector("#invite");
   console.log("created");
   const link = await a.inputValue("#invite");
@@ -50,8 +51,9 @@ try {
   await b.fill("#nick", "Deniz");
   await b.screenshot({ path: "invite390.png" });
   await b.tap("#join");
-  await b.waitForSelector("#invite");
+  await b.waitForSelector("#pane0");
   await a.locator("#players").getByText("Deniz", { exact: false }).waitFor();
+  await a.click("#pane0");
   console.log("joined");
   for (const page of [a, b])
     assert.equal(await page.locator("header small").textContent(), "🪙 2.000");

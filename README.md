@@ -1,6 +1,6 @@
 # Çiykent • Söğüt Vadisi
 
-Sürüm 6.7. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
+Sürüm 6.7.1. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
 
 ## Ana menü
 
@@ -607,3 +607,12 @@ Tüm oyuncular sayfayı yenilemeli. Yeni Firebase kuralı gerekmez. RTDB ve Auth
 - Başkan kuzey veya güneyde tek bir atık sahası kurar (500). Her kamyon (180) günde 24 birim toplar. Filo en çok 20 araçtır. Bulvardaki araçlar görseldir. Toplama kapasitesi şehir genelinde hesaplanır. Birikmiş her 10 birim atık yukarı yuvarlanarak mutluluğu bir puan düşürür. Kayıp 15 puanla sınırlıdır.
 
 Arayüz testi için Firebase Auth ve Realtime Database emülatörlerini çalıştır. Derlemeden sonra ayrı terminalde `python3 -m http.server 4181 --directory dist` ve ardından `node government-test.mjs` kullan.
+
+## 6.7.1 • Oyun arayüzü
+
+- Gez modunda bir yapı seç. Masaüstünde solda, dikey telefonda altta açılan kartın Ayrıntılar bölümünde ihtiyaçları ve hizmet bilgilerini bulabilirsin. Kartı × ile kapatabilirsin.
+- Rakip işletmede müşteri, günlük kazanç ve çalışan sayıları görünür. Sabotaj seçenekleri ayrı açılır ve girişim için ayrıca onay gerekir. Rekabet açıkken kendi faal işletmenin fiyatlarını Ayrıntılar üzerinden değiştirebilirsin.
+- Yapılar menüsünde Kilidi açık filtresi nüfus koşulu karşılanmış seçenekleri gösterir. Bütçeyi ve olay günlüğünü üstteki şehir göstergelerinden açabilirsin.
+- Çevrimiçi menüsünde Şehir sekmesi mahalle ve belediye yönetimini, Oyuncular davet ve bütçeleri, Fon para transferini, Kayıt ise kopyalama ve ayrılma işlemlerini içerir.
+
+Arayüz testi için 6.7 bölümündeki yerel sunucuyu ve emülatörleri kullanarak `node incident-test.mjs` ve `node family-test.mjs` çalıştır.

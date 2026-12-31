@@ -1,3 +1,4 @@
+import { ix } from "./tr";
 import { municipalPanel } from "./government-ui";
 import { specialties } from "./specialty-ui";
 import { diplomacy } from "./diplomacy";
@@ -307,7 +308,17 @@ export function online(
   }
   let unread = 0;
   const badge = document.getElementById("badge")!;
+  function page(i: number) {
+    panel
+      .querySelectorAll<HTMLElement>("[data-pane]")
+      .forEach((n) => (n.hidden = n.dataset.pane !== String(i)));
+    panel
+      .querySelectorAll("#roomTabs button")
+      .forEach((n, j) => n.setAttribute("aria-pressed", String(i === j)));
+    panel.scrollTop = 0;
+  }
   function tab(chat: boolean) {
+    page(0);
     panel.dataset.chat = String(chat);
     if (chat) {
       unread = 0;
@@ -318,15 +329,18 @@ export function online(
   function dashboard() {
     panel.innerHTML =
       header +
-      `<div class="account"><div id="boulevardMap"></div><details id="government" hidden></details><details id="specialties" hidden></details><details id="diplomacy" hidden></details><div class="pair"><input id="invite" readonly><button id="copy">${t.copy}</button></div>
+      `<div class="account" id="roomTabs">${ix.pages.map((label, i) => '<button id="pane' + i + '">' + label + "</button>").join("")}</div>
+      <div class="account" data-pane="0"><div id="boulevardMap"></div><details id="government" hidden></details><details id="specialties" hidden></details><details id="diplomacy" hidden></details><details id="jointMenu"><summary>${civic.title} · ${civic.landTitle}</summary><div id="council"></div></details>
+ </div><div class="account" data-pane="1"><div class="pair"><input id="invite" readonly><button id="copy">${t.copy}</button></div>
  <h3>${t.players}</h3><div id="players"></div>
- <details id="jointMenu"><summary>${civic.title} · ${civic.landTitle}</summary><div id="council"></div></details>
- <h3>🏛 ${t.fund}</h3><div id="needFund"><p>${t.price}</p><button id="buildFund">${t.build} · ${config.fund} 🪙</button></div>
+ </div><div class="account" data-pane="2"><h3>🏛 ${t.fund}</h3><div id="needFund"><p>${t.price}</p><button id="buildFund">${t.build} · ${config.fund} 🪙</button></div>
  <form id="transfer" class="pair"><select id="recipient" aria-label="${t.partner}"></select><input id="amount" type="number" min="1" step="1" required placeholder="${t.money}"><button>${t.pay}</button></form>
  </div><div class="conversation"><h3>${t.chat}</h3><div id="messages" aria-live="polite"></div>
  <form class="pair" id="chat"><input id="message" maxlength="240" required placeholder="${t.write}"><button>${t.send}</button></form>
  <div class="pair"><button id="ping">${t.ping}</button>${["👋", "💚", "👏"].map((e, i) => '<button id="emo' + i + '">' + e + "</button>").join("")}</div>
- </div><div class="account"><p>${t.saved}</p><button id="soloCopy">${backups.online}</button><button id="leave">${t.leave}</button></div>`;
+ </div><div class="account" data-pane="3"><p>${t.saved}</p><button id="soloCopy">${backups.online}</button><button id="leave">${t.leave}</button></div>`;
+    ix.pages.forEach((_, i) => (get("pane" + i).onclick = () => page(i)));
+    page(0);
     renderCouncil = civicView(
       get("council"),
       uid,
@@ -602,7 +616,7 @@ export function online(
         tab(false);
         panel.showModal();
         paint();
-        get("transfer").scrollIntoView({ block: "center" });
+        page(2);
       }
     },
     panel,

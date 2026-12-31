@@ -105,6 +105,8 @@ import { landscape } from "./terrain";
 import { start, reduce, tile } from "./world";
 import { tr } from "./tr";
 import "./style.css";
+import "./interface.css";
+import { ix } from "./tr";
 const icons = {
   chatButton: "M4 4H20V16H11L5 21V16H4Z M8 9H16M8 12H13",
   help: "M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12M9 9C9 5 16 6 15 10Q15 11 12 13V14M12 17v.1",
@@ -281,6 +283,7 @@ document
   .querySelector("dialog p")!
   .append(" " + ui.instructions + " " + naming.hint);
 const list = (Object.keys(lots) as Lot[])
+  .filter((k) => !unlockedOnly || threshold(city, k) <= city.peak)
   .filter((k) => !joint(k))
   .sort((a, b) => lots[a].unlock - lots[b].unlock || price(a) - price(b));
 let group: "homes" | "public" | "shops" = "homes";
@@ -292,6 +295,7 @@ const publicGroups = ["education", "health", "safety", "culture"] as const;
 const shopGroups = ["retail", "food", "other", "production"] as const;
 let stars = readList("stars5"),
   recent = readList("recent5");
+let unlockedOnly = false;
 let filterBy = "all",
   query = "";
 function rememberLot(k: Lot, star = false) {
@@ -310,6 +314,7 @@ function catalogue() {
   const items = (
     filterBy === "recent" ? recent : filterBy === "stars" ? stars : list
   )
+    .filter((k) => !unlockedOnly || threshold(city, k) <= city.peak)
     .filter((k) => !joint(k) && (k !== "fund" || coop.active))
     .filter((k) =>
       fold(query)
@@ -325,8 +330,13 @@ function catalogue() {
   const oldScroll = panel.querySelector(".lots")?.scrollTop || 0;
   if (!search)
     panel.innerHTML = `<div class="heading">${eco.catalog}<button id="hideMenu" aria-label="${tr.close}">×</button></div>
- <div class="quick"><input type="search" id="findLot" aria-label="${sc.search}" placeholder="${sc.search}"><button id="stars">★ ${sc.stars}</button><button id="recent">↺ ${sc.recent}</button></div><div id="results"></div>`;
+ <div class="quick"><input type="search" id="findLot" aria-label="${sc.search}" placeholder="${sc.search}"><button id="stars">★ ${sc.stars}</button><button id="recent">↺ ${sc.recent}</button><button id="unlocked">${ix.unlocked}</button></div><div id="results"></div>`;
   const input = panel.querySelector<HTMLInputElement>("#findLot")!;
+  el("unlocked").setAttribute("aria-pressed", String(unlockedOnly));
+  el("unlocked").onclick = () => {
+    unlockedOnly = !unlockedOnly;
+    catalogue();
+  };
   if (!typing) input.value = query;
   input.oninput = () => {
     query = input.value;
@@ -1220,6 +1230,20 @@ function renderPanel() {
       .join("")}</div>
  ${local ? town62.rate : eco.rate}<div class="rates">${rates.map((k) => '<button id="rate-' + k + '" aria-pressed="' + (k === myRate) + '">' + eco[k] + "<em>×" + config.rates[k].factor + " · " + signed(config.rates[k].mood) + " 🙂</em></button>").join("")}</div><div id="municipal"></div><p>${eco.growth}</p>`;
   panel.querySelector("button")!.onclick = () => panel.close();
+  const rows = panel.querySelector(".rows")!;
+  if (local) rows.children[4].remove();
+  const split = rows.children[local ? 4 : 3];
+  const heading = document.createElement("h3");
+  heading.textContent = ix.residents;
+  split.before(heading);
+  const finance = document.createElement("h3");
+  finance.textContent = ix.finance;
+  rows.before(finance);
+  const links = document.createElement("div");
+  links.className = "reportLinks";
+  links.append(el("storyOpen"), el("supplyBtn"));
+  panel.querySelector(".heading")!.after(links);
+  panel.append(panel.querySelector(".goal")!);
   el("storyOpen").onclick = () => {
     mode = "story";
     showStory(city, coop.uid || "local", !coop.active, true);
@@ -1290,7 +1314,7 @@ function renderPanel() {
         panel.close();
         incidents.open();
       };
-      wrap.append(log);
+      links.after(log);
     }
   }
 }
@@ -1299,6 +1323,7 @@ function openPanel(which: typeof mode) {
   upgradeTab = flyTab = tunnelTab = false;
   if (mode === "catalog") {
     query = "";
+    unlockedOnly = false;
     filterBy = "all";
     panel.replaceChildren();
   }
@@ -1978,6 +2003,123 @@ function render() {
     measureStart = now;
   }
 }
+const card = document.createElement("div");
+card.id = "propertyCard";
+const incidentButton = document.createElement("button");
+incidentButton.id = "propertyAction";
+incidentButton.onclick = () => {
+  const current = state.selected && city.board[key(state.selected)];
+  if (current && shop(current.kind)) incidents.open(current);
+};
+let cardStamp = "";
+function property(p: Piece, owner: string, msg: string) {
+  output.classList.add("property");
+  const k = p.kind,
+    h = report.houses.get(p),
+    sale = report.commerce?.records.get(p);
+  const title = p.signature ? specialText[p.signature].name : ui[k];
+  const name = Object.values(p.names ?? {}).join(" · ");
+  const stats: [string, string | number][] = [];
+  const active = report.active.has(key(p)) && p.incident?.kind !== "blaze";
+  if (shop(k) || plant(k)) {
+    const amount = active
+      ? (sale?.income ?? (shop(k) ? config.shops[k].tax : 0))
+      : 0;
+    stats.push(
+      [
+        shop(k) ? st.customers : st.output,
+        active ? ((shop(k) ? sale?.clients : sale?.output) ?? 0) : 0,
+      ],
+      [ix.earnings, amount.toFixed(2) + " 🪙"],
+    );
+  } else if (h)
+    stats.push(
+      [eco.happy, "%" + h.happy],
+      [ix.daily, h.tax.toFixed(2) + " 🪙"],
+      [eco.level, p.level],
+    );
+  else if (service(k))
+    stats.push(
+      [ix.maintenance, config.services[k].fee + " 🪙"],
+      [ix.benefit, active ? "+%" + config.services[k].bonus : "—"],
+    );
+  if (capacity(p))
+    stats.push([
+      ix.staff,
+      (report.labor.employers.get(p) ?? 0) + "/" + capacity(p),
+    ]);
+  const id = key(p);
+  const stamp = JSON.stringify([
+    id,
+    name,
+    title,
+    owner,
+    msg,
+    stats,
+    p.price,
+    p.owner,
+    coop.uid,
+  ]);
+  if (stamp !== cardStamp || card.dataset.id !== id) {
+    const same = card.dataset.id === id;
+    const open = same && card.querySelector("details")?.open;
+    if (!same) output.scrollTop = 0;
+    cardStamp = stamp;
+    card.dataset.id = id;
+    card.innerHTML =
+      '<div class="propertyHead"><div><strong></strong><small></small></div><button aria-label="' +
+      tr.close +
+      '">×</button></div><div class="metrics"></div>';
+    card.querySelector("strong")!.textContent = name || title;
+    card.querySelector("small")!.textContent = [
+      name && title,
+      owner,
+      !active && (p.incident?.kind === "blaze" ? clash.damage : ui.isolated),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    card.querySelector("button")!.onclick = () => send({ type: "clear" });
+    for (const [label, value] of stats) {
+      const cell = document.createElement("div"),
+        number = document.createElement("b");
+      number.textContent = String(value);
+      cell.append(label, number);
+      card.querySelector(".metrics")!.append(cell);
+    }
+    const more = document.createElement("details"),
+      summary = document.createElement("summary"),
+      text = document.createElement("div");
+    summary.textContent = ix.details;
+    text.textContent = msg;
+    if (
+      shop(k) &&
+      city.competition &&
+      coop.active &&
+      p.owner === coop.uid &&
+      active
+    ) {
+      const choices = document.createElement("div");
+      choices.className = "rates";
+      for (const value of ["low", "normal", "high"] as const) {
+        const option = document.createElement("button");
+        option.textContent = bazaarText[value];
+        option.setAttribute(
+          "aria-pressed",
+          String((p.price ?? "normal") === value),
+        );
+        option.onclick = () => {
+          if (value !== (p.price ?? "normal")) void coop.pricing(p, value);
+        };
+        choices.append(option);
+      }
+      text.append(choices);
+    }
+    more.append(summary, text);
+    more.open = !!open;
+    card.append(more);
+  }
+  return card;
+}
 function draw() {
   const { x, z, angle, scale, selected: t } = state;
   unit =
@@ -2052,6 +2194,9 @@ function draw() {
       (home(item.kind) || shop(item.kind) || plant(item.kind)) &&
       tool === "move",
   );
+  if (!item || tool !== "move") card.dataset.id = "";
+  const showProperty =
+    tool === "move" && item && building(item.kind) && !item.town && !tip;
   namesUI.display(
     owner && tool === "move"
       ? [name, msg, owner].filter(Boolean).join(" · ")
@@ -2059,7 +2204,19 @@ function draw() {
     t && tool === "move" && !fixed(t) && !foreign
       ? city.board[key(t)]
       : undefined,
+    showProperty ? property(item, owner || "", msg) : undefined,
   );
+  if (
+    showProperty &&
+    city.competition &&
+    coop.active &&
+    shop(item.kind) &&
+    item.owner &&
+    (foreign || item.incident)
+  ) {
+    incidentButton.textContent = foreign ? ix.sabotage : ix.repair;
+    if (!output.contains(incidentButton)) output.append(incidentButton);
+  } else incidentButton.remove();
   if (t && item && building(item.kind) && !foreign && tool === "move") {
     if (!output.contains(editTools)) output.append(editTools);
     el("copyLot").disabled = threshold(city, item.kind) > city.peak;
@@ -2347,17 +2504,6 @@ canvas.onpointerup = (e) => {
       return;
     }
     if (city.board[key(selected)]?.kind === "fund") coop.openFund();
-    const business = city.board[key(selected)];
-    if (
-      tool === "move" &&
-      city.competition &&
-      coop.active &&
-      business &&
-      shop(business.kind) &&
-      business.owner &&
-      (business.owner !== coop.uid || business.incident)
-    )
-      incidents.open(business);
   } else send({ type: "clear" });
 };
 function pick(e: PointerEvent) {

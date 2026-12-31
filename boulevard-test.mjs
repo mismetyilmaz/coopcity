@@ -43,6 +43,7 @@ try {
   await a.fill("#townTitle", "Kirazlı");
   await a.click("#boulevard");
   await a.click("#create");
+  await a.click("#pane1");
   await a.waitForSelector("#invite");
   console.log("created");
   const link = await a.inputValue("#invite");
@@ -51,8 +52,9 @@ try {
   await b.fill("#nick", "Deniz");
   await b.screenshot({ path: "bInvite390.png" });
   await b.tap("#join");
-  await b.waitForSelector("#invite");
+  await b.waitForSelector("#pane0");
   await a.locator("#players").getByText("Deniz", { exact: false }).waitFor();
+  await a.click("#pane0");
   console.log("joined");
   for (const page of [a, b])
     assert.equal(await page.locator("header small").textContent(), "🪙 2.000");
@@ -74,7 +76,7 @@ try {
   await b.setViewportSize({ width: 844, height: 390 });
   await b.reload();
   await b.tap("#join");
-  await b.waitForSelector("#invite");
+  await b.waitForSelector("#pane0");
   await b
     .getByText(/Mahallem · Kavaklı/)
     .first()

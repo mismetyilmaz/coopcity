@@ -42,6 +42,7 @@ try {
   await a.fill("#nick", "Ada");
   await a.fill("#townTitle", "Kirazlı");
   await a.click("#create");
+  await a.click("#pane1");
   await a.waitForSelector("#invite");
   console.log("created");
   const link = await a.inputValue("#invite");
@@ -50,8 +51,9 @@ try {
   await b.fill("#nick", "Deniz");
   await b.screenshot({ path: "invite390.png" });
   await b.tap("#join");
-  await b.waitForSelector("#invite");
+  await b.waitForSelector("#pane0");
   await a.locator("#players").getByText("Deniz", { exact: false }).waitFor();
+  await a.click("#pane0");
   console.log("joined");
   for (const page of [a, b])
     assert.equal(await page.locator("header small").textContent(), "🪙 2.000");
@@ -71,6 +73,8 @@ try {
   await a.click("#online");
   await b.tap("#dismissOnline");
   await b.tap("#online");
+  await a.click("#pane2");
+  await b.tap("#pane2");
   await a.click("#buildFund");
   const u = (760 / 12) * 0.65;
   await a.mouse.click(600 + 1.5 * u, 380 + 2.7 * 0.747 * u);
@@ -89,6 +93,7 @@ try {
     .waitFor();
   console.log("paid");
   const copy = b.waitForEvent("download");
+  await b.tap("#pane3");
   await b.tap("#soloCopy");
   const data = JSON.parse(
     await (
@@ -99,21 +104,23 @@ try {
   assert(!JSON.stringify(data).includes("Deniz"));
   assert(Object.values(data.city.board).every((p) => !p.owner));
   await b.setViewportSize({ width: 844, height: 390 });
+  await b.tap("#pane2");
   await b.locator("#transfer").scrollIntoViewIfNeeded();
   await b.screenshot({ path: "coop844.png" });
   await b.reload();
   await b.tap("#join");
-  await b.waitForSelector("#invite");
+  await b.waitForSelector("#pane0");
   assert.equal(await b.locator("#players>div").count(), 2);
   assert.deepEqual(errors, []);
   console.log("resume OK");
+  await b.tap("#pane3");
   await b.tap("#leave");
   await b.tap("#multiplayer");
   await b.tap("#past");
   assert.match(await b.innerText("#visit0"), /Kirazlı/);
   await b.tap("#visit0");
   await b.tap("#join");
-  await b.waitForSelector("#invite");
+  await b.waitForSelector("#pane0");
   assert.equal(await b.innerText("header strong"), "Kirazlı");
   console.log("history OK");
 } finally {

@@ -1186,3 +1186,19 @@ export const town = {
   loading: "Hizmet kapasitesi",
   full: "Filo sınırına ulaşıldı",
 };
+
+export const ix = {
+  sabotage: "Sabotaj seçenekleri",
+  repair: "Müdahale",
+  details: "Ayrıntılar",
+  earnings: "Günlük kazanç",
+  staff: "Çalışan",
+  daily: "Günlük vergi",
+  unlocked: "Kilidi açık",
+  pages: ["Şehir", "Oyuncular", "Fon", "Kayıt"],
+  finance: "Günlük bütçe",
+  residents: "Şehir yaşamı",
+  report: "Raporlar",
+  maintenance: "Günlük bakım",
+  benefit: "Vergi bonusu",
+};

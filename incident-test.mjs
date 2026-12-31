@@ -90,7 +90,22 @@ try {
   await p.click("#slot5");
   await p.fill("#lotName", "Kavaklı");
   await p.click("#lotJoin");
+  await p.click("#online");
+  for (const [i, target] of [
+    [1, "#players"],
+    [2, "#needFund"],
+    [3, "#leave"],
+    [0, "#government"],
+  ]) {
+    await p.click("#pane" + i);
+    assert(await p.isVisible(target));
+    assert.equal(await p.locator("[data-pane]:visible").count(), 1);
+  }
+  await p.click("#dismissOnline");
   await p.click("#catalog");
+  await p.click("#unlocked");
+  assert.equal(await p.locator(".lotCard button:disabled").count(), 0);
+  await p.click("#unlocked");
   await p.fill("#findLot", "Kafe");
   await p.click("#lot-cafe");
   const u = (760 / 12) * 0.78;
@@ -119,6 +134,24 @@ try {
   console.log("second");
   await p.click("#cancel");
   await p.mouse.click(600 - 6 * u, y(9, -7));
+  await p.waitForSelector("#propertyAction");
+  assert.equal(await p.locator("#incident[open]").count(), 0);
+  assert.match(await p.innerText(".metrics"), /Günlük kazanç/);
+  for (const [width, height] of [
+    [390, 844],
+    [844, 390],
+    [1200, 760],
+  ]) {
+    await p.setViewportSize({ width, height });
+    await p.waitForTimeout(500);
+    await p.screenshot({ path: "/tmp/card" + width + ".png" });
+    assert(
+      await p
+        .locator("output")
+        .evaluate((n) => n.scrollWidth <= n.clientWidth + 1),
+    );
+  }
+  await p.click("#propertyAction");
   await p.waitForSelector("#incident[open]", { timeout: 40000 });
   console.log(await p.innerText("#incident"));
   assert.equal(await p.locator("#incident article").count(), 7);

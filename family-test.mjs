@@ -53,8 +53,17 @@ try {
     const at = (x, y) =>
       mobile ? p.touchscreen.tap(x, y) : p.mouse.click(x, y);
 
+    await press("catalog");
+    await press("cat-public");
+    await p.screenshot({ path: "/tmp/catalog" + width + ".png" });
+    assert(
+      await p
+        .locator("#panel")
+        .evaluate((n) => n.scrollWidth <= n.clientWidth + 1),
+    );
+    await press("hideMenu");
     await at(width / 2, height / 2);
-    await p.screenshot({ path: "home" + width + ".png" });
+    await p.screenshot({ path: "/tmp/home" + width + ".png" });
     await press("familyBtn");
     const count = await p.locator(".citizen").count();
     const level = await p.evaluate(
@@ -63,9 +72,10 @@ try {
     assert.equal(count, [4, 6, 8][level - 1]);
     assert.match(await p.innerText("#panel"), /Kaya Ailesi/);
     assert.match(await p.innerText("#panel"), /Kasiyer|Öğretmen|Bahçıvan/);
-    await p.screenshot({ path: "family" + width + ".png" });
+    await p.screenshot({ path: "/tmp/family" + width + ".png" });
     await p.locator("#panel button").first().click();
     await press("stats");
+    await p.screenshot({ path: "/tmp/stats" + width + ".png" });
     assert.match(await p.innerText("#panel"), /İşsizlik/);
     await p.locator("#panel button").first().click();
     console.log(width, "PASS");
