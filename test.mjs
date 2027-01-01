@@ -51,7 +51,7 @@ test("Geçersiz veya pahalı yol kısmen kurulmaz", () => {
   }
   assert.equal(plan({ ...initial, cash: 5 }, cmd("road", 0, 0)).error, "funds");
 });
-test("Ev komşuluk, yön, çakışma ve son yol koruması", () => {
+test("Ev komşuluk, yön, çakışma ve son yolun sökülmesi", () => {
   assert.equal(block.board["0,1"].turn, 1);
   const planned = run(initial, cmd("house", 0, 1));
   assert.ok(planned.board["0,1"]);
@@ -60,7 +60,11 @@ test("Ev komşuluk, yön, çakışma ve son yol koruması", () => {
   assert.equal(report(linked).people, 4);
   assert.equal(report(run(linked, {type:"undo"})).people, 0);
   assert.equal(run(block, cmd("house", 0, 1)), block);
-  assert.equal(run(block, cmd("remove", 0, 0)), block);
+  const cut = run(block, cmd("remove", 0, 0));
+  assert.ok(!cut.board["0,0"] && cut.board["0,1"]);
+  assert.equal(report(cut).people, 0);
+  assert.equal(report(run(cut, cmd("road", 0, 0))).people, 4);
+  assert.deepEqual(run(cut, {type:"undo"}).board, block.board);
 });
 test("Sadece kendi son işlemini geri alır, iade tam tersine çevrilir", () => {
   const s = run(block, cmd("remove", 0, 1));
@@ -712,7 +716,7 @@ test("AVM içindeki tüm kareler korunur, adlandırma ve yıkım tek işlem olur
   assert.equal(occupied(demolished.board)["12,2"], undefined);
   assert.deepEqual(run(demolished, { type: "undo" }).board, named.board);
 });
-test("Hastane yön değiştirir, tek bakım alır ve son yolunu korur", () => {
+test("Hastane yön değiştirir, yol yıkımından sonra da tek bakım alır", () => {
   let s = { ...fresh(21), peak: 150, cash: 20000 };
   s = run(s, cmd("road", 14, 0, { x: 13, z: 7 }));
   const built = run(s, cmd("hospital", 12, 4));
@@ -738,7 +742,7 @@ test("Yolsuz arsa diğer sokakların düzenlenmesini engellemez", () => {
   assert.ok(!cleared.board["13,0"]);
   assert.ok(cleared.board["8,5"]);
   assert.ok(run(cleared, { type: "undo" }).board["13,0"]);
-  assert.equal(plan(block, cmd("remove", 0, 0)).error, "lastRoad");
+  assert.equal(plan(block, cmd("remove", 0, 0)).error, "");
 });
 test("Büyük arsa sınır, su ve yol denetiminden geçer", () => {
   const c = { ...fresh(11), cash: 5000, peak: 500 };
@@ -1194,10 +1198,9 @@ test("Rampa açıklığı, yapı çakışması ve kayıt bütünlüğü", () => 
     plan(d, { type: "house", at: { x: 5, z: 0 }, turn: 0 }).error,
     "liftBusy",
   );
-  assert.equal(
-    plan(d, { type: "remove", at: flyCmd.at, turn: 0 }).error,
-    "liftBusy",
-  );
+  const cleared = execute(d, { type: "remove", at: flyCmd.at, turn: 0 }, "local");
+  assert.equal(decks(cleared.board).size, 0);
+  assert.deepEqual(execute(cleared, {type:"undo"}, "local").board, d.board);
   const raw = portable({ city: d, title: "İncir", camera: start });
   assert.equal(decks(restore(raw).city.board).size, 7);
   const bad = JSON.parse(raw);

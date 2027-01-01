@@ -29,6 +29,15 @@ try {
         ["zoning", "zone-0", "endZone", "zoneShelf"],
       ]) {
         click(tool);
+        if (tool === "road") {
+          const modes = [...get(shelf).querySelectorAll(".geometryModes button")];
+          expect(modes.map(b => b.id).join() === "lineMode,curveMode,handMode", "Yol sırası");
+          expect(get("lineMode").ariaPressed === "true", "Düz");
+          click("handMode");
+          click(close);
+          click(tool);
+          expect(get("lineMode").ariaPressed === "true", "Tekrar açınca düz");
+        }
         const nav = get(shelf).querySelector(".roadNav");
         const closeBox = get(close).getBoundingClientRect();
         expect(nav.getBoundingClientRect().right <= closeBox.left, tool + " sekmeler kapatma düğmesiyle çakışıyor");

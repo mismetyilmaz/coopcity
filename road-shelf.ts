@@ -66,7 +66,7 @@ export function roadShelf(apply: (s: Selection) => void) {
   root.setAttribute("aria-label", "Yol yapımı");
   document.body.append(root);
   let current: Selection = { road: "street" };
-  let mode: "hand" | "line" | "curve" = "hand";
+  let mode: "hand" | "line" | "curve" = "line";
   const shape = (): Pick<Selection, "alignment" | "hand"> => ({
     alignment: mode === "curve" ? "arc" : mode === "hand" ? "free" : undefined,
     hand: mode === "hand",
@@ -171,7 +171,7 @@ export function roadShelf(apply: (s: Selection) => void) {
       find("roads-" + p).onclick = () => render(p, true);
     if (page === "local" || page === "main" || page === "paths") {
       root.querySelector(".roadHint")!.outerHTML =
-        `<div class="geometryModes"><button id="handMode" aria-pressed="${mode === "hand"}"><svg viewBox="0 0 32 20"><path d="M3 16C9 2 13 4 16 10S24 18 29 4"/></svg>Serbest</button><button id="lineMode" aria-pressed="${mode === "line"}"><svg viewBox="0 0 32 20"><path d="M3 17L29 3"/></svg>Düz</button><button id="curveMode" aria-pressed="${mode === "curve"}"><svg viewBox="0 0 32 20"><path d="M3 17Q9 -3 29 8"/></svg>Viraj</button><span>${mode === "curve" ? "Çizerken tekerlekle kavisi değiştir" : mode === "hand" ? "İstediğin gibi çiz · Yol binaların önüne oturur · Shift: düz" : "Başlangıçtan bitişe sürükle"}</span></div>`;
+        `<div class="geometryModes"><button id="lineMode" aria-pressed="${mode === "line"}"><svg viewBox="0 0 32 20"><path d="M3 17L29 3"/></svg>Düz</button><button id="curveMode" aria-pressed="${mode === "curve"}"><svg viewBox="0 0 32 20"><path d="M3 17Q9 -3 29 8"/></svg>Viraj</button><button id="handMode" aria-pressed="${mode === "hand"}"><svg viewBox="0 0 32 20"><path d="M3 16C9 2 13 4 16 10S24 18 29 4"/></svg>Serbest</button><span>${mode === "curve" ? "Çizerken tekerlekle kavisi değiştir" : mode === "hand" ? "İstediğin gibi çiz · Yol binaların önüne oturur · Shift: düz" : "Başlangıçtan bitişe sürükle"}</span></div>`;
       for (const id of ["handMode", "lineMode", "curveMode"])
         find(id).onclick = () => {
           mode = id.replace("Mode", "") as typeof mode;
@@ -200,7 +200,7 @@ export function roadShelf(apply: (s: Selection) => void) {
       root.hidden = true;
     },
     open() {
-      mode = "hand";
+      mode = "line";
       current = { road: "street", ...shape() };
       apply(current);
       root.hidden = false;

@@ -728,7 +728,12 @@ function basePlan(city: City, c: Build, owner?: string) {
       old = board[k];
     if (type === "remove") {
       if (fixed(p)) return result("entry");
-      if (old?.span) return result("liftBusy");
+      if (old?.span) {
+        // Detach the entire elevated or underground link before deleting its ramp.
+        const amount = planSpan(board, run(p, old.span), old.tunnel ? "unbore" : "dismantle", owner);
+        if (typeof amount === "string") return result(amount);
+        cost += amount;
+      }
       if (!old) return result("empty");
       cost -=
         (old.kind === "road"
@@ -854,7 +859,7 @@ function basePlan(city: City, c: Build, owner?: string) {
     )
   )
     return result("traceSpace");
-  if (!cost && !linked) return result("same");
+  if (type !== "remove" && !cost && !linked) return result("same");
   if (type === "road" && cells.length > 1) {
     const a = cells[0],
       b = cells[1],
@@ -956,7 +961,7 @@ export function plan(
     return { ...r, error: "privateLot" };
   if (!r.error) {
     if (
-      (c.type === "remove" || c.lift || c.alignment) &&
+      c.type !== "remove" && (c.lift || c.alignment) &&
       losesFrontage(city.board, r.board)
     )
       return { ...r, error: "lastRoad" };

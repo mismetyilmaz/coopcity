@@ -759,7 +759,7 @@ test("Park bakım desteği tek kez ödenir, günlük kasa ve gelişim mahalle ve
   play(r, "b", "remove", 11, -8);
   assert.equal(balance62(r, "a").credit, 0);
 });
-test("Klasik odada komşunun son çıkışı korunur, alternatif yola izin verilir", () => {
+test("Yol sahibi son çıkışı sökebilir, alternatif yol komşuyu bağlı tutar", () => {
   const r = economyRoom(false);
   assert.throws(() => levy(r, "b", "low"), /host/);
   const street = (x, z, X, Z) =>
@@ -769,21 +769,13 @@ test("Klasik odada komşunun son çıkışı korunur, alternatif yola izin veril
     });
   street(14, 0, 6, 0);
   play(r, "b", "house", 6, 1);
-  assert.throws(() => play(r, "a", "remove", 11, 0), /lastLink/);
-  assert.throws(
-    () =>
-      send(r, "a", {
-        type: "play",
-        cmd: {
-          type: "remove",
-          batch: [
-            { x: 11, z: 0 },
-            { x: 10, z: 0 },
-          ],
-        },
-      }),
-    /lastLink/,
-  );
+  const cut = structuredClone(r);
+  play(cut, "a", "remove", 11, 0);
+  assert(!balance62(cut, "b").active.has("6,1"));
+  assert.equal(cut.city.board["6,1"].owner, "b");
+  const batch = structuredClone(r);
+  send(batch, "a", {type: "play", cmd: {type: "remove", batch: [{x:11,z:0},{x:10,z:0}]}});
+  assert(!batch.city.board["11,0"] && !batch.city.board["10,0"]);
   street(12, 0, 12, -2);
   street(12, -2, 9, -2);
   street(9, -2, 9, 0);
@@ -1026,7 +1018,9 @@ test("Yangın · sahibi onarabilir, ikinci tahsilat engellenir",()=>{
  const r=attempt64("blaze",true),d=r.city.board["11,-7"].incident,m=r.players.b.cash;
  const repair={type:"repair",at:{x:11,z:-7},until:d.until};
  assert.throws(()=>send(r,"a",repair));
- assert.throws(()=>play(r,"b","remove",11,-7));
+ const demolished=structuredClone(r);
+ play(demolished,"b","remove",11,-7);
+ assert(!demolished.city.board["11,-7"]);
  send(r,"b",repair);
  assert.throws(()=>send(r,"b",repair));
  assert.equal(r.players.b.cash,m-d.repair);

@@ -303,7 +303,7 @@ function play(r: Room, uid: string, cmd: Command) {
         });
     }
   }
-  if (r.protectLinks && c.board !== next.board) {
+  if (action.type !== "remove" && r.protectLinks && c.board !== next.board) {
     const before = connected(c.board),
       after = connected(next.board);
     for (const id of before) {
@@ -320,7 +320,7 @@ function play(r: Room, uid: string, cmd: Command) {
     next.rate = r.city.rate;
   }
   for (const [id, p] of Object.entries(c.board))
-    if (p.incident) check(next.board[id]?.incident === p.incident, "incident");
+    if (p.incident && action.type !== "remove") check(next.board[id]?.incident === p.incident, "incident");
   if (c.boulevard && action.type === "undo")
     for (const [id, p] of Object.entries(next.board))
       if (!c.board[id] && shop(p.kind) && p.owner === uid)

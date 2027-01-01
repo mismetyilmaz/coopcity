@@ -45,6 +45,8 @@ test("private builders raise matching buildings free of charge", () => {
   // Demolition of a free building must not hand out money.
   const gone = execute(c, { type: "remove", at: lots[0], turn: 0 }, "local");
   assert.equal(gone.cash, c.cash);
+  assert.equal(gone.board[lots[0].x + "," + lots[0].z], undefined);
+  assert.deepEqual(execute(gone, {type:"undo"}, "local").board, c.board);
 });
 test("zoning waits for a street and may come first", () => {
   const c = { ...fresh(21), steady: 2, cash: 5000 };

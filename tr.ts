@@ -417,7 +417,7 @@ export const onlineText = {
     taken: "Bu isim kullanılıyor.",
     name: "1–24 karakterlik bir isim gir.",
     host: "Vergi oranını şehir kurucusu değiştirebilir.",
-    incident: "Olay bitene kadar bu işletme taşınamaz veya yıkılamaz.",
+    incident: "Olay bitene kadar bu işletme taşınamaz.",
     lastLink:
       "Önce alternatif bir yol bağla. Bu işlem komşunun veya ortak yapının son dış bağlantısını kesiyor.",
     owner: "Bu işlem yalnızca sahibine açık.",
