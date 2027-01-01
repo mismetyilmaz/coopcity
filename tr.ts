@@ -22,7 +22,7 @@ export const tr = {
   desktop:
     "WASD ile gezin. Sağ tuşu basılı tutup sürükleyerek döndürün. Fare tekerleğiyle yakınlaşın. Sol tıkla kare seçin, Esc ile seçimi kaldırın. Araçları 1–8 tuşlarıyla seçin. Tek oyunculu modda boşluk tuşuyla zamanı durdurup devam ettirin.",
   mobile:
-    "Tek parmakla kaydırın. İki parmağınızı açıp kapatarak yakınlaşın veya uzaklaşın. İki parmağınızı çevirerek döndürün. Bir kareye dokunarak araziyi inceleyin.",
+    "Tek parmakla kaydırın. İki parmağınızı açıp kapatarak yakınlaşın veya uzaklaşın. İki parmağınızı çevirerek döndürün. İki parmağınızı birlikte yukarı veya aşağı kaydırarak kamera eğimini ayarlayın. Bir kareye dokunarak araziyi inceleyin.",
 };
 export const ui = {
   plaza: "Şehir meydanı",
@@ -1259,3 +1259,5 @@ export const fullscreenText = {
   unsupported: "Tarayıcın bu sayfada tam ekranı desteklemiyor. iPhone’da Safari’nin Paylaş menüsünden Ana Ekrana Ekle seçeneğini deneyebilirsin.",
   denied: "Tam ekran değiştirilemedi. Tarayıcının tam ekran izinlerini kontrol et.",
 };
+
+export const tiltHelp = "Kamera eğimi için iki parmağını birlikte yukarı veya aşağı kaydır.";

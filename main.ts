@@ -149,7 +149,7 @@ import "./hud.css";
 import "./control.css";
 import "./construction.css";
 import { roadShelf } from "./road-shelf";
-import { ix } from "./tr";
+import { ix, tiltHelp } from "./tr";
 import { commandCenter, symbol, updateMoveButton } from "./command";
 import "./metropolis.css";
 import "./skin.css";
@@ -3284,12 +3284,49 @@ canvas.onwheel = (e) => {
   wheel = T.MathUtils.clamp(wheel - 0.001 * e.deltaY, -2, 2);
 };
 const pointers = new Map<number, T.Vector2>();
+// Sample both fingers together so one pointer event cannot twist a tilt.
+let pair: T.Vector2[] = [];
+let gesture: "tilt" | "transform" | undefined;
+let pairFrame = 0;
+function resetPair() {
+  cancelAnimationFrame(pairFrame);
+  pairFrame = 0;
+  pair = pointers.size === 2 ? [...pointers.values()] : [];
+  gesture = undefined;
+}
+function movePair() {
+  pairFrame = 0;
+  if (pointers.size !== 2 || pair.length !== 2) return;
+  const [a, b] = pointers.values();
+  const [first, second] = pair;
+  const dy1 = a.y - first.y, dy2 = b.y - second.y;
+  const dy = (dy1 + dy2) / 2;
+  const before = second.clone().sub(first);
+  const after = b.clone().sub(a);
+  if (!gesture) {
+    const spread = before.distanceTo(after);
+    const dx = (a.x - first.x + b.x - second.x) / 2;
+    if (dy1 * dy2 > 0 && Math.abs(dy) > Math.max(5, Math.abs(dx), spread * 0.75))
+      gesture = "tilt";
+    else if (spread > 7) gesture = "transform";
+    else return;
+  }
+  if (gesture === "tilt") {
+    pitch = T.MathUtils.clamp(pitch + dy * 0.005, lowest, 1.49);
+    dirty = true;
+  } else if (Math.min(before.length(), after.length()) > 5) {
+    send({ type: "zoom", value: after.length() / before.length() });
+    send({ type: "rotate", value: Math.atan2(before.cross(after), before.dot(after)) });
+  }
+  pair = [a, b];
+}
 let tap: T.Vector2 | null = null;
 window.onblur = () => {
   anchor = null;
   keys.clear();
   document.body.classList.remove("surveying");
   pointers.clear();
+  resetPair();
   tap = null;
 };
 const point = (e: PointerEvent) => new T.Vector2(e.clientX, e.clientY);
@@ -3301,6 +3338,7 @@ canvas.onpointerdown = (e) => {
   if (walker.active) return;
   canvas.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId, point(e));
+  resetPair();
   if (neighborhoods.drawing && !e.button && pointers.size === 1) {
     neighborhoods.down(pick(e));
     tap = null;
@@ -3352,13 +3390,9 @@ canvas.onpointermove = (e) => {
   tap = null;
   pointers.set(e.pointerId, p);
   if (pointers.size === 2) {
-    const other = [...pointers.values()].find((v) => v !== p)!;
-    const a = prev.clone().sub(other),
-      b = p.clone().sub(other);
-    if (Math.min(a.length(), b.length()) > 5) {
-      send({ type: "zoom", value: b.length() / a.length() });
-      send({ type: "rotate", value: b.angle() - a.angle() });
-    }
+    if (!pairFrame) pairFrame = requestAnimationFrame(movePair);
+  } else if (pointers.size > 2) {
+    return;
   } else if (e.buttons & 2) {
     pitch = T.MathUtils.clamp(pitch + (p.y - prev.y) * 0.004, lowest, 1.49);
     send({ type: "rotate", value: (p.x - prev.x) * 0.008 });
@@ -3377,12 +3411,18 @@ canvas.onpointercancel = (e) => {
   refresh();
   document.body.classList.remove("surveying");
   pointers.delete(e.pointerId);
+  resetPair();
   tap = null;
 };
 canvas.onpointerup = (e) => {
+  if (pairFrame) {
+    cancelAnimationFrame(pairFrame);
+    movePair();
+  }
   if (walker.active) return;
   document.body.classList.remove("surveying");
   pointers.delete(e.pointerId);
+  resetPair();
   if (neighborhoods.dragging) {
     neighborhoods.up(pick(e));
     return;
@@ -3604,7 +3644,7 @@ function showViews() {
     (coop.active
       ? new URL(location.href).searchParams.get("city")
       : "solo-" + city.seed);
-  views.innerHTML = `<div class="heading">${sc.camera}<button id="closeViews">×</button></div><button id="walk">${ix.walk}</button><button id="photo">${sc.photo}</button><div class="lensTools"><button id="orbit">Sinematik tur</button><button id="lowView">Sokak açısı</button><button id="planView">Plan görünümü</button></div><small>Q / E · Eğim &nbsp; WASD · Hareket &nbsp; Sağ sürükle · Döndür</small>`;
+  views.innerHTML = `<div class="heading">${sc.camera}<button id="closeViews">×</button></div><button id="walk">${ix.walk}</button><button id="photo">${sc.photo}</button><div class="lensTools"><button id="orbit">Sinematik tur</button><button id="lowView">Sokak açısı</button><button id="planView">Plan görünümü</button></div><small>${navigator.maxTouchPoints ? tiltHelp : "Q / E · Eğim &nbsp; WASD · Hareket &nbsp; Sağ sürükle · Döndür"}</small>`;
   views.insertAdjacentHTML(
     "beforeend",
     `<fieldset id="quality"><legend>${gfx.title}</legend>${(Object.keys(presets) as Quality[]).map((k) => `<button id="quality-${k}" aria-pressed="${k === quality}">${gfx[k]}</button>`).join("")}</fieldset><button id="monitor" aria-pressed="${!meter.hidden}">${gfx.monitor}</button>`,
@@ -3704,6 +3744,7 @@ function showViews() {
     keys.clear();
     document.body.classList.remove("surveying");
     pointers.clear();
+    resetPair();
     choose("move");
     selectMap("off");
     walker.enter(at);
