@@ -33,7 +33,7 @@ const s = await createServer({
  import {step as beginRing} from "./rtdb";
  import {apply as doAction,view as myCity} from "./room";
  window.demoRing=()=>{
- const r=beginRing(undefined,{n:0,uid:"a",join:true,time:0,body:JSON.stringify({v:32,seed:17,seq:1,action:{type:"join",name:"Ada",boulevard:true},title:"Çember"})});
+ const r=beginRing(undefined,{n:0,uid:"a",join:true,time:0,body:JSON.stringify({v:33,seed:17,seq:1,action:{type:"join",name:"Ada",boulevard:true},title:"Çember"})});
  const command=(a,u="a")=>doAction(r,u,a,r.clock+1,(r.players[u]?.seq??0)+1);
  window.installRing(r,command);
  window.fillRing=()=>{
@@ -89,7 +89,22 @@ try {
       });
     await click("#lotJoin");
     await p.waitForSelector("#coop", { state: "hidden" });
+    await click("#online");
+    await click("#government summary");
+    assert.equal(await p.locator("#requestElection").count(), 0);
+    await click("#dump-north");
+    await click("#govConfirm");
+    await p.waitForSelector("#addTruck");
+    await click("#dismissOnline");
     await p.evaluate(() => fillRing());
+    assert.equal(await p.locator(".wastePin").count(), 0);
+    await click("#online");
+    if (!(await p.locator("#government").evaluate((el) => el.open)))
+      await click("#government summary");
+    await click("#requestElection");
+    await click("#govConfirm");
+    await p.waitForSelector("#elect-1");
+    await click("#dismissOnline");
     assert.equal(await p.locator(".coinPin:visible").count(), 2);
     if (width === 1280 && process.env.QA_PATH) {
       await p.evaluate(() => capture(14));

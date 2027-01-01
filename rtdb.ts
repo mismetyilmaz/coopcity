@@ -1,5 +1,5 @@
 import { radial } from "./radial.ts";
-import { initialize } from "./government.ts";
+import { initialize, founderGovernment } from "./government.ts";
 import { boulevard } from "./boulevard.ts";
 import { begin } from "./story.ts";
 import { ref, get, onValue, update, type Database } from "firebase/database";
@@ -40,7 +40,9 @@ export function step(before: Room | undefined, e: Event) {
   const { action, title, seq, v: raw, seed } = JSON.parse(e.body);
   // Municipal orders from v31 count collected waste. Do not fill sites retroactively.
   const ledger =
-    raw === 29 || raw === 30 || raw === 31 || raw === 32 ? 28 : raw;
+    raw === 29 || raw === 30 || raw === 31 || raw === 32 || raw === 33
+      ? 28
+      : raw;
   const wire = ledger === 28 || ledger === 27 ? 26 : ledger;
   const protocol =
     wire === 26 ||
@@ -106,16 +108,18 @@ export function step(before: Room | undefined, e: Event) {
       (wire === 26 || wire === 24 || wire === 25) &&
       action.boulevard === true
     )
-      first.city = raw === 32 ? radial(first.city) : boulevard(first.city);
+      first.city =
+        raw === 32 || raw === 33 ? radial(first.city) : boulevard(first.city);
     if (wire === 26 || wire === 25) {
       first.protectLinks = true;
       if (first.city.boulevard) first.city.localRates = {};
     }
     if (wire === 26 && first.city.boulevard) first.city.competition = {};
     if (ledger === 28) first.city.steady = raw === 28 ? true : 2;
-    if (raw === 30 || raw === 32)
+    if (raw === 30 || raw === 32 || raw === 33)
       first.players[e.uid].cash = first.city.purse = config.openingCash;
     if (ledger === 27 || ledger === 28) first.city = initialize(first.city);
+    if (raw === 33) first.city = founderGovernment(first.city, first.host);
     return first;
   }
   // The city reducer returns immutable boards. Copy only the mutable wallet and log data.
@@ -157,13 +161,14 @@ export function step(before: Room | undefined, e: Event) {
     r.city = initialize(r.city);
     r.rev++;
   }
+  if (raw === 33) r.city = founderGovernment(r.city, r.host);
   const changed = apply(
     r,
     e.uid,
     action,
     e.time,
     seq,
-    raw !== 31 && raw !== 32,
+    raw !== 31 && raw !== 32 && raw !== 33,
   );
   // Keep the original allocation when replaying historical joins.
   if (
@@ -187,6 +192,7 @@ function liveView(room: Room) {
       steady: upgradedRoom.city.steady || true,
     }),
   };
+  current.city = founderGovernment(current.city, current.host);
   return current.city.boulevard && !current.city.competition
     ? {
         ...current,
@@ -263,13 +269,11 @@ export function channel(db: Database, uid: string, code: string) {
           v:
             n === 0
               ? action.type === "join" && action.boulevard
-                ? 32
+                ? 33
                 : 30
-              : room?.city.radial
-                ? 32
-                : room?.city.gov
-                  ? 31
-                  : 28,
+              : room?.city.boulevard
+                ? 33
+                : 28,
           seed:
             n === 0
               ? crypto.getRandomValues(new Uint32Array(1))[0] || 1

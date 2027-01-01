@@ -14,6 +14,8 @@ export type Policy = "gardens" | "recycle";
 export type Government = {
   balance: number;
   mayor?: string;
+  onRequest?: boolean;
+  wasteFraction?: number;
   term: number;
   until: number;
   votes: Record<string, string>;
@@ -36,6 +38,7 @@ export type Government = {
   log: { day: number; event: string; uid?: string; amount: number }[];
 };
 export type GovAction = { type: "gov" } & (
+  | { op: "requestElection"; term: number }
   | { op: "vote"; term: number; candidate: string }
   | { op: "landfill"; site: Site }
   | { op: "truck"; count: number }
@@ -91,6 +94,23 @@ function log(
 function check(v: unknown): asserts v {
   if (!v) throw Error("municipality");
 }
+// Install the new rules at the first v33 event, never while replaying prior days.
+export function founderGovernment(c: City, host: string): City {
+  const g = c.gov;
+  if (!g || g.onRequest) return c;
+  const election = g.election && Object.keys(g.votes).length > 0;
+  return {
+    ...c,
+    gov: {
+      ...g,
+      onRequest: true,
+      mayor: g.mayor ?? host,
+      election,
+      until: election ? g.until : 0,
+      votes: election ? g.votes : {},
+    },
+  };
+}
 function owners(c: City) {
   return (c.wards ?? []).map((w) => w.owner).filter((x): x is string => !!x);
 }
@@ -99,6 +119,12 @@ function result(g: Government, c: City) {
     votes = Object.values(g.votes);
   const counts = ids.map((id) => votes.filter((v) => v === id).length);
   const max = Math.max(0, ...counts);
+  if (g.onRequest && (!max || counts.filter((v) => v === max).length > 1)) {
+    g.election = false;
+    g.until = 0;
+    log(g, c.day, "retained", 0, g.mayor);
+    return;
+  }
   if (!max) {
     g.until = c.day + 3;
     return;
@@ -106,7 +132,7 @@ function result(g: Government, c: City) {
   const tied = ids.filter((_, i) => counts[i] === max);
   g.mayor = tied[(g.term - 1) % tied.length];
   g.election = false;
-  g.until = c.day + 14;
+  g.until = g.onRequest ? 0 : c.day + 14;
   log(g, c.day, "won", 0, g.mayor);
 }
 // Allocate whole units without changing the city-wide production total.
@@ -146,15 +172,18 @@ export function pendingWaste(c: City) {
 export function sanitation(c: City) {
   const g = c.gov!,
     { people, loads, weights } = sources(c);
-  const generated = Math.ceil(
-    (people / 4 + loads) * ((g.programs.recycle ?? 0) > c.day ? 0.6 : 1),
-  );
+  const daily =
+    (people / 4 + loads) * ((g.programs.recycle ?? 0) > c.day ? 0.6 : 1);
+  const units = c.day <= 2 ? 0 : daily / 2 + (g.wasteFraction ?? 0);
+  const generated = g.onRequest ? Math.floor(units) : Math.ceil(daily);
+  const fraction = units - Math.floor(units);
   const stored = g.stored ?? 0;
   const free = g.site ? Math.max(0, landfillLimit - stored) : 0;
   const capacity = Math.min(free, g.trucks * 24);
   const collected = Math.min(capacity, g.waste + generated);
   return {
     generated,
+    fraction,
     stored,
     free,
     collected,
@@ -169,6 +198,7 @@ export function dailyGovernment(c: City, next: City, legacyWaste = false) {
   const g = structuredClone(c.gov),
     s = sanitation(c);
   g.waste = s.remaining;
+  if (g.onRequest) g.wasteFraction = s.fraction;
   if (!legacyWaste || g.stored !== undefined) {
     g.stored = s.stored + s.collected;
     // Keep uncollected loads at their address. Reassign orphaned stock after demolition.
@@ -201,7 +231,7 @@ export function dailyGovernment(c: City, next: City, legacyWaste = false) {
     log(g, next.day, "expired");
     delete g.motion;
   }
-  if (next.day >= g.until) {
+  if ((!g.onRequest || g.election) && next.day >= g.until) {
     if (g.election) result(g, next);
     else {
       delete g.mayor;
@@ -217,7 +247,13 @@ export function dailyGovernment(c: City, next: City, legacyWaste = false) {
 export function govern(r: Room, id: string, a: GovAction) {
   let c = r.city;
   const ids = owners(c);
-  check(c.gov && ids.includes(id));
+  check(
+    c.gov &&
+      (ids.includes(id) ||
+        (c.gov.onRequest &&
+          c.gov.mayor === id &&
+          (a.op === "landfill" || a.op === "truck"))),
+  );
   const g = structuredClone(c.gov),
     day = c.day,
     me = r.players[id];
@@ -229,7 +265,14 @@ export function govern(r: Room, id: string, a: GovAction) {
     );
     log(g, day, event, -fee, id);
   };
-  if (a.op === "vote") {
+  if (a.op === "requestElection") {
+    check(g.onRequest && !g.election && a.term === g.term && ids.length >= 2);
+    g.term++;
+    g.election = true;
+    g.until = day + 1;
+    g.votes = {};
+    log(g, day, "opened", 0, id);
+  } else if (a.op === "vote") {
     check(
       g.election &&
         a.term === g.term &&

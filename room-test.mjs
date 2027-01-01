@@ -1513,3 +1513,44 @@ test("Mahalle yolunu ana aksa bağlama ve yetkisiz genişlemeyi engelleme",()=>{
  assert.throws(()=>send(r,"a",{type:"settle",slot:1,name:"Kuzey"}));
  assert.throws(()=>play(r,"a","remove",18,0));
 });
+
+test("Kurucu ilk gün atık hizmetini başlatır, seçim yalnızca taleple açılır",()=>{
+ const r=ringRoom(33);
+ const day=()=>apply(r,"a",{type:"tick"},r.clock+600000);
+ assert.equal(r.city.gov.mayor,"a");
+ act67(r,"a","landfill",{site:"north"});
+ act67(r,"a","truck",{count:0});
+ assert.equal(r.city.day,1);
+ assert.equal(r.city.gov.balance,220);
+ send(r,"a",{type:"settle",slot:0,name:"Ada"});
+ apply(r,"b",{type:"join",name:"B"},1);
+ send(r,"b",{type:"settle",slot:1,name:"Göl"});
+ for(let i=0;i<16;i++)day();
+ assert.equal(r.city.gov.election,false);
+ assert.equal(r.city.gov.mayor,"a");
+ act67(r,"b","requestElection",{term:1});
+ assert.throws(()=>act67(r,"b","requestElection",{term:2}));
+ assert.equal(r.city.gov.mayor,"a");
+ act67(r,"a","vote",{term:2,candidate:"a"});
+ act67(r,"b","vote",{term:2,candidate:"b"});
+ day();
+ assert.equal(r.city.gov.mayor,"a");
+ assert.equal(r.city.gov.election,false);
+ act67(r,"b","requestElection",{term:2});
+ for(const id of ["a","b"])act67(r,id,"vote",{term:3,candidate:"b"});
+ assert.equal(r.city.gov.mayor,"b");
+ assert.throws(()=>act67(r,"a","truck",{count:1}));
+ act67(r,"b","truck",{count:1});
+});
+test("İlk iki gün çöp oluşmaz, sonraki günlerde kesirler kaybolmaz",()=>{
+ const r=ringRoom(33);
+ send(r,"a",{type:"settle",slot:0,name:"Ada"});
+ play(r,"a","house",18,1);
+ const day=()=>apply(r,"a",{type:"tick"},r.clock+600000);
+ day();day();
+ assert.equal(r.city.gov.waste,0);
+ assert.deepEqual(pendingWaste(r.city),{});
+ for(let i=0;i<4;i++)day();
+ assert.ok(r.city.gov.waste>0);
+ assert.equal(pendingWaste(r.city)["18,1"],r.city.gov.waste);
+});

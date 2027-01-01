@@ -44,7 +44,7 @@ function hillsAt(x: number, z: number, seed: number) {
       const dx = x - (i + 0.2 + hash(i, j, seed ^ 131) * 0.6) * 10,
         dz = z - (j + 0.2 + hash(i, j, seed ^ 897) * 0.6) * 10;
       const d = (dx * dx + dz * dz) / (18 + 26 * h);
-      if (d < 1) y += (0.4 + h * 1.5) * (1 - d) ** 2;
+      if (d < 1) y += (0.1 + h * 0.36) * (1 - d) ** 2;
     }
   const flat = Math.max(Math.abs(x - 18) - 6, Math.abs(z) - 3);
   const verge = Math.max(Math.abs(x - 23.5) - 3.5, Math.abs(z) - 97);

@@ -614,9 +614,10 @@ Tüm oyuncular sayfayı yenilemeli. Yeni Firebase kuralı gerekmez. RTDB ve Auth
 
 ## 6.7 • Belediye ve atık yönetimi
 
-Çevrimiçi bulvar şehirlerinde Gez aracıyla 12 mahallenin ortasındaki belediyeye dokun veya çevrimiçi panelinden belediyeyi aç. Kamera artık daha fazla uzaklaşır. Mevcut şehirlerde tüm oyuncuların sayfayı yenilemesi önerilir. Firebase kuralları değişmedi.
+Mahalleli şehirlerde Gez aracıyla merkezdeki belediyeye dokun veya çevrimiçi panelinden belediyeyi aç. Kamera artık daha fazla uzaklaşır. Mevcut şehirlerde tüm oyuncuların sayfayı yenilemesi önerilir. Firebase kuralları değişmedi.
 
-- Mahalle sahipleri seçim başına bir oy kullanır. Salt çoğunluk seçimi erken bitirir. Üç gün sonunda en çok oyu alan aday 14 gün başkan olur. Oy çıkmazsa seçim uzar.
+- Kurucu ilk gün belediye başkanıdır. Otomatik seçim yoktur. İki veya daha fazla mahalle olduğunda her mahalle sahibi belediyeden **Başkan değişimi talep et** ile oylama açabilir. Her mahalle bir oy verir. Salt çoğunluk hemen kazanır. Bir oyun günü sonunda en çok oyu alan kazanır. Eşitlikte veya oy verilmezse başkan değişmez. Oylama sırasında mevcut başkan çalışmaya devam eder.
+- Belediyeli şehirlerde ilk iki gün yeni atık oluşmaz. Üçüncü günden itibaren üretim önceki hızın yarısıdır. Bir binada en az iki birim biriktiğinde uyarı görünür.
 - Belediye kasası 900 ile başlar. Nüfusa göre günlük destek ve gönüllü katkı alır. Meclis yedi günlük yeşil alan desteğini (+6 mutluluk) veya geri dönüşümü (%40 daha az yeni atık) oylayabilir.
 - Başkan kuzey veya güneyde 1.200 birim kapasiteli bir atık sahası kurar (500). Her kamyon (180) günde 24 birim toplar. Filo en çok 20 araçtır. Bulvardaki araçlar görseldir. Toplama en çok atık biriken adreslerden başlar. Haritadaki çöp kutusuna dokunarak Belediye → Atık yönetimi bölümünü açabilirsin. Saha %80 dolduğunda bu bölümde uyarı çıkar. Dolunca kamyonlar durur. Başkan 500 altın karşılığında diğer bölgede yeni saha kurduğunda eski saha boşaltılıp kaldırılır. Filo ve henüz toplanmayan sokak atıkları korunur. Eski kayıtlardaki sahalar güncellemeden sonra sıfır dolulukla başlar. Birikmiş her 10 birim atık yukarı yuvarlanarak mutluluğu bir puan düşürür. Kayıp 15 puanla sınırlıdır.
 

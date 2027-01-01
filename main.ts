@@ -1430,7 +1430,8 @@ function hud() {
       if (!building(p.kind)) continue;
       const id = key(p);
       const units = city.gov ? pending[id] : report.utilities?.stock[id];
-      if (units && (home(p.kind) || shop(p.kind) || plant(p.kind) || service(p.kind))) {
+      const warn=city.gov ? (units ?? 0) >= (city.gov.onRequest?2:1) : report.utilities?.warning(p);
+      if (warn && (home(p.kind) || shop(p.kind) || plant(p.kind) || service(p.kind))) {
         markedWaste.add(id);
         const node = document.createElement("button");
         node.className = "wastePin";
@@ -2811,7 +2812,7 @@ function draw() {
     if(node.classList.contains("coinPin")){
       node.hidden=tool!=="move"||zoning!==undefined||view!=="off"||claiming;
       if(node.hidden)continue;
-      if(city.gov?.pending?.[node.dataset.source!])node.style.marginLeft="38px";
+      if((city.gov?.pending?.[node.dataset.source!] ?? 0) >= (city.gov?.onRequest?2:1))node.style.marginLeft="38px";
     }
     if (node.classList.contains("wastePin")) {
       const cell = Math.floor(px / 36) + "," + Math.floor(py / 36);

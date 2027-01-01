@@ -97,26 +97,39 @@ export function municipalPanel(
       button(confirm, t.cancel, "govCancel", cancel);
       confirm.scrollIntoView({ block: "nearest" });
     });
-    b.disabled = disabled || !member;
+    b.disabled =
+      disabled ||
+      (!member && !(mayor && (a.op === "landfill" || a.op === "truck")));
   }
   const top = card("🏛️ " + t.mayor + " · " + name(g.mayor));
   el(
     top,
     "p",
-    t.term +
-      " " +
-      g.term +
-      " · " +
-      (g.election ? t.election : t.next) +
-      " · " +
-      (g.until - c.day) +
-      " " +
-      t.days,
+    g.onRequest && !g.election
+      ? t.permanent
+      : t.term +
+          " " +
+          g.term +
+          " · " +
+          (g.election ? t.election : t.next) +
+          " · " +
+          (g.until - c.day) +
+          " " +
+          t.days,
   );
   button(top, t.city + " ↗", "visitHall", () => focus(hall));
   if (!member) el(top, "p", t.noVote);
+  if (g.onRequest && !g.election && member) {
+    if (wards.length >= 2)
+      action(top, t.request, "requestElection", {
+        type: "gov",
+        op: "requestElection",
+        term: g.term,
+      });
+    else el(top, "small", t.needTwo);
+  }
   if (g.election) {
-    el(top, "small", t.rules);
+    el(top, "small", g.onRequest ? t.requestRules : t.rules);
     for (const w of wards) {
       if (!w.owner) continue;
       const candidate = w.owner;
@@ -171,6 +184,7 @@ export function municipalPanel(
     el(stat, "b", String(v));
     el(stat, "small", k);
   }
+  if (g.onRequest) el(waste, "p", t.gentleWaste);
   el(waste, "small", t.notice);
   if (!mayor) el(waste, "p", t.president);
   if (g.site) {

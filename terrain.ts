@@ -361,28 +361,10 @@ function chunk(
           }
           continue;
         }
-        const forested =
-          Math.sin(x * 0.86 + z * 0.45) + Math.cos(z * 1.05 - x * 0.67);
         if (
-          rand() < (forested > 0.16 ? 0.97 : 0.24) &&
+          rand() < 0.055 &&
           Math.hypot(i, j) > 2.5
         ) {
-          if (!compact && forested > 0.16)
-            for (let j = 0; j < (forested > 0.7 ? 4 : 3); j++) {
-              const a = x + rand() * 0.69 - 0.35,
-                b = z + rand() * 0.69 - 0.35,
-                s = 0.48 + rand() * 0.8;
-              add(
-                "ball",
-                a,
-                elevation(a, b, cuts) + s * 0.42,
-                b,
-                s,
-                s,
-                s,
-                ["#8fae84", "#b3c793", "#9fae78", "#84a287"][j],
-              );
-            }
           const pine = rand() < 0.41,
             s = 0.66 + rand() * 0.8;
           const tint =
