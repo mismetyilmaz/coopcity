@@ -10,12 +10,12 @@ const server = await createServer({ server: { host: "127.0.0.1" } });
 try {
   await server.listen();
   const errors = [];
-  for (const [width, height] of [[390, 844], [1280, 720]]) {
+  for (const [width, height] of [[390, 844], [1280, 720], [844, 390]]) {
     const p = await browser.newPage({
-      viewport: { width, height }, hasTouch: width < 500, isMobile: width < 500,
+      viewport: { width, height }, hasTouch: width < 1000, isMobile: width < 1000,
     });
     p.on("pageerror", e => errors.push(e));
-    await p.goto(server.resolvedUrls.local[0]);
+    await p.goto(server.resolvedUrls.local[0], { waitUntil: "commit", timeout: 120000 });
     await p.waitForSelector("#newCity", { state: "attached", timeout: 120000 });
     await p.evaluate(() => {
       const get = id => document.getElementById(id);
@@ -40,6 +40,24 @@ try {
         click("move");
         expect(get("move").ariaLabel === "Seç" && !document.body.classList.contains("zoning"), "Seç");
       }
+      const targets = {
+        road: "roadShelf", zoning: "zoneShelf", "quick-public": "catalog",
+        decor: "decor", transit: "transit", move: "", remove: "",
+      };
+      const failures = [];
+      for (const from of ["decor", "quick-public", "road", "zoning", "remove"]) {
+        for (const [to, expected] of Object.entries(targets)) {
+          if (from === to) continue;
+          click(from);
+          click(to);
+          const open = ["roadShelf", "zoneShelf"].filter(id => !get(id).hidden);
+          if (get("panel").open) open.push(get("panel").dataset.view);
+          if (open.join() !== expected) failures.push(from + " → " + to + " = " + open);
+          if (get("panel").open) get("panel").close();
+          click("move");
+        }
+      }
+      expect(!failures.length, failures.join("; "));
     });
     console.log(width, "OK");
     await p.close();

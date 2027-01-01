@@ -1819,12 +1819,15 @@ function renderPanel() {
     }
   }
 }
+function toolPanelOpen() {
+  return panel.open && (mode === "catalog" || mode === "decor");
+}
 function openPanel(which: typeof mode) {
   if (zoning !== undefined) choose("move");
   if (panel.open) panel.close();
   mode = which;
   if (
-    tool === "road" &&
+    tool !== "move" &&
     (which === "catalog" || which === "transit" || which === "decor")
   )
     choose("move");
@@ -1862,8 +1865,7 @@ document.addEventListener(
   "pointerdown",
   (e) => {
     if (
-      panel.open &&
-      mode === "catalog" &&
+      toolPanelOpen() &&
       e.target instanceof Element &&
       !panel.contains(e.target) &&
       e.target !== canvas
@@ -2267,7 +2269,7 @@ let selectionId = 0;
 function choose(k: Tool | "move") {
   selectionId++;
   if (claiming) claimLand(false);
-  if (panel.open && mode === "catalog") panel.close();
+  if (toolPanelOpen()) panel.close();
   if (k !== "road") shelf.hide();
   zoning = undefined;
   stroke = strokeStart = hover = undefined;
@@ -2932,7 +2934,7 @@ window.onkeydown = (e) => {
     else keys.add(e.code);
     return;
   }
-  if (panel.open && mode === "catalog" && e.code === "Escape") {
+  if (toolPanelOpen() && e.code === "Escape") {
     panel.close();
     return;
   }
@@ -3152,7 +3154,7 @@ window.onblur = () => {
 };
 const point = (e: PointerEvent) => new T.Vector2(e.clientX, e.clientY);
 canvas.onpointerdown = (e) => {
-  if (panel.open && mode === "catalog") {
+  if (toolPanelOpen()) {
     panel.close();
     return;
   }
