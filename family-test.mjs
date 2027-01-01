@@ -65,16 +65,16 @@ try {
     await press("hideMenu");
     await at(width / 2, height / 2);
     await p.screenshot({ path: "/tmp/home" + width + ".png" });
-    await press("familyBtn");
+    await p.locator("#propertyCard .citizen").last().scrollIntoViewIfNeeded();
     const count = await p.locator(".citizen").count();
     const level = await p.evaluate(
       () => JSON.parse(localStorage.solo45).city.board["8,1"].level,
     );
     assert.equal(count, [4, 6, 8][level - 1]);
-    assert.match(await p.innerText("#panel"), /Kaya Ailesi/);
-    assert.match(await p.innerText("#panel"), /Kasiyer|Öğretmen|Bahçıvan/);
+    assert.match(await p.innerText("#propertyCard"), /Kaya Ailesi/);
+    assert.match(await p.innerText("#propertyCard"), /Kasiyer|Öğretmen|Bahçıvan/);
     await p.screenshot({ path: "/tmp/family" + width + ".png" });
-    await p.locator("#panel button").first().click();
+    await p.locator(".propertyHead button:last-child").click();
     await press("stats");
     await p.screenshot({ path: "/tmp/stats" + width + ".png" });
     assert.match(await p.innerText("#panel"), /İşsizlik/);

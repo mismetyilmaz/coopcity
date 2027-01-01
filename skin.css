@@ -1877,3 +1877,124 @@ body #views #settingsControls button {
   white-space: normal;
   line-height: 1.15;
 }
+
+/* Building inspection */
+body#city output.property {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding: 0 14px 14px;
+  scrollbar-width: thin;
+  scrollbar-color: #536e82 #14202a;
+  background: #14202af7;
+  font: 13px/1.45 Coin, system-ui, sans-serif;
+  touch-action: pan-y;
+}
+@media (min-width: 761px) and (min-height: 541px) {
+  body#city output.property {
+    width: 360px;
+    right: 14px;
+    max-height: calc(100dvh - 210px);
+  }
+}
+@media (max-width: 760px) and (min-height: 541px) {
+  body#city output.property {
+    max-height: min(49dvh, calc(100dvh - 290px));
+    bottom: calc(var(--dock) + 58px);
+  }
+}
+body#city #propertyCard .propertyHead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #14202a;
+  border-bottom: 1px solid #344552;
+  padding: 10px 0;
+}
+#propertyCard .propertyHead > div { min-width: 0; }
+#propertyCard .propertyHead strong { font-size: 17px; line-height: 1.2; }
+body#city #propertyCard .metrics > div { border-radius: 7px; font-size: 12px; }
+body#city #propertyCard .metrics b { font-size: 16px; }
+#propertyCard .fact {
+  position: static;
+  display: block;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 12px 0;
+  border-bottom: 1px solid #344552;
+  color: #d4e3ed;
+  font-size: 13px;
+}
+.fact h4, .factRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+}
+.fact h4 { font-size: 14px; color: white; margin-bottom: 6px; }
+.factRow { padding: 4px 0; }
+.factRow b { max-width: 58%; text-align: right; }
+.fact h4 b, .fact .good, .fact .points b { color: #6ce0b5; }
+.fact .bad, .fact .points .bad b { color: #ffab89; }
+.fact .imported { color: #7ecbff; }
+.fact p, .fact .citizen small {
+  display: block;
+  text-align: left;
+  font: 12px/1.5 system-ui, sans-serif;
+  color: #b7cad9;
+  margin: 1px 0 5px;
+}
+.factBar { height: 7px; border-radius: 8px; overflow: hidden; background: #364957; margin: 8px 0; }
+.factBar i { display: block; background: #6ce0b5; height: 100%; }
+.factBar.low i { background: #ffab89; }
+.factBar.split { background: #7ecbff; }
+.fact .points { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0; }
+.fact .points span { font-size: 12px; padding: 4px 7px; background: #233645; border-radius: 6px; }
+.fact .nextStep { border-left: 3px solid #6ce0b5; padding: 4px 9px; margin-top: 6px; background: #1a3639; }
+.fact h5 { color: #8ed1ff; background: #233645; padding: 7px 9px; margin: 8px 0 0; border-radius: 5px; font-size: 14px; }
+.fact .citizen { justify-content: flex-start; border-color: #304452; }
+.fact .citizen i { font-style: normal; font-size: 19px; }
+.fact .citizen small { margin: 0; }
+.fact .citizen small.good { color: #6ce0b5; }
+.fact .citizen small.bad { color: #ffab89; }
+#propertyCard .rates { display: flex; }
+body#city output.property > button, body#city output.property #editTools { margin-top: 8px; }
+
+#propertyCard .fact span { display: inline; }
+#propertyCard .fact b { display: inline; font-size: inherit; margin: 0; }
+#propertyCard .fact i { margin: 0; }
+#propertyCard .citizen i { width: 28px; height: auto; background: transparent; }
+.fact .supplyPath { list-style: none; margin: 0; padding: 0; }
+.fact .supplyPath li {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 6px 9px 24px;
+  border-radius: 6px;
+}
+.fact .supplyPath li::before {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: 0;
+  bottom: 0;
+  border-left: 2px solid #577084;
+}
+.fact .supplyPath li:first-child::before { top: 50%; }
+.fact .supplyPath li:last-child::before { bottom: 50%; }
+.fact .supplyPath li::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: calc(50% - 5px);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.fact .supplyPath li[aria-current] { background: #1a393b; color: #79ecc2; }
+.fact .supplyPath b { text-align: right; }

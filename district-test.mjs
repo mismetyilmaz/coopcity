@@ -37,7 +37,7 @@ try {
   await click("move");
   await put(1);
   await p.waitForSelector("output.needs");
-  await p.click("#propertyCard summary");
+  await p.waitForSelector("#propertyCard .factRow");
   assert.match(await p.innerText("output"), /Market/);
   await click("catalog");
   await click("quick-public");
@@ -52,9 +52,9 @@ try {
   await click("move");
   await put(1);
   await p.waitForSelector("output.needs");
-  await p.click("#propertyCard summary");
+  await p.waitForSelector("#propertyCard .factRow");
   console.log(await p.innerText("output"));
-  assert.doesNotMatch(await p.innerText("output"), /Market/);
+  assert.match(await p.innerText("output"), /✓ Market/);
   assert.match(await p.innerText("output"), /%40/);
   await p.screenshot({ path: "district1200.png" });
   await click("catalog");
@@ -76,7 +76,7 @@ try {
       Math.max(width / 23, height / 16, Math.min(width, height) / 12) * 0.65;
     await p.touchscreen.tap(width / 2 + 1.5 * u, height / 2 + u * 0.747 * 2.7);
     await p.waitForSelector("output.needs");
-    await p.click("#propertyCard summary");
+    await p.waitForSelector("#propertyCard .factRow");
     await p.screenshot({ path: "district" + width + ".png" });
   }
   await p.reload();

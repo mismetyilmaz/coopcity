@@ -1,3 +1,5 @@
+import { propertyDetails } from "./property-details";
+import { propertyText as pt } from "./tr";
 import { mountFullscreen } from "./fullscreen";
 import {
   parcel as parcelIndex,
@@ -30,10 +32,8 @@ import { thematic } from "./thematic";
 import { themes } from "./tr";
 import {
   restoreGrid,
-  facilities,
   expand,
   services as utilitiesList,
-  load as usage,
 } from "./infrastructure";
 import { loadDistrict, glass } from "./district";
 import { simulationClock } from "./simulation";
@@ -96,7 +96,6 @@ import { online } from "./online";
 import { onlineText } from "./tr";
 
 import { census as ct } from "./tr";
-import { capacity, residents } from "./families";
 import { routine } from "./routine";
 import { streetLife } from "./life";
 import { surface, elevation } from "./world";
@@ -123,7 +122,7 @@ import {
 import { key, personalGate, residentsOf } from "./city";
 import { eco } from "./tr";
 import { houseStyles } from "./architecture";
-import { needs, budget, mood } from "./economy";
+import { budget, mood } from "./economy";
 import { supplyText as st } from "./tr";
 import {
   config,
@@ -797,7 +796,6 @@ let mode:
   | "rail"
   | "transit"
   | "supply"
-  | "families"
   | "decor"
   | "catalog"
   | "budget" = "budget";
@@ -1595,44 +1593,6 @@ function hud() {
     eco.budget + " · " + ct57.title + " · " + ct57.names[rank(city.peak)];
   if (panel.open) renderPanel();
 }
-function familyPanel() {
-  const p = state.selected && city.board[key(state.selected)];
-  const info = p && report.houses.get(p);
-  if (!p || !info) {
-    panel.close();
-    return;
-  }
-  const jobs = report.labor.jobs.get(p) ?? [];
-  panel.dataset.view = "families";
-  const people = residents(p, city.seed ?? 0, jobs, info.covered);
-  const list = people
-    .map((r, i) => {
-      const k = r.job?.kind;
-      const job =
-        k && building(k)
-          ? (ct.roles[k] ?? ct.clerk) + " · " + ui[k]
-          : ct.seeking;
-      return (
-        (i % 4 === 0
-          ? "<h3>" + ct.surnames[r.surname] + " " + ct.family + "</h3>"
-          : "") +
-        '<div class="citizen"><b>' +
-        (r.child ? "🎒 " : "👤 ") +
-        ct.names[r.name] +
-        "</b><small>" +
-        (r.child
-          ? ct[r.school] + " · " + (r.attends ? ct.students : ct.unplaced)
-          : job + " · " + ct[r.school]) +
-        "</small></div>"
-      );
-    })
-    .join("");
-  const scroll = panel.scrollTop;
-  panel.innerHTML = `<div class="heading">${ct.open} · ${people.length}<button aria-label="${tr.close}">×</button></div><div class="goal">${ct.effect} +${info.work} 🙂 · ${info.tax.toFixed(2)} 🪙</div>${list}<p class="houseNeeds"></p>`;
-  panel.querySelector(".houseNeeds")!.textContent = inspect(p);
-  panel.querySelector("button")!.onclick = () => panel.close();
-  panel.scrollTop = scroll;
-}
 function supplyPanel() {
   panel.dataset.view = "supply";
   const scroll = panel.scrollTop;
@@ -1707,7 +1667,6 @@ function renderPanel() {
   if (mode === "rail") return railPanel();
   if (mode === "transit") return busPanel();
   if (mode === "supply") return supplyPanel();
-  if (mode === "families") return familyPanel();
   if (mode === "decor") return decorPanel();
   if (mode === "catalog") return catalogue();
   panel.dataset.view = "budget";
@@ -1958,7 +1917,6 @@ function reachText(k: string) {
 function inspect(p: Point) {
   const item = city.board[key(p)];
   if (!item) return !inside(city, p) ? landText.outside : "";
-  const h = report.houses.get(item);
   const k = item.kind;
   if (item.decor && trackFor(item.decor))
     return (
@@ -1985,122 +1943,7 @@ function inspect(p: Point) {
       " · " +
       ui.isolated
     );
-  const display = item.signature ? specialText[item.signature].name : ui[k];
-  const staff = capacity(item)
-    ? " · 💼 " + (report.labor.employers.get(item) ?? 0) + "/" + capacity(item)
-    : "";
-  const sale = report.commerce?.records.get(item);
-  if (sale && (shop(k) || plant(k))) {
-    const link = report.commerce?.totals.find(
-      (r) => r.store === k || r.mill === k || r.farm === k,
-    );
-    const line = plant(k)
-      ? st.output + " " + sale.output + " " + st.units
-      : st.customers +
-        " " +
-        sale.clients +
-        reachText(k) +
-        (city.competition
-          ? "\n" +
-            bazaarText.level +
-            " " +
-            item.level +
-            " · " +
-            bazaarText[item.price ?? "normal"] +
-            " · " +
-            bazaarText.rivals +
-            " " +
-            sale.rivals.size
-          : "");
-    const chain = link
-      ? " · " + ui[link.farm] + " → " + ui[link.mill] + " → " + ui[link.store]
-      : "";
-    const supply =
-      link && link.farm !== k
-        ? " · " +
-          st.local +
-          " " +
-          sale.local +
-          " · " +
-          st.imported +
-          " " +
-          sale.imported +
-          " · " +
-          st.bonus +
-          " +%" +
-          Math.round(sale.bonus * 100)
-        : "";
-    return (
-      display +
-      staff +
-      " · +" +
-      sale.income.toFixed(2) +
-      " 🪙 · " +
-      line +
-      supply +
-      chain
-    );
-  }
-  if (shop(k))
-    return ui[k] + staff + " · +" + config.shops[k].tax + " 🪙" + reachText(k);
-  if (h) {
-    const missing = needs(h.covered);
-    const names = (items: Lot[]) =>
-      items
-        .map(
-          (k) =>
-            ui[k] +
-            (city.peak < threshold(city, k) ? " 🔒" + threshold(city, k) : ""),
-        )
-        .join(", ");
-    const lines = [
-      missing.public.length ? tr.needs + " · " + names(missing.public) : "",
-      missing.shops.length ? tr.shops + " · " + names(missing.shops) : "",
-    ].filter(Boolean);
-    return (
-      ui[k] +
-      " · " +
-      eco.level +
-      " " +
-      item.level +
-      " · " +
-      mood(h.happy).icon +
-      " %" +
-      h.happy +
-      " · +%" +
-      h.bonus +
-      " · " +
-      Number(h.tax.toFixed(2)) +
-      " 🪙" +
-      (h.beauty ? " · 🌿 " + garden.bonus + " +" + h.beauty : "") +
-      (h.shopMood ? " · 🏪 +" + h.shopMood : "") +
-      "\n" +
-      (lines.join("\n") || tr.complete)
-    );
-  }
-  if (k === "fund") return ui.fund;
-  if (service(k))
-    return (
-      display +
-      " · −" +
-      config.services[k].fee +
-      " 🪙 · +%" +
-      config.services[k].bonus +
-      staff +
-      reachText(k) +
-      (report.support.has(item)
-        ? "\n" +
-          report.support.get(item)!.homes.length +
-          " " +
-          town62.home +
-          " · " +
-          town62.credit +
-          " +" +
-          report.support.get(item)!.credit +
-          " 🪙"
-        : "")
-    );
-  return ui[k] + " · " + ui.linked;
+  return item.signature ? specialText[item.signature].name : ui[k];
 }
 if(!handheld)developGround(city.board);
   clearLots(
@@ -2664,10 +2507,6 @@ function propose(e: PointerEvent) {
   refresh();
 }
 
-const familyBtn = document.createElement("button");
-familyBtn.id = "familyBtn";
-familyBtn.textContent = ct.open;
-familyBtn.onclick = () => openPanel("families");
 const editTools = document.createElement("div");
 editTools.id = "editTools";
 editTools.innerHTML = `<button id="moveLot">${edits.move}</button><button id="copyLot">${edits.copy}</button>`;
@@ -2732,7 +2571,9 @@ incidentButton.onclick = () => {
   if (current && shop(current.kind)) incidents.open(current);
 };
 let cardStamp = "";
-function property(p: Piece, owner: string, msg: string) {
+let cardReport: typeof report | undefined;
+const dailyMoney = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function property(p: Piece, owner: string) {
   output.classList.add("property");
   const k = p.kind,
     h = report.houses.get(p),
@@ -2747,60 +2588,39 @@ function property(p: Piece, owner: string, msg: string) {
       : 0;
     stats.push(
       [
-        shop(k) ? st.customers : st.output,
+        shop(k) ? st.customers : pt.daily,
         active ? ((shop(k) ? sale?.clients : sale?.output) ?? 0) : 0,
       ],
-      [ix.earnings, amount.toFixed(2) + " 🪙"],
+      [ix.earnings, dailyMoney.format(amount) + " 🪙"],
     );
   } else if (h)
     stats.push(
-      [eco.happy, "%" + h.happy],
-      [ix.daily, h.tax.toFixed(2) + " 🪙"],
-      [eco.level, p.level],
-      ["Sakinler", h.residents],
+      [eco.happy, mood(h.happy).icon + " %" + h.happy],
+      [ix.daily, dailyMoney.format(h.tax) + " 🪙"],
+      [pt.level, p.level],
+      [pt.people, h.residents],
     );
   else if (service(k))
     stats.push(
       [ix.maintenance, (active ? config.services[k].fee : 0) + " 🪙"],
       [ix.benefit, active ? "+%" + config.services[k].bonus : "—"],
     );
-  if (capacity(p))
-    stats.push([
-      ix.staff,
-      (report.labor.employers.get(p) ?? 0) + "/" + capacity(p),
-    ]);
   const id = key(p);
-  const grid = report.utilities;
-  if (grid) {
-    stats.push([
-      "Şebeke",
-      active ? "Bağlı" : p.incident?.kind === "blaze" ? "Yangın" : "Yol yok",
-    ]);
-    for (const k of utilitiesList) {
-      stats.push([
-        facilities[k].name,
-        k === "waste"
-          ? (grid.stock[id] ?? 0) + " br"
-          : active
-            ? usage(p)[k] + " br · %" + Math.floor(100 * grid.share(k))
-            : "—",
-      ]);
-    }
-  }
   const stamp = JSON.stringify([
     id,
     name,
     title,
     owner,
-    msg,
+    p.incident?.kind,
     stats,
     p.price,
     p.owner,
     coop.uid,
   ]);
-  if (stamp !== cardStamp || card.dataset.id !== id) {
+  if (cardReport !== report || stamp !== cardStamp || card.dataset.id !== id) {
     const same = card.dataset.id === id;
-    const open = same && card.querySelector("details")?.open;
+    cardReport = report;
+    const scroll = same ? output.scrollTop : 0;
     if (!same) output.scrollTop = 0;
     cardStamp = stamp;
     card.dataset.id = id;
@@ -2834,11 +2654,9 @@ function property(p: Piece, owner: string, msg: string) {
       cell.append(label, number);
       card.querySelector(".metrics")!.append(cell);
     }
-    const more = document.createElement("details"),
-      summary = document.createElement("summary"),
-      text = document.createElement("div");
-    summary.textContent = ix.details;
-    text.textContent = msg;
+    const text = document.createElement("div");
+    text.className = "propertyFacts";
+    text.innerHTML = propertyDetails(city, report, p, active);
     if (
       shop(k) &&
       city.competition &&
@@ -2860,11 +2678,10 @@ function property(p: Piece, owner: string, msg: string) {
         };
         choices.append(option);
       }
-      text.append(choices);
+      (text.querySelector(".priceOptions") ?? text).append(choices);
     }
-    more.append(summary, text);
-    more.open = !!open;
-    card.append(more);
+    card.append(text);
+    output.scrollTop = scroll;
   }
   return card;
 }
@@ -2995,7 +2812,7 @@ function draw() {
     t && tool === "move" && !fixed(t) && !foreign
       ? city.board[key(t)]
       : undefined,
-    showProperty ? property(item, owner || "", msg) : undefined,
+    showProperty ? property(item, owner || "") : undefined,
   );
   if (
     showProperty &&
@@ -3015,9 +2832,6 @@ function draw() {
       ? edits.locked + " " + threshold(city, item.kind)
       : price(item.kind, false, city.steady) + " 🪙";
   } else editTools.remove();
-  if (tool === "move" && item && report.houses.has(item)) {
-    if (!output.contains(familyBtn)) output.append(familyBtn);
-  } else familyBtn.remove();
   render();
   const placed: { x: number; y: number; w: number }[] = [];
   for (const { node, point, height } of labels) {

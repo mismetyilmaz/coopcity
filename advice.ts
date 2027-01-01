@@ -22,7 +22,7 @@ export type Tip = {
   action?: { tool: Lot; zone?: number } | { panel: "budget" | "utilities" | "decor" };
 };
 type Report = ReturnType<typeof budget>;
-const groupNames: Record<string, string> = {
+export const groupNames: Record<string, string> = {
   park: "Park veya eğlence",
   school: "Eğitim",
   clinic: "Sağlık",

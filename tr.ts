@@ -1261,3 +1261,23 @@ export const fullscreenText = {
 };
 
 export const tiltHelp = "Kamera eğimi için iki parmağını birlikte yukarı veya aşağı kaydır.";
+
+export const propertyText = {
+  scaledTax: "Bu şehirde vergiye yansıyan gerçek artış",
+  level: "Seviye", people: "Sakinler", score: "Mutluluk puanı",
+  cap: "Mevcut koşullarda üst sınır", covered: "Karşılanan ihtiyaçlar",
+  missing: "Eksik", gain: "Tahmini artış", tax: "Hizmetlerden gelen vergi bonusu",
+  staff: "Personel doluluğu", vacancy: "Açık pozisyon", full: "Kadro tamam",
+  access: "Yol üzerinden erişim", distance: "En fazla",
+  route: "Eve giden en kısa yol bu sınırı aşmamalı. Haritadaki yeşil yollar erişim alanını gösterir.",
+  grant: "Destek hesabına giren evler", costs: "Günlük bakım ve destek",
+  net: "Destek sonrası günlük maliyet", benefit: "Kapsamdaki evlerin vergi bonusuna eklenir. Aynı hizmet iki kez sayılmaz.",
+  price: "Fiyat politikası", rivals: "Müşteriler için yarışan işletme", store: "Satış",
+  source: "Günlük tedarik", chain: "Üretim zinciri", processing: "İşleme",
+  demand: "Gereken ürün", short: "Teslim edilemeyen", supplyHint: "Yerel tedarik arttıkça bu işletmenin gelir bonusu yükselir.",
+  empty: "Bu evde henüz kimse yaşamıyor.", closed: "Şu anda hizmet vermiyor.",
+  degree: "Eğitim", school: "Okul",
+  waste: "Birikmiş atık", gridHint: "Birimler bu yapının ihtiyacını, yüzdeler şehirde karşılanan talebi gösterir.",
+  network: "Şebeke", connected: "Bağlı", fire: "Yangın", noRoad: "Yol yok",
+  person: "kişi", daily: "Günlük üretim", unit: "birim",
+};
