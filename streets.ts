@@ -76,6 +76,18 @@ export function exits(board: Board, p: Piece) {
     const i = directions.findIndex(
       ([x, z]) => q.x === x + p.x && q.z === z + p.z,
     );
+    if (i === -1 && (p.trace || q.trace)) {
+      const dx = q.x - p.x,
+        dz = q.z - p.z;
+      const pointsForward = (r: Piece) => {
+        const [x, z] = directions[r.dir ?? 0];
+        return x * dx + z * dz > 0;
+      };
+      return (
+        (!roads[p.road ?? "street"].one || pointsForward(p)) &&
+        (!roads[q.road ?? "street"].one || pointsForward(q))
+      );
+    }
     return (
       (!roads[p.road ?? "street"].one || p.dir === i) &&
       (!roads[q.road ?? "street"].one || (i + 2) % 4 !== q.dir)
@@ -144,8 +156,16 @@ export function motion(board: Board, from: Piece, to: Piece, t: number) {
   }
   return sampleEdge(from, to, t);
 }
-function ribbon(p: Piece, near: Piece[], box: Box) {
+function ribbon(board: Board, p: Piece, near: Piece[], box: Box) {
   const center = position(p);
+  const spec = roads[p.road ?? "street"],
+    width = spec.width;
+  const surface =
+    p.road === "walkway"
+      ? walkColor
+      : p.road === "cycle"
+        ? cycleColor
+        : asphaltColor;
   function slice(a: Point, b: Point, arc = false, open = false, mark = true) {
     const len = distance(a, b);
     if (len < 0.00001) return;
@@ -171,12 +191,54 @@ function ribbon(p: Piece, near: Piece[], box: Box) {
         -Math.atan2(dz, dx),
       );
     }
-    bar(0, 0.003, 0.082, 0.64, asphaltColor, arc ? 0.036 : 0.014);
-    if (!arc && mark) bar(0, 0.049, 0.009, 0.021, "#ddd4b5", 0.006);
+    const overlap = arc ? 0.034 : 0.022;
+    bar(0, 0.003, 0.082, width, surface, overlap);
+    if (!arc && mark && p.road !== "walkway") {
+      const lanes = p.road === "cycle" ? 2 : spec.lanes;
+      for (let lane = 1; lane < lanes; lane++) {
+        const center = !spec.one && 2 * lane === lanes;
+        const median = center && p.road === "median";
+        bar(
+          width * (lane / lanes - 0.5),
+          median ? 0.052 : 0.045,
+          median ? 0.022 : 0.0016,
+          median ? 0.081 : center ? 0.013 : 0.009,
+          median ? "#6e8b5d" : center ? "#dbd3b8" : "#e9e8df",
+          center ? 0.009 : -len * 0.38,
+        );
+      }
+    }
     for (const sign of [-1, 1]) {
       if (open && sign > 0) continue;
-      bar(0.34 * sign, 0.02, 0.099, 0.048, "#c5beb0", arc ? 0.036 : 0.012);
-      bar(0.295 * sign, 0.048, 0.008, 0.012, "#fff7dd", arc ? 0.033 : 0.009);
+      const path = carFree(p.road);
+      if (mark || arc) {
+        const walk = path ? 0.044 : Math.min(0.103, (1.08 - width) / 2);
+        bar(
+          (width / 2 + walk / 2) * sign,
+          0.016,
+          0.089,
+          walk,
+          "#bcb9b0",
+          overlap + 0.01,
+        );
+        bar(
+          (width / 2 + 0.009) * sign,
+          0.058,
+          0.013,
+          0.019,
+          "#d0cabe",
+          overlap + 0.012,
+        );
+      }
+      if (!path && mark)
+        bar(
+          (width / 2 - 0.029) * sign,
+          0.045,
+          0.0016,
+          0.009,
+          "#eeeadd",
+          overlap,
+        );
     }
   }
   const c = p.circle;
@@ -214,17 +276,21 @@ function ribbon(p: Piece, near: Piece[], box: Box) {
     return;
   }
   if (!near.length) {
-    box(center.x - p.x, 0.003, center.z - p.z, 0.64, 0.082, 0.64, asphaltColor);
+    box(center.x - p.x, 0.003, center.z - p.z, width, 0.082, width, surface);
     return;
   }
   if (near.length === 2) {
+    const throat = near.map((q) => links(board, q).length >= 3);
     const a = sampleEdge(p, near[0], 0.5),
       b = sampleEdge(p, near[1], 0.5);
     const n = Math.abs(a.dx * b.dz - a.dz * b.dx) < 0.001 ? 1 : 8;
     let prev: Point = a;
     for (let i = 1; i <= n; i++) {
       const next = smoothPoint(a, center, b, i / n);
-      slice(prev, next);
+      const clear =
+        (!throat[0] || distance(prev, position(near[0])) > 0.63) &&
+        (!throat[1] || distance(next, position(near[1])) > 0.63);
+      slice(prev, next, false, false, clear);
       prev = next;
     }
     return;
@@ -236,6 +302,24 @@ function ribbon(p: Piece, near: Piece[], box: Box) {
         ? { x: center.x - b.dx * 0.34, z: center.z - b.dz * 0.34 }
         : center;
     slice(a, b, false, false, near.length === 1);
+    if (near.length >= 3 && distance(a, b) > 0.38 && !carFree(p.road)) {
+      const angle = -Math.atan2(b.dz, b.dx),
+        off = Math.min(distance(a, b) - 0.04, width * 0.68);
+      for (let j = -3; j <= 3; j++) {
+        const s = j * width * 0.123;
+        box(
+          a.x + b.dx * off - b.dz * s - p.x,
+          0.05,
+          a.z + b.dz * off + b.dx * s - p.z,
+          0.087,
+          0.002,
+          width * 0.054,
+          "#e8e5d9",
+          0,
+          angle,
+        );
+      }
+    }
   }
   if (near.length >= 3)
     for (let i = 0; i < 6; i++)
@@ -243,10 +327,10 @@ function ribbon(p: Piece, near: Piece[], box: Box) {
         center.x - p.x,
         0.025,
         center.z - p.z,
-        0.79,
-        0.096,
-        0.42,
-        asphaltColor,
+        width + 0.087,
+        0.046,
+        width * 0.68,
+        surface,
         0,
         (i * Math.PI) / 6,
       );
@@ -257,7 +341,7 @@ export function pavement(p: Piece, board: Board, box: Box) {
     w = spec.width;
   const near = links(board, p);
   if (p.trace || near.some((q) => q.trace || (q.x !== p.x && q.z !== p.z)))
-    return ribbon(p, near, box);
+    return ribbon(board, p, near, box);
   const horizontal = near.some((q) => p.x !== q.x),
     vertical = near.some((q) => p.z !== q.z);
   const axis = vertical && !horizontal ? 1 : horizontal ? 0 : (p.dir ?? 0) % 2;

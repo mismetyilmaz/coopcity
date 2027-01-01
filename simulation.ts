@@ -14,7 +14,17 @@ export function simulationClock() {
           '" aria-label="' +
           (value ? value + " kat hız" : "Duraklat") +
           '">' +
-          (value ? value + "×" : "Ⅱ") +
+          '<svg viewBox="0 0 30 18" aria-hidden="true" width="27" height="16">' +
+          (value === 0
+            ? '<path fill="currentColor" d="M9 2h4v14H9zm8 0h4v14h-4z"/>'
+            : Array.from(
+                { length: value === 4 ? 3 : value },
+                (_, i) =>
+                  '<path transform="translate(' +
+                  (i * 8 + (value === 4 ? 2 : value === 2 ? 6 : 10)) +
+                  ' 0)" d="M0 2L9 9 0 16Z" fill="currentColor"/>',
+              ).join("")) +
+          "</svg>" +
           "</button>",
       )
       .join("") +

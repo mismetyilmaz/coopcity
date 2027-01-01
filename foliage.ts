@@ -1,4 +1,5 @@
 import * as T from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 export const foliagePlane = new T.PlaneGeometry();
 function treeMaterial(file: string) {
   const map =
@@ -56,14 +57,14 @@ export const canopy = (() => {
   const points: number[] = [],
     uv: number[] = [],
     normals: number[] = [];
-  for (let i = 0; i < 15; i++) {
+  for (let i = 0; i < 19; i++) {
     const angle = i * 2.39996,
-      y = i / 14;
+      y = i / 18;
     const c = Math.cos(angle),
       s = Math.sin(angle);
-    const r = 0.2 * Math.sin(0.75 + y * 2.3),
-      tilt = i % 4 === 0 ? 0.94 : 0.06 + y * 0.53;
-    const w = 0.55 + 0.072 * Math.sin(5 * i),
+    const r = (0.19 + 0.046 * Math.cos(7 * i)) * Math.sin(0.82 + y * 2.1),
+      tilt = i % 4 === 0 ? 1.05 : 0.24 + 0.49 * Math.sin(i * 7.2);
+    const w = 0.645 + 0.092 * Math.sin(5 * i),
       h = 0.47 + 0.08 * Math.cos(i * 7);
     for (const [u, v] of [
       [0, 0],
@@ -77,11 +78,16 @@ export const canopy = (() => {
         b = (v - 0.5) * h;
       points.push(
         (r - b * Math.sin(tilt)) * c - a * s,
-        -0.015 + y * 0.292 + b * Math.cos(tilt),
+        -0.015 + y * 0.292 + 0.046 * Math.cos(i * 5.5) + b * Math.cos(tilt),
         (r - b * Math.sin(tilt)) * s + a * c,
       );
-      uv.push(u, 0.186 + v * 0.814);
-      normals.push(0.55 * c, 0.83, 0.55 * s);
+      uv.push(i % 2 ? 1 - u : u, 0.305 + v * 0.695);
+      const radial = 0.74 - 0.26 * y;
+      normals.push(
+        radial * c - a * s,
+        0.42 + 0.47 * y + 0.22 * v,
+        radial * s + a * c,
+      );
     }
   }
   const g = new T.BufferGeometry();
@@ -96,11 +102,22 @@ export const canopyMat = new T.MeshStandardMaterial({
   side: T.DoubleSide,
   roughness: 0.94,
 });
-export const trunk = new T.CylinderGeometry(0.009, 0.023, 0.586, 6).translate(
-  0,
-  -0.146,
-  0,
-);
+export const trunk = (() => {
+  const wood = [
+    new T.CylinderGeometry(0.006, 0.021, 0.59, 7).translate(0, -0.145, 0),
+  ];
+  for (let i = 0; i < 6; i++) {
+    const h = 0.228 + 0.043 * Math.sin(i * 2.7);
+    wood.push(
+      new T.CylinderGeometry(0.003, 0.011, h, 4)
+        .translate(0, h / 2, 0)
+        .rotateZ(-0.59 - 0.34 * Math.sin(i * 5.9))
+        .rotateY(i * 2.4)
+        .translate(0, -0.247 + 0.048 * i, 0),
+    );
+  }
+  return mergeGeometries(wood);
+})();
 export const bark = new T.MeshStandardMaterial({
   color: "#574639",
   roughness: 1,
@@ -111,8 +128,12 @@ canopyMat.onBeforeCompile = (shader) => {
     .replace(
       "#include <map_fragment>",
       `#include <map_fragment>
-  float glow=.67+vMapUv.y*.52;
-  diffuseColor.rgb*=vec3(2.8,2.44,1.78)*glow;
+  vec2 leafUv=vMapUv*vec2(113.,96.);
+  float clusters=cos(leafUv.x+sin(leafUv.y*1.8))*sin(leafUv.y-.47*leafUv.x);
+  float edge=length((vMapUv-vec2(.463,.648))*vec2(2.96,2.88));
+  diffuseColor.a*=1.-smoothstep(.77,1.01,edge+.102*clusters);
+  float glow=.51+.72*vMapUv.y+.09*clusters;
+  diffuseColor.rgb*=vec3(2.28,2.14,1.64)*glow;
   `,
     )
     .replace(

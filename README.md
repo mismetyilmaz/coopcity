@@ -4,11 +4,13 @@ Sürüm 6.7.2. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiç
 
 ## Geliştirme dalı için güncel kontroller
 
-Alt çubuktan **Yol** seçildiğinde iki şeritli yol hemen etkinleşir. Haritada sürükleyerek çiz. Ana yol, yaya ve bisiklet, çizim, köprü, tünel ve genişletme sekmeleri kendi araçlarını gösterir. Bir sekmeye geçince ilk araç etkinleşir. Esc ile çık. Tramvay ve trenler **Ulaşım** altında, arazi düzenleme araçları **Peyzaj** altında bulunur.
+Tek kişilik oyunda **Yollar** ile iki şeritli yol hemen seçilir. **Serbest** modunda başlangıçtan bitişe sürükle. Uçları mevcut yollara yaklaştırdığında bağlantı kurulur. **Viraj** modunda çizerken fare tekerleğiyle eğriliği ve yönü değiştir. Telefonda parmağını kaldırınca çıkan kaydırıcıyı kullan ve onayla. **Kavşak** sekmesi dönel kavşak yerleştirir. Esc ile araçtan çıkabilirsin.
 
-**Konut**, **Ticaret**, **Sanayi** ve **Hizmetler** ayrı düğmelerdir. Bina kartlarını yatay kaydırabilir, fare tekerleğini kullanabilir veya ada göre arayabilirsin. Kayıtlarını etkilemeden incelemek için yerel oyun adresine `?demo=yolcati` ekle.
+Yolun görsel hattı ve araç hareketi kesirli dünya koordinatlarını izler. Binaların cepheleri yakındaki yol parçasına göre döner. Arazi sahipliği, arsa, bağlantı ve maliyet hesabı hücre anahtarları kullanır. Köprü, tünel, genişletme ve çevrimiçi oyun mevcut yerleşim kurallarını korur. Tramvay ve trenleri **Ulaşım**, arazi araçlarını **Peyzaj** altında bulabilirsin.
 
-Üretim derlemesinden sonra önizlemeyi 4187 numaralı bağlantı noktasında çalıştırıp `node construction-test.mjs` ile yol çizimi, geri alma ve kategori geçişlerini kontrol edebilirsin. Tarayıcı yolu için CHROME, farklı bir oyun adresi için CITY_URL ortam değişkeni kullanılabilir. Alttaki sürüm notları önceki menülere ait yönergeler de içerir.
+**Konut**, **Ticaret**, **Sanayi** ve **Hizmetler** ayrı düğmelerdir. Bina kartlarını yatay kaydırabilir, fare tekerleğini kullanabilir veya ada göre arayabilirsin. Kayıtlarını etkilemeden incelemek için ana menüden Kıyıpark demosunu aç veya yerel oyun adresine `?demo=kiyipark` ekle. Eski örnek şehre `?demo=yolcati` ile erişebilirsin.
+
+Üretim derlemesinden sonra önizlemeyi 4187 numaralı bağlantı noktasında çalıştırıp `node construction-test.mjs`, `node free-road-test.mjs` ve `node alignment-test.mjs` ile yol çizimi, geri alma ve kategori geçişlerini kontrol edebilirsin. Tarayıcı yolu için CHROME, farklı bir oyun adresi için CITY_URL ortam değişkeni kullanılabilir. Alttaki sürüm notları önceki menülere ait yönergeler de içerir.
 
 ## Ana menü
 

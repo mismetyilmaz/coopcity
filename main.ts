@@ -1,3 +1,4 @@
+import { parcel as parcelIndex, snapRoad, sampleStroke } from "./survey.ts";
 import { blockMaterial } from "./blocks";
 import { cityBudget } from "./economy";
 import { ripples } from "./surfaces";
@@ -120,19 +121,9 @@ import "./control.css";
 import "./construction.css";
 import { roadShelf } from "./road-shelf";
 import { ix } from "./tr";
-const icons = {
-  chatButton: "M4 4H20V16H11L5 21V16H4Z M8 9H16M8 12H13",
-  help: "M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12M9 9C9 5 16 6 15 10Q15 11 12 13V14M12 17v.1",
-  left: "M3 4V10H9M3 10A9 9 0 1 1 5 18",
-  right: "M21 4V10H15M21 10A9 9 0 1 0 19 18",
-  minus: "M5 12H19",
-  plus: "M5 12H19M12 5V19",
-  home: "M20 12A8 8 0 1 1 4 12A8 8 0 1 1 20 12M12 1V6M12 18V23M1 12H6M18 12H23M12 11V13",
-};
-function btn(k: keyof typeof icons) {
-  return `<button id="${k}" title="${tr[k]}" aria-label="${tr[k]}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[k]}"/></svg>${k === "chatButton" ? "<span>" + tr.chatButton + "</span><b id=badge hidden></b>" : ""}</button>`;
-}
-document.body.innerHTML = `<header><svg width="54" height="54" viewBox="0 0 54 54"><clipPath id="disc"><rect x="0" y="0" width="54" height="54" rx="5"/></clipPath><g clip-path="url(#disc)"><path fill="#70c8ee" d="M4 43V23l12-8v28zm16 0V10l14-7v40z"/><path fill="#b0d76c" d="M38 43V19l12 6v18zM4 47h46v4H4z"/></g></svg><div><strong>${tr.title}</strong><small>${tr.region}</small></div></header><aside><button id="audio"></button>${btn("chatButton")}<i></i>${btn("help")}</aside><output></output><nav>${btn("left")}${btn("right")}<i></i>${btn("home")}<i></i>${btn("minus")}${btn("plus")}</nav><dialog>${tr.help}<p>${navigator.maxTouchPoints ? tr.mobile : tr.desktop}</p><button>${tr.close}</button></dialog>`;
+import { commandCenter, symbol } from "./command";
+import "./metropolis.css";
+commandCenter();
 const handheld = matchMedia("(pointer:coarse)").matches;
 let quality: Quality = handheld ? "low" : "medium";
 try {
@@ -290,22 +281,8 @@ let city = fresh(),
   touch = false,
   tip = "";
 let moving: Point | undefined, batch: Point[] | undefined;
-const buttons = {
-  move: '<path d="M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4"/>',
-  road: '<path d="M7 3L3 21M17 3l4 18M12 4v3m0 4v3m0 4v3"/>',
-  catalog:
-    '<path d="M2 21h20M4 21V9h7v12m0-16h9v16M7 13v1m8-5h1m-1 4h1m-1 4h1"/>',
-  decor:
-    '<path d="M12 22V12M12 17C2 17 3 10 3 10Q12 9 12 17M12 13Q11 2 21 2Q22 13 12 13"/>',
-  remove:
-    '<path d="M3 15V9h6l2-5h5l2 11M2 15h14a3 3 0 010 6H5a3 3 0 010-6M21 11v10l-3-2M5 18h10"/>',
-  undo: '<path d="M8 4L2 10l6 6M3 10h12a6 6 0 0 1 0 12h-4"/>',
-};
+const buttons = { move: 1, road: 2, catalog: 3, decor: 6, remove: 7, undo: 8 };
 type Button = keyof typeof buttons;
-document.body.insertAdjacentHTML(
-  "beforeend",
-  `<section>${(Object.keys(buttons) as Button[]).map((k) => `<button id="${k}"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${buttons[k]}</svg>${k === "catalog" ? '<span class="desktopCategory">Konut</span><span class="mobileCategory">Yapılar</span>' : ui[k]}</button>`).join("")}</section><div id="actions"><button id="multi" hidden></button><button id="turn">↻ ${ui.turn}</button><button id="cancel">${ui.cancel}</button><button id="ok">${ui.ok}</button></div>`,
-);
 const el = (id: string) => document.getElementById(id) as HTMLButtonElement;
 const play = sound(el("audio"));
 const money = document.querySelector("small")!;
@@ -344,6 +321,18 @@ const homeBands = [
   ["flats", "studio", "residence", "tower"],
 ];
 function catalogue() {
+  const active =
+    group === "homes"
+      ? "catalog"
+      : group === "public"
+        ? "quick-public"
+        : sub === "production"
+          ? "industry"
+          : "quick-shops";
+  for (const btn of document.querySelectorAll<HTMLButtonElement>(
+    "#tools button",
+  ))
+    btn.dataset.current = String(btn.id === active);
   const population = residentsOf(city, coop.uid || "local");
   const sections =
     group === "homes"
@@ -485,10 +474,57 @@ function catalogue() {
     };
 }
 let zFirst: boolean | undefined;
+let pointerWorld: Point = { x: 0, z: 0 },
+  roadStart: Point | undefined,
+  curveBend = 0.22;
+const curvature = document.querySelector<HTMLInputElement>("#curvature")!;
+curvature.oninput = () => {
+  if (draft?.stroke) {
+    curveBend = curvature.valueAsNumber / 100;
+    draft.stroke.bend = curveBend;
+    refresh();
+  }
+};
+const sketch = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+sketch.id = "roadSketch";
+document.body.append(sketch);
+const continuous = () =>
+  tool === "road" &&
+  !coop.active &&
+  (alignment === "free" || alignment === "arc") &&
+  !widening &&
+  !lift;
+function sketchPath() {
+  const path = draft?.stroke;
+  if (!path || !continuous()) {
+    sketch.replaceChildren();
+    return;
+  }
+  const project = (q: Point) => {
+    const v = new T.Vector3(
+      q.x,
+      surface(q.x, q.z, ground(city)) + 0.078,
+      q.z,
+    ).project(camera);
+    return [(v.x + 1) * innerWidth * 0.5, (1 - v.y) * innerHeight * 0.5].map(
+      (n) => n.toFixed(1),
+    );
+  };
+  const ends = [path.start, path.finish].map(project);
+  const points = Array.from({ length: 33 }, (_, i) =>
+    project(sampleStroke(path, i / 32)).join(","),
+  ).join(" ");
+  const ink = el("ok").disabled ? "#ff8771" : "#b3fff2";
+  sketch.innerHTML = `<polyline points="${points}" stroke="${ink}" stroke-width="2" fill="none" stroke-dasharray="5 5"/>${ends.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" stroke="${ink}" stroke-width="2.5" fill="#102639b0"/>`).join("")}`;
+}
+
 let lift: Lift | undefined;
 const shelf = roadShelf(
   (s) => {
-    alignment = s.alignment;
+    alignment =
+      s.alignment ??
+      (!s.lift && !s.upgrade && !coop.active ? "free" : undefined);
+    if (coop.active && s.road !== "street") alignment = undefined;
     lift = s.lift;
     widening = !!s.upgrade;
     road = s.road;
@@ -647,7 +683,7 @@ panel.id = "panel";
 document.body.append(panel);
 const stats = document.createElement("button");
 stats.id = "stats";
-document.body.append(stats);
+el("command").append(stats);
 const crest = document.createElement("button");
 crest.id = "crest";
 const logo = document.querySelector("header svg")!;
@@ -858,6 +894,7 @@ const updateOperations = operations(
   },
 );
 el("network").after(zoneButton);
+el("command").append(el("operations"), el("simulation"));
 const overlay = tunnelOverlay();
 const isBore = (k?: Lift) => k === "bore" || k === "unbore";
 let underground = false,
@@ -866,8 +903,7 @@ const mapBtn = document.createElement("button");
 mapBtn.id = "layers";
 mapBtn.title = mapText.title;
 mapBtn.setAttribute("aria-label", mapText.title);
-mapBtn.innerHTML =
-  '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 7L12 2L22 7L12 12Z M2 12L12 17L22 12 M2 17L12 22L22 17"/></svg>';
+mapBtn.innerHTML = symbol("layers");
 document.querySelector("nav")!.prepend(mapBtn);
 const picker = document.createElement("div");
 picker.id = "picker";
@@ -1106,10 +1142,7 @@ function hud() {
   wasteAlert.hidden = !city.gov?.waste;
   wasteAlert.textContent = "Atık stoku · " + (city.gov?.waste ?? 0) + " ↗";
   const b = report;
-  stats.innerHTML = `<b><i id="skyBadge">☼</i> ${eco.day} ${city.day}</b>
-   <b><span>Nüfus</span> ${b.people.toLocaleString("tr-TR")}</b>
-   <b><span>Mutluluk</span> %${b.happiness}</b>
-   <b class="${b.net < 0 ? "loss" : "gain"}"><span>Günlük net</span> ${signed(b.net)}</b> ▾`;
+  stats.innerHTML = `<b class="calendar"><i id="skyBadge">☼</i> Gün ${city.day}</b><b>${symbol("people")}<span>Nüfus</span>${b.people.toLocaleString("tr-TR")}</b><b>${symbol("happy")}<span>Mutluluk</span>%${b.happiness}</b><b class="${b.net < 0 ? "loss" : "gain"}">${symbol("net")}<span>Günlük net</span>${signed(b.net)}</b>`;
   stats.title =
     eco.budget + " · " + ct57.title + " · " + ct57.names[rank(city.peak)];
   if (panel.open) renderPanel();
@@ -1400,73 +1433,21 @@ function openPanel(which: typeof mode) {
   } else panel.showModal();
 }
 stats.onclick = () => openPanel("budget");
-const shortcuts = [
-  [
-    "shops",
-    "Ticaret",
-    "M3 10l2-7h14l2 7M3 10q3 5 6 0 3 5 6 0 3 5 6 0M5 13v8h14v-8M10 21v-6h4v6",
-  ],
-  ["public", "Hizmetler", "M2 9l10-6 10 6H2M5 12v6m5-6v6m4-6v6m5-6v6M2 21h20"],
-] as const;
+const shortcuts = [["shops"], ["public"]] as const;
 function openGroup(value: typeof group) {
   density = 0;
   group = value;
   sub = value === "public" ? "education" : "retail";
   openPanel("catalog");
 }
-for (const [id, title, path] of shortcuts) {
-  const shortcut = document.createElement("button");
-  shortcut.id = "quick-" + id;
-  shortcut.innerHTML = `<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="${path}"/></svg>${title}`;
-  shortcut.onclick = () => openGroup(id);
-  el("decor").before(shortcut);
-}
-for (const [index, b] of Array.from(
-  document.querySelectorAll<HTMLButtonElement>("section button"),
-).entries()) {
-  b.dataset.key = String(index + 1);
-  b.title = b.innerText.trim() + "  [" + (index + 1) + "]";
-}
-
-function categoryButton(
-  id: string,
-  title: string,
-  icon: string,
-  action: () => void,
-) {
-  const b = document.createElement("button");
-  b.id = id;
-  b.title = title;
-  b.innerHTML =
-    '<svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="' +
-    icon +
-    '"/></svg>' +
-    title;
-  b.onclick = action;
-  return b;
-}
-const industryButton = categoryButton(
-  "industry",
-  "Sanayi",
-  "M2 21V10l7-4v5l6-4v5h2V3h4v18ZM6 16h2m3 0h2m3 0h2",
-  () => {
-    group = "shops";
-    sub = "production";
-    openPanel("catalog");
-  },
-);
-el("quick-public").before(industryButton);
-el("quick-public").after(
-  categoryButton(
-    "transit",
-    "Ulaşım",
-    "M5 16V5Q5 3 12 3T19 5V16H5M5 11H19M7 16V20M17 16V20M8 13H9M15 13H16",
-    () => openPanel("transit"),
-  ),
-);
-el("decor").innerHTML = el("decor").querySelector("svg")!.outerHTML + "Peyzaj";
-el("decor").title = "Ağaçlar, park eşyaları ve arazi araçları [6]";
-el("road").title = "Yollar [2]";
+for (const [id] of shortcuts) el("quick-" + id).onclick = () => openGroup(id);
+const industryButton = el("industry");
+industryButton.onclick = () => {
+  group = "shops";
+  sub = "production";
+  openPanel("catalog");
+};
+el("transit").onclick = () => openPanel("transit");
 document.addEventListener(
   "pointerdown",
   (e) => {
@@ -1733,6 +1714,8 @@ function refresh() {
       isTrack(decoration) ||
       !!trackFor(decoration));
   el("cancel").hidden = tool === "move";
+  curvature.hidden = !(touch && draft?.stroke && alignment === "arc");
+  if (!curvature.hidden) curvature.value = String(Math.round(curveBend * 100));
   el("ok").hidden = !draft || (!touch && !batch);
   if (batch) {
     if (!batch.length) {
@@ -1795,7 +1778,11 @@ function refresh() {
         ? alignment
           ? tabs[alignment] +
             " · " +
-            (alignment === "circle" ? config.rotary + " 🪙" : tabs.alignHint)
+            (alignment === "circle"
+              ? config.rotary + " ₺"
+              : alignment === "arc"
+                ? "Çizerken tekerlekle kavisi ayarla"
+                : tabs[road])
           : lift
             ? (isBore(lift) ? tabs.tunnel : tabs.fly) + " · " + tabs[lift]
             : widening
@@ -1887,6 +1874,16 @@ function refresh() {
       (r.cost < 0 ? "+" : "−") +
       Math.abs(r.cost) +
       " 🪙";
+  if (draft.stroke && !r.error) {
+    const line = draft.stroke;
+    const deg =
+      (Math.atan2(line.finish.z - line.start.z, line.finish.x - line.start.x) *
+        180) /
+      Math.PI;
+    tip = tabs[road] + "  ·  " + Math.round(deg) + "°  ·  " + r.cost + " ₺";
+    if (alignment === "arc")
+      tip += "  ·  Kavis " + Math.round(line.bend * 100) + "%";
+  }
   if (coop.active && joint(draft.type) && !r.error)
     tip =
       civic.prompt +
@@ -1966,7 +1963,8 @@ function choose(k: Tool | "move") {
   moving = undefined;
   batch = undefined;
   tool = k;
-  setGrid(k !== "move");
+  setGrid(k !== "move" && !continuous() && !building(k));
+  document.body.classList.remove("surveying");
   el("turn").textContent =
     tool === "road" ? ["→", "↓", "←", "↑"][turn] : "↻ " + ui.turn;
   anchor = draft = null;
@@ -2090,6 +2088,19 @@ el("multi").onclick = () => {
   draft = null;
   refresh();
 };
+// Chrome may suppress the compatibility click immediately after a map drag.
+el("ok").addEventListener(
+  "touchend",
+  (e) => {
+    const t = e.changedTouches[0],
+      button = el("ok");
+    if (e.touches.length || !t || button.disabled || button.hidden) return;
+    e.preventDefault();
+    if (button.contains(document.elementFromPoint(t.clientX, t.clientY)))
+      button.click();
+  },
+  { passive: false },
+);
 el("ok").onclick = () => {
   if (batch) {
     if (batch.length) commit({ type: "remove", at: batch[0], turn: 0, batch });
@@ -2119,6 +2130,13 @@ function propose(e: PointerEvent) {
           from: moving,
           at: tool === "road" && alignment === "circle" ? p : (anchor ?? p),
           alignment: tool === "road" ? alignment : undefined,
+          stroke: continuous()
+            ? {
+                start: anchor && roadStart ? roadStart : pointerWorld,
+                finish: pointerWorld,
+                bend: alignment === "arc" ? curveBend : 0,
+              }
+            : undefined,
           end: p,
           road,
           lift: tool === "road" ? lift : undefined,
@@ -2166,6 +2184,7 @@ function render() {
       0.68 * (1 - (0.96 * glass.emissiveIntensity) / 0.74);
   }
   renderer.render(scene, walker.active ? walker.camera : camera);
+  if (draft?.stroke || sketch.childNodes.length) sketchPath();
   scene.background = bg;
   if (meter.hidden) return;
   const now = performance.now();
@@ -2536,7 +2555,7 @@ const walker = walking(
   () => {
     scene.fog = mist;
     parcel.group.visible = true;
-    setGrid(tool !== "move");
+    setGrid(tool !== "move" && !continuous() && !building(tool));
     keys.clear();
     dirty = true;
   },
@@ -2599,7 +2618,7 @@ window.onkeydown = (e) => {
     !e.altKey &&
     !e.metaKey &&
     !e.repeat &&
-    /^Digit[1-8]$/.test(e.code)
+    /^Digit[0-9]$/.test(e.code)
   ) {
     const button = document.querySelector<HTMLButtonElement>(
       'section button[data-key="' + e.code.slice(-1) + '"]',
@@ -2731,6 +2750,16 @@ loadDistrict(scene, () => {
 canvas.onwheel = (e) => {
   if (walker.active) return;
   e.preventDefault();
+  if (continuous() && alignment === "arc" && anchor && draft?.stroke) {
+    curveBend = T.MathUtils.clamp(
+      curveBend - Math.sign(e.deltaY) * 0.045,
+      -0.62,
+      0.62,
+    );
+    draft.stroke.bend = curveBend;
+    refresh();
+    return;
+  }
   wheel = T.MathUtils.clamp(wheel - 0.001 * e.deltaY, -2, 2);
 };
 const pointers = new Map<number, T.Vector2>();
@@ -2738,6 +2767,7 @@ let tap: T.Vector2 | null = null;
 window.onblur = () => {
   anchor = null;
   keys.clear();
+  document.body.classList.remove("surveying");
   pointers.clear();
   tap = null;
 };
@@ -2757,6 +2787,7 @@ canvas.onpointerdown = (e) => {
   }
   if (pointers.size > 1) {
     neighborhoods.cancel();
+    document.body.classList.remove("surveying");
     anchor = draft = null;
     refresh();
   } else if (
@@ -2765,6 +2796,8 @@ canvas.onpointerdown = (e) => {
   ) {
     zFirst = undefined;
     anchor = pick(e);
+    roadStart = anchor && continuous() ? pointerWorld : undefined;
+    document.body.classList.toggle("surveying", !!roadStart);
     propose(e);
   }
   tap = !e.button && pointers.size === 1 ? point(e) : null;
@@ -2814,11 +2847,13 @@ canvas.onpointercancel = (e) => {
   neighborhoods.cancel();
   anchor = draft = null;
   refresh();
+  document.body.classList.remove("surveying");
   pointers.delete(e.pointerId);
   tap = null;
 };
 canvas.onpointerup = (e) => {
   if (walker.active) return;
+  document.body.classList.remove("surveying");
   pointers.delete(e.pointerId);
   if (neighborhoods.dragging) {
     neighborhoods.up(pick(e));
@@ -2956,6 +2991,11 @@ function pick(e: PointerEvent) {
     const target = pickRoof(ray.ray, v);
     if (target) return { x: target.x, z: target.z };
   }
+  if (continuous()) {
+    pointerWorld = snapRoad(city.board, { x: v.x, z: v.z });
+    const q = parcelIndex(pointerWorld);
+    return tile(q.x, q.z, ground(city)) ? q : null;
+  }
   const x = Math.round(v.x),
     z = Math.round(v.z);
   return tile(x, z, ground(city))
@@ -2993,8 +3033,7 @@ const cameraBtn = document.createElement("button");
 cameraBtn.id = "cameraMenu";
 cameraBtn.title = sc.camera;
 cameraBtn.setAttribute("aria-label", sc.camera);
-cameraBtn.innerHTML =
-  '<svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"><path d="M2 7H7L9 4H15L17 7H22V20H2Z"/><circle cx="12" cy="13" r="4"/></svg>';
+cameraBtn.innerHTML = symbol("cameraMenu");
 mapBtn.after(cameraBtn);
 const views = document.createElement("dialog");
 views.id = "views";
@@ -3008,7 +3047,7 @@ function setPhoto(on: boolean) {
   if (on) choose("move");
   document.body.classList.toggle("photo", on);
   parcel.group.visible = !on;
-  setGrid(!on && tool !== "move");
+  setGrid(!on && tool !== "move" && !continuous() && !building(tool));
   draw();
 }
 el("leavePhoto").onclick = () => setPhoto(false);
@@ -3126,6 +3165,7 @@ function showViews() {
     const at = state.selected ?? state;
     views.close();
     keys.clear();
+    document.body.classList.remove("surveying");
     pointers.clear();
     choose("move");
     selectMap("off");

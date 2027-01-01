@@ -42,7 +42,7 @@ export function streetLife(scene: T.Scene) {
   const peopleMesh = new T.InstancedMesh(
     new T.SphereGeometry(0.5, 8, 6),
     new T.MeshStandardMaterial(),
-    1800,
+    4096,
   );
   peopleMesh.frustumCulled = false;
   peopleMesh.count = 0;
@@ -57,7 +57,7 @@ export function streetLife(scene: T.Scene) {
     c: string,
     tilt = 0,
   ) {
-    if (peopleMesh.count >= 1800) return;
+    if (peopleMesh.count >= peopleMesh.instanceMatrix.count) return;
     work
       .makeRotationZ(tilt)
       .scale(new T.Vector3(w, h, d))
@@ -65,6 +65,100 @@ export function streetLife(scene: T.Scene) {
       .premultiply(moving);
     peopleMesh.setMatrixAt(peopleMesh.count, work);
     peopleMesh.setColorAt(peopleMesh.count++, color.set(c));
+  }
+  function pedestrian(
+    style: number,
+    paint: string,
+    now: number,
+    waiting = false,
+  ) {
+    const phase = now * 0.009 + style * 2.2;
+    const step = waiting ? 0 : Math.sin(phase);
+    const rise = step * step * 0.004;
+    const skin = ["#c58c6b", "#d3a388", "#a46b53", "#875947"][style % 4],
+      pants = ["#263347", "#404448", "#71645a", "#202632", "#364858"][
+        style % 5
+      ],
+      hair = ["#40352d", "#362e29", "#927249", "#241c18", "#726762"][style % 5];
+    function limb(
+      x: number,
+      y: number,
+      u: number,
+      v: number,
+      z: number,
+      w: number,
+      c: string,
+    ) {
+      body(
+        (x + u) / 2,
+        (y + v) / 2,
+        z,
+        w,
+        Math.hypot(x - u, y - v) + w * 0.52,
+        w,
+        c,
+        Math.atan2(u - x, y - v),
+      );
+    }
+    body(0, 0.113 - rise, 0, 0.041, 0.037, 0.055, pants);
+    body(0.002, 0.144 - rise, 0, 0.043, 0.074, 0.056, paint);
+    body(0.004, 0.171 - rise, 0, 0.046, 0.044, 0.068, paint);
+    body(0.005, 0.195 - rise, 0, 0.021, 0.028, 0.022, skin);
+    body(0.007, 0.214 - rise, 0, 0.032, 0.039, 0.031, skin);
+    body(0.003, 0.225 - rise, 0, 0.037, 0.024, 0.034, hair);
+    if (style % 4 === 2)
+      body(-0.013, 0.205 - rise, 0, 0.018, 0.042, 0.034, hair);
+    if (style % 3 === 0)
+      body(-0.022, 0.157 - rise, 0, 0.028, 0.063, 0.05, "#534d43");
+    for (const side of [-1, 1]) {
+      const swing = side * step,
+        lift = waiting ? 0 : Math.max(0, Math.cos(phase) * side);
+      const knee = 0.024 * swing + 0.018 * lift,
+        ankle = 0.042 * swing - 0.011 * lift,
+        y = 0.011 + 0.022 * lift;
+      const z = side * 0.015;
+      limb(0, 0.109 - rise, knee, 0.062 + 0.004 * lift, z, 0.026, pants);
+      limb(knee, 0.062 + 0.004 * lift, ankle, y, z, 0.019, pants);
+      body(
+        ankle + 0.008,
+        y - 0.003,
+        z,
+        0.038,
+        0.015,
+        0.02,
+        style % 4 === 3 ? "#dfded6" : "#21232a",
+        -0.29 * lift,
+      );
+      const elbow = -0.017 * swing - 0.005,
+        hand = 0.013 - 0.034 * swing;
+      limb(
+        0.003,
+        0.177 - rise,
+        elbow,
+        0.139 - rise,
+        side * 0.034,
+        0.019,
+        paint,
+      );
+      limb(
+        elbow,
+        0.139 - rise,
+        hand,
+        0.105 + 0.011 * Math.abs(swing),
+        side * 0.035,
+        0.015,
+        style % 2 ? paint : skin,
+      );
+      body(
+        hand,
+        0.101 + 0.011 * Math.abs(swing),
+        side * 0.035,
+        0.014,
+        0.018,
+        0.013,
+        skin,
+      );
+    }
   }
   models.frustumCulled = false;
   models.count = 0;
@@ -637,86 +731,35 @@ export function streetLife(scene: T.Scene) {
             color.set(["#f56c4b", "#ffbf32", "#25a1bb", "#9055b4"][style % 4]),
           );
         }
-        const stride = trip.waiting ? 0 : Math.sin(now * 0.008 + style) * 0.48;
-
-        const skin = ["#c58c6b", "#d3a388", "#a46b53"][style % 3],
-          pants = style % 2 ? "#303844" : "#3f4850";
-        body(0, 0.139, 0, 0.063, 0.109, 0.079, paint);
-        body(0, 0.204, 0, 0.047, 0.064, 0.049, skin);
-        body(-0.007, 0.221, 0, 0.049, 0.039, 0.052, "#41322a");
-        for (const s of [-1, 1]) {
-          const a = s * stride,
-            dx = Math.sin(a) * 0.022;
-          body(dx, 0.081, 0.019 * s, 0.033, 0.065, 0.033, pants, a);
-          body(
-            2.5 * dx,
-            0.033,
-            0.019 * s,
-            0.025,
-            0.061,
-            0.029,
-            pants,
-            a * 0.67,
-          );
-          body(
-            3 * dx + 0.009,
-            0.009,
-            0.019 * s,
-            0.053,
-            0.019,
-            0.026,
-            "#26272c",
-          );
-          body(-dx, 0.144, 0.042 * s, 0.025, 0.065, 0.024, paint, -a);
-          body(
-            -dx * 2 + 0.009,
-            0.102,
-            0.042 * s,
-            0.021,
-            0.051,
-            0.02,
-            skin,
-            -a + 0.38,
-          );
-        }
+        pedestrian(style, paint, now, trip.waiting);
       } else {
         moving.scale(new T.Vector3(0.83, 0.83, 0.79));
-        car(
-          trip.vehicle ? "#e5e8e9" : paint,
-          trip.vehicle || trip.kind === "truck" ? 1 : style % 3,
-        );
-        if (trip.vehicle) {
-          const stripe =
-            trip.vehicle === "refuse"
-              ? "#257361"
-              : trip.vehicle === "police"
-                ? "#26538b"
-                : "#bd362c";
-          if (trip.vehicle !== "police")
-            cube(
-              -0.088,
-              0.158,
-              0,
-              0.29,
-              0.225,
-              0.202,
-              trip.vehicle === "fire" ? stripe : "#e1e0da",
-            );
-          cube(-0.023, 0.126, 0, 0.373, 0.043, 0.21, stripe);
+        if (trip.vehicle && trip.vehicle !== "police") {
+          const refuse = trip.vehicle === "refuse",
+            fire = trip.vehicle === "fire";
+          car(refuse ? "#276958" : fire ? "#bb3431" : "#e39d40", 3);
           cube(
-            0.067,
-            trip.vehicle === "police" ? 0.182 : 0.252,
+            0.106,
+            0.195,
             0,
-            0.041,
-            0.024,
-            0.137,
-            trip.vehicle === "refuse" ? "#e0a442" : "#4788be",
+            0.032,
+            0.017,
+            0.105,
+            refuse ? "#efb13d" : "#3773aa",
           );
+          if (fire)
+            for (const s of [-1, 1])
+              cube(-0.098, 0.22, 0.043 * s, 0.268, 0.012, 0.01, "#7d898f");
+        } else if (trip.vehicle === "police") {
+          car("#d6dde1", 1);
+          cube(-0.023, 0.08, 0, 0.269, 0.019, 0.178, "#26538b");
+          cube(0.011, 0.172, 0, 0.032, 0.016, 0.102, "#33658f");
         } else if (trip.kind === "truck") {
-          cube(-0.065, 0.175, 0, 0.29, 0.226, 0.207, "#ffedcc");
-          cube(-0.065, 0.19, 0, 0.293, 0.048, 0.21, "#398770");
-          cube(0.143, 0.14, 0, 0.13, 0.087, 0.18, "#388877");
-        }
+          car(
+            ["#456475", "#c8c8c0", "#567462", "#a98455", "#7f4142"][style % 5],
+            3,
+          );
+        } else car(paint, style % 3);
       }
     }
     for (const bus of buses)
@@ -729,17 +772,11 @@ export function streetLife(scene: T.Scene) {
             dz = q.z - station.z;
           const x = station.x + dx * 0.32 + dz * r,
             z = station.z + dz * 0.32 - dx * r;
-          moving.makeTranslation(x, roadHeight(x, z, cuts), z);
-          cube(
-            0,
-            0.1,
-            0,
-            0.069,
-            0.19,
-            0.065,
-            i % 2 ? "#efaa46" : bus.line.color,
-          );
-          cube(0, 0.225, 0, 0.064, 0.066, 0.067, "#ffca98");
+          moving
+            .makeRotationY(Math.atan2(dx, dz))
+            .setPosition(x, roadHeight(x, z, cuts), z);
+          moving.scale(new T.Vector3(0.55, 0.67, 0.53));
+          pedestrian(i, i % 2 ? "#ca9754" : bus.line.color, now, true);
         }
       }
     if (covers.count) {

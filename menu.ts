@@ -87,9 +87,8 @@ export function menu(
     const logo = document
       .querySelector("header svg")!
       .cloneNode(true) as SVGElement;
-    logo.querySelector("clipPath")!.id = "menuDisc";
-    logo.querySelector("g")!.setAttribute("clip-path", "url(#menuDisc)");
-    brand.append(logo, tr.title);
+    brand.append(logo, "ÇİYKENT");
+    panel.dataset.page = where;
     const add = (id: string, label: string, fn: () => void, detail = "") => {
       const b = document.createElement("button");
       b.id = id;
@@ -231,13 +230,16 @@ export function menu(
           },
           save ? save.title + " · " + m.day + " " + save.city.day : m.local,
         ).disabled = !save;
+        const original = url.searchParams.get("demo") === "yolcati";
         const visit = add(
           "demoCity",
-          "Yolçatı’yı keşfet",
+          original ? "Yolçatı’yı keşfet" : "Kıyıpark’ı keşfet",
           async () => {
             visit.disabled = true;
             try {
-              const response = await fetch("./yolcati.json");
+              const response = await fetch(
+                original ? "./yolcati.json" : "./kiyipark.json",
+              );
               if (!response.ok) throw Error("demo");
               const demo = restore(await response.text());
               if (!visit.isConnected || !panel.open || busy()) return;
@@ -363,7 +365,7 @@ export function menu(
   if (invite && /^[a-f0-9]{18}$/.test(invite)) show("join", invite);
   else {
     show("home");
-    if (url.searchParams.get("demo") === "yolcati") {
+    if (["yolcati", "kiyipark"].includes(url.searchParams.get("demo") ?? "")) {
       panel.querySelector<HTMLButtonElement>("#demoCity")?.click();
     }
   }

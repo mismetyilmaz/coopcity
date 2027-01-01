@@ -1,3 +1,6 @@
+import { roads as specs, carFree } from "./config.ts";
+import { smoothPoint, sampleEdge } from "./alignment.ts";
+import { streetPose } from "./survey.ts";
 import { shells, enamel } from "./fleet-model.ts";
 import { blockMaterial, cityBlock, streetSeed } from "./blocks.ts";
 import { catalog, paving, brick, interiorLighting } from "./district.ts";
@@ -111,6 +114,29 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
   const roadMat = mat.clone();
   roadMat.map = null;
   roadMat.vertexColors = true;
+  if (!ghost && typeof document !== "undefined") {
+    roadMat.onBeforeCompile = (shader) => {
+      shader.uniforms.pavementMap = { value: paving("asphalt_02").map };
+      shader.vertexShader =
+        "varying vec2 pavementPos;\n" +
+        shader.vertexShader.replace(
+          "#include <begin_vertex>",
+          `#include <begin_vertex>
+      pavementPos=position.xz;`,
+        );
+      shader.fragmentShader =
+        "uniform sampler2D pavementMap; varying vec2 pavementPos;\n" +
+        shader.fragmentShader.replace(
+          "#include <color_fragment>",
+          `#include <color_fragment>
+        if(distance(diffuseColor.rgb,vec3(.05951,.06480,.06848))<.005){
+          vec3 layerA=texture2D(pavementMap,pavementPos*2.2).rgb;
+          vec3 layerB=texture2D(pavementMap,pavementPos*.484+vec2(.31,.82)).rgb;
+          diffuseColor.rgb=mix(layerA,layerB,.27)*1.32;
+        }`,
+        );
+    };
+  }
   let roads: T.Mesh | undefined;
   const lettering = ghost ? null : shopSigns(scene);
   const meshes: T.InstancedMesh[] = [];
@@ -187,8 +213,13 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
             )
           : [base];
       const pad = Math.max(...samples);
+      const pose =
+        piece && building(piece.kind)
+          ? streetPose(board, piece, turn, width, depth)
+          : { angle: (turn * Math.PI) / 2, scale: 1, clearance: 0 };
       const root = new T.Matrix4()
-        .makeRotationY((turn * Math.PI) / 2)
+        .makeRotationY(pose.angle)
+        .scale(new T.Vector3(pose.scale, 0.32 + 0.68 * pose.scale, pose.scale))
         .setPosition(origin.x, piece?.kind === "bridge" ? 0 : pad, origin.z);
       function tree(x: number, y: number, z: number, size: number) {
         if (ghost) return;
@@ -349,7 +380,43 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
         continue;
       }
       if (building(piece.kind)) {
-        const drop = pad - Math.min(...samples) + 0.25;
+        if (!ghost && pose.clearance > 0) {
+          const distance = pose.clearance / pose.scale,
+            run = distance - depth * 0.464;
+          if (run > 0.012 && run < 1.2) {
+            const pathY = 0.042 / (0.32 + 0.68 * pose.scale);
+            const outer = width * (shop(piece.kind) ? 0.83 : 0.32);
+            box(
+              0,
+              pathY - 0.015,
+              distance - run * 0.5,
+              outer,
+              0.068,
+              run + 0.04,
+              "#bcb9b0",
+            );
+            if (!simple && run > 0.14 && home(piece.kind))
+              for (const sign of [-1, 1]) {
+                box(
+                  sign * width * 0.39,
+                  pathY - 0.02,
+                  distance - run * 0.5,
+                  width * 0.28,
+                  0.047,
+                  run,
+                  "#63764d",
+                );
+                tree(
+                  sign * width * 0.39,
+                  pathY + 0.012,
+                  distance - run * 0.46,
+                  0.28,
+                );
+              }
+          }
+        }
+        const drop =
+          (pad - Math.min(...samples) + 0.25) / (0.32 + 0.68 * pose.scale);
         box(
           0,
           -drop / 2,
@@ -436,6 +503,73 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
       const insert = ghost || simple ? undefined : kit.attach(root);
       if (piece.kind === "road") {
         pavement(piece, board, box);
+        if (piece.trace && !ghost && !piece.circle && !carFree(piece.road)) {
+          const ns = links(board, piece),
+            seed = streetSeed(p);
+          if (ns.length === 2) {
+            const sample = smoothPoint(
+              sampleEdge(piece, ns[0], 0.5),
+              piece.trace,
+              sampleEdge(piece, ns[1], 0.5),
+              0.5,
+            );
+            const edge = specs[piece.road ?? "street"].width * 0.5;
+            const heading = -Math.atan2(sample.dz, sample.dx);
+            for (const sign of [-1, 1]) {
+              const x = sample.x - p.x - sample.dz * (edge + 0.071) * sign,
+                z = sample.z - p.z + sample.dx * (edge + 0.071) * sign;
+              const y = height(p.x + x, p.z + z) - base;
+              if (
+                piece.road === "grove" ||
+                (seed + (sign === 1 ? 1 : 0)) % 4 === 1
+              ) {
+                tree(x, y + 0.065, z, 0.53 + (seed % 4) * 0.058);
+              } else if (!simple && (seed + sign) % 4 === 0) {
+                shape("drum", x, y + 0.363, z, 0.015, 0.616, 0.015, "#4b5257");
+                box(
+                  x + sample.dz * 0.084 * sign,
+                  0.664,
+                  z - sample.dx * 0.084 * sign,
+                  0.016,
+                  0.013,
+                  0.18,
+                  "#4b5257",
+                  0,
+                  heading,
+                );
+                box(
+                  x + sample.dz * 0.175 * sign,
+                  0.655,
+                  z - sample.dx * 0.175 * sign,
+                  0.047,
+                  0.021,
+                  0.083,
+                  "#b3bab8",
+                  0,
+                  heading,
+                );
+              } else if (
+                !simple &&
+                piece.road === "street" &&
+                sign === 1 &&
+                seed % 3 === 1
+              ) {
+                parked[seed % 3].push([
+                  new T.Matrix4()
+                    .makeRotationY(heading)
+                    .scale(new T.Vector3(0.75, 0.76, 0.688))
+                    .setPosition(
+                      sample.x - p.x - sample.dz * 0.243,
+                      y + 0.049,
+                      sample.z - p.z + sample.dx * 0.243,
+                    )
+                    .premultiply(root),
+                  ["#819399", "#e5e3de", "#3e5268", "#787574"][seed % 4],
+                ]);
+              }
+            }
+          }
+        }
         if (!deck && !piece.trace && (!piece.road || piece.road === "street")) {
           const ns = links(board, piece);
           if (ns.length === 2 && (ns[0].x === ns[1].x || ns[0].z === ns[1].z)) {

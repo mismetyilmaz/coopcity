@@ -16,7 +16,7 @@ draw("house", 11, -1);
 draw("house", 9, -1);
 draw("house", 8, -3);
 const b = await chromium.launch({
-  executablePath: "/usr/bin/chromium",
+  executablePath: process.env.CHROME || "/usr/bin/chromium",
   args: ["--enable-unsafe-swiftshader"],
 });
 try {
@@ -30,7 +30,7 @@ try {
     console.log(e);
     errors.push(e);
   });
-  p.setDefaultTimeout(65000);
+  p.setDefaultTimeout(22000);
   const scale = 0.73;
   await p.addInitScript(
     (save) => (localStorage.solo45 = JSON.stringify(save)),
@@ -40,7 +40,7 @@ try {
       camera: { ...start, x: 7, z: 0, angle: 0, scale },
     },
   );
-  await p.goto("http://127.0.0.1:4181");
+  await p.goto(process.env.CITY_URL || "http://127.0.0.1:4181");
   const click = (id) => p.click("#" + id);
   await click("continue");
   for (const [width, height] of [
@@ -66,8 +66,17 @@ try {
     ]) {
       await press("road");
       if (tool === "circle")
-        await p.screenshot({ path: "roadtools" + width + ".png" });
-      await press("path-" + tool);
+        await p.screenshot({
+          path: (process.env.QA_PATH || "") + "roadtools" + width + ".png",
+        });
+      if (tool === "circle") await press("roads-shape");
+      await press(
+        tool === "circle"
+          ? "path-circle"
+          : tool === "arc"
+            ? "curveMode"
+            : "lineMode",
+      );
       const a = point(...start),
         b = point(...end);
       if (width === 1380) {
@@ -87,18 +96,30 @@ try {
             touchPoints: pt ? [pt] : [],
           });
         await cd.detach();
+        await p.waitForTimeout(480);
         if (!(await p.isEnabled("#ok")))
           throw Error(await p.innerText("output"));
+        if (tool === "arc") {
+          await p.locator("#curvature").fill("17");
+        }
+        if (process.env.QA_PATH)
+          await p.screenshot({
+            path: process.env.QA_PATH + "touch-" + tool + width + ".jpg",
+          });
         await press("ok");
       }
+      await p.waitForTimeout(380);
       const item = (await check())[id];
+
       assert(
         tool === "circle" ? item?.circle : item?.trace,
         tool + " " + (await p.innerText("output")),
       );
-      await press("cancel");
+      await press("endRoad");
     }
-    await p.screenshot({ path: "roads" + width + ".png" });
+    await p.screenshot({
+      path: (process.env.QA_PATH || "") + "roads" + width + ".png",
+    });
     for (let j = 0; j < 3; j++) await press("undo");
     assert.equal((await check())["7,0"].kind, "road");
     assert(!(await check())["3,-2"]);

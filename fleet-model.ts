@@ -4,6 +4,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 // Loft successive transverse sections along the wheelbase. White vertices
 // take the instance paint while glazing, badges and tyres retain their materials.
 function model(type: number) {
+  const cargo = type === 3;
   const wagon = type === 1,
     compact = type === 2;
   const parts: T.BufferGeometry[] = [];
@@ -69,6 +70,88 @@ function model(type: number) {
   const end = compact ? -0.159 : -0.195,
     top = wagon ? 0.16 : compact ? 0.149 : 0.14,
     rear = wagon ? -0.15 : compact ? -0.108 : -0.092;
+  if (cargo) {
+    // Delivery truck with a separate cab, glazed windscreen and rolled box sides.
+    loft(
+      [
+        [-0.245, 0.064, 0.088, 0.036],
+        [0.195, 0.066, 0.086, 0.034],
+        [0.218, 0.074, 0.076, 0.04],
+      ],
+      trim,
+    );
+    loft(
+      [
+        [0.048, 0.116, 0.095, 0.054],
+        [0.176, 0.118, 0.096, 0.052],
+        [0.215, 0.104, 0.089, 0.058],
+        [0.221, 0.092, 0.08, 0.062],
+      ],
+      paint,
+    );
+    loft(
+      [
+        [0.053, 0.177, 0.092, 0.111],
+        [0.153, 0.18, 0.089, 0.11],
+        [0.189, 0.116, 0.096, 0.109],
+      ],
+      glass,
+    );
+    loft(
+      [
+        [0.047, 0.184, 0.091, 0.17],
+        [0.14, 0.189, 0.094, 0.175],
+        [0.162, 0.179, 0.09, 0.17],
+      ],
+      paint,
+    );
+    loft(
+      [
+        [-0.242, 0.209, 0.102, 0.064],
+        [-0.21, 0.217, 0.104, 0.064],
+        [0.023, 0.217, 0.104, 0.064],
+        [0.041, 0.205, 0.102, 0.064],
+      ],
+      "#d3d5cf",
+    );
+    detail(0.222, 0.081, 0, 0.003, 0.026, 0.1, trim);
+    detail(0.224, 0.081, 0, 0.003, 0.003, 0.076, "#adb7bf");
+    detail(0.225, 0.054, 0, 0.007, 0.014, 0.047, "#dbded9");
+    detail(-0.244, 0.133, 0, 0.008, 0.143, 0.181, "#b1b7bc");
+    detail(-0.249, 0.135, 0, 0.004, 0.139, 0.004, trim);
+    for (const s of [-1, 1]) {
+      detail(-0.1, 0.104, s * 0.104, 0.286, 0.023, 0.004, paint);
+      for (const x of [-0.237, 0.036])
+        detail(x, 0.137, s * 0.103, 0.006, 0.139, 0.006, "#838b90");
+      for (const y of [0.068, 0.205])
+        detail(-0.1, y, s * 0.105, 0.29, 0.006, 0.005, "#81898c");
+      detail(-0.249, 0.134, s * 0.053, 0.004, 0.127, 0.004, "#69747c");
+      detail(-0.249, 0.054, s * 0.069, 0.005, 0.019, 0.044, "#b12522");
+      detail(0.217, 0.093, s * 0.065, 0.01, 0.017, 0.031, "#f2f5e6");
+      detail(0.066, 0.143, s * 0.092, 0.015, 0.063, 0.006, paint);
+      detail(0.084, 0.104, s * 0.096, 0.02, 0.005, 0.004, trim);
+      detail(0.162, 0.141, s * 0.106, 0.015, 0.029, 0.017, trim);
+      add(
+        new T.BoxGeometry(0.009, 0.08, 0.007)
+          .rotateZ(0.5)
+          .translate(0.163, 0.145, 0.087 * s),
+        paint,
+      );
+      for (const x of [0.136, -0.152]) {
+        for (const hub of [false, true]) {
+          const r = hub ? 0.023 : 0.039;
+          add(
+            new T.CylinderGeometry(r, r, hub ? 0.006 : 0.035, 16)
+              .rotateX(Math.PI / 2)
+              .translate(x, 0.04, s * (hub ? 0.101 : 0.083)),
+            hub ? "#abb3b8" : "#181c21",
+          );
+        }
+        detail(x, 0.04, s * 0.105, 0.016, 0.016, 0.002, "#626a72");
+      }
+    }
+    return mergeGeometries(parts);
+  }
   loft(
     [
       [end, 0.082, 0.069, 0.039],
@@ -99,10 +182,26 @@ function model(type: number) {
     ],
     paint,
   );
+  detail(0.193, 0.059, 0, 0.005, 0.004, 0.096, "#a4acb3");
+  detail(0.193, 0.037, 0, 0.004, 0.006, 0.133, trim);
+  detail(end - 0.001, 0.041, 0, 0.006, 0.007, 0.134, trim);
+  detail(end - 0.003, 0.08, 0, 0.003, 0.004, 0.079, "#8a1b13");
   detail(0.192, 0.049, 0, 0.005, 0.021, 0.093, trim);
   detail(0.196, 0.044, 0, 0.004, 0.012, 0.044, "#e5e6de");
   detail(end - 0.002, 0.062, 0, 0.004, 0.015, 0.04, "#dddccc");
   for (const s of [-1, 1]) {
+    const rake = Math.atan2(top - 0.092, 0.076);
+    add(
+      new T.BoxGeometry(Math.hypot(top - 0.092, 0.076), 0.006, 0.009)
+        .rotateZ(-rake)
+        .translate(0.076, (top + 0.089) / 2, s * 0.069),
+      paint,
+    );
+    detail(0.022, 0.09, 0.081 * s, 0.156, 0.003, 0.004, "#b1bbc0");
+    detail(-0.018, 0.057, 0.087 * s, 0.002, 0.058, 0.002, "#49505b");
+    detail(0.064, 0.055, 0.086 * s, 0.002, 0.054, 0.002, trim);
+    detail(0.19, 0.067, 0.058 * s, 0.005, 0.004, 0.034, "#fffded");
+    detail(end - 0.004, 0.076, 0.054 * s, 0.005, 0.004, 0.028, "#e84734");
     detail(0.183, 0.067, 0.059 * s, 0.018, 0.014, 0.033, "#e1eced");
     detail(end + 0.002, 0.074, 0.059 * s, 0.014, 0.02, 0.038, "#a21518");
     detail(-0.016, 0.114, 0.071 * s, 0.009, top - 0.082, 0.011, trim);
@@ -120,6 +219,14 @@ function model(type: number) {
           hub ? "#969da2" : "#171b1e",
         );
       }
+      for (let i = 0; i < 3; i++) {
+        add(
+          new T.BoxGeometry(0.038, 0.004, 0.002)
+            .rotateZ((Math.PI * i) / 3)
+            .translate(x, 0.034, s * 0.097),
+          "#d2d4d9",
+        );
+      }
       detail(
         a * 0.053 - 0.039,
         0.072,
@@ -133,7 +240,7 @@ function model(type: number) {
   }
   return mergeGeometries(parts);
 }
-export const shells = [model(0), model(1), model(2)];
+export const shells = [model(0), model(1), model(2), model(3)];
 export const enamel = new T.MeshStandardMaterial({
   roughness: 0.32,
   metalness: 0.29,
@@ -142,7 +249,11 @@ export const enamel = new T.MeshStandardMaterial({
 enamel.onBeforeCompile = (s) => {
   s.vertexShader = s.vertexShader.replace(
     "#include <color_vertex>",
-    `vColor=vec4(color.r>.999 && color.g>.999?instanceColor:color,1.);`,
+    `#ifdef USE_INSTANCING_COLOR
+     vColor=vec4(color.r>.999 && color.g>.999?instanceColor:color,1.);
+     #else
+     vColor=vec4(color,1.);
+     #endif`,
   );
 };
 export function motorPool(scene: T.Scene) {
@@ -150,6 +261,8 @@ export function motorPool(scene: T.Scene) {
     const mesh = new T.InstancedMesh(g, enamel, 320);
     mesh.frustumCulled = false;
     mesh.castShadow = mesh.receiveShadow = true;
+    // Empty pools can be compiled before their first vehicle is spawned.
+    mesh.setColorAt(0, new T.Color(0xffffff));
     mesh.count = 0;
     scene.add(mesh);
     return mesh;

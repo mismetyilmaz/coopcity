@@ -1,5 +1,9 @@
 # Çiykent görsel varlık dökümü
 
+## Kıyıpark
+
+Yeni şehir arması ve araç ikonları `public/city.svg` ile `command.ts` içinde çizildi. Ana menünün `public/vista.jpg` arka planı Çiykent oyun içi görüntüsünden alındı. Kıyıpark haritası `node riverside.mjs` komutuyla yeniden oluşturulabilir. Taşıtlar, yaya gövdeleri ve ağaç dalları çalışma sırasında geometriden üretilir.
+
 ## Yeni dış kaynaklar
 
 Aşağıdaki indirilen modeller, HDR ve yüzeyler [Poly Haven CC0](https://polyhaven.com/license) kapsamındadır. Oyun çalışırken bu kaynaklara ağ isteği gönderilmez. Kaynak dosyalar 1K sürümünden alınmış, oyun için dönüştürülmüş ve public/district içine yerleştirilmiştir. Her dosyanın kaynak bağlantısı ve boyutu asset-manifest.json içinde de bulunur.

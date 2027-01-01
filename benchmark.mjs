@@ -39,6 +39,7 @@ try {
   for (const [name, city] of Object.entries({
     small,
     medium: sample.city,
+    kiyipark: JSON.parse(fs.readFileSync("public/kiyipark.json")).city,
     large,
   })) {
     const p = await b.newPage({ viewport: { width: 1280, height: 720 } });

@@ -1,0 +1,1038 @@
+/* City viewport. The command surface owns layout independently of the old dialogs. */
+body:has(#command)::after {
+  display: none !important;
+}
+#command {
+  --surface: linear-gradient(155deg, #203c4cf7, #0b1f2df7 68%);
+  --rim: 1px solid #9ed1df57;
+  --lift: inset 0 1px #d4f4ff1a, 0 5px 17px #02141e55;
+  --mint: #7de8ce;
+  --gold: #ffd486;
+  font-family: "Segoe UI", sans-serif;
+  color: #f0f9ff;
+  font-variant-numeric: tabular-nums;
+}
+body:is(.opening, .walking, .photo, .wardMode) #command {
+  display: none;
+}
+#command
+  :is(
+    #identity,
+    #system,
+    #stats,
+    #tools,
+    #simulation,
+    #operations,
+    #cameraRail
+  ) {
+  box-sizing: border-box;
+  margin: 0;
+  inset: auto;
+  display: flex;
+  position: fixed;
+  z-index: 5;
+  gap: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  align-items: center;
+  transform: none;
+  background: var(--surface);
+  box-shadow: var(--lift);
+  border: var(--rim);
+  border-radius: 24px;
+  padding: 5px;
+  color: inherit;
+  backdrop-filter: blur(16px);
+}
+#command button:not(#stats, #actions *) {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  min-width: 0;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  color: #dceaf3;
+  padding: 0;
+  transition:
+    background 0.14s,
+    color 0.14s,
+    transform 0.14s;
+  font: 600 12px "Segoe UI";
+  text-transform: none;
+}
+#command button svg {
+  width: 21px;
+  height: 21px;
+  flex-shrink: 0;
+}
+#command button:focus-visible,
+body #roadShelf button:focus-visible {
+  outline: 2px solid #8feadb;
+  outline-offset: -2px;
+}
+#command button:not(#stats):hover:enabled {
+  color: white;
+  background: #9ef3ff24;
+}
+#command #identity {
+  left: 16px;
+  top: 14px;
+  border-radius: 32px 16px 16px 32px;
+  padding: 5px 17px 5px 6px;
+  gap: 10px;
+}
+#command #identity #crest {
+  position: relative;
+  width: 51px;
+  height: 51px;
+  border-radius: 50%;
+  overflow: visible;
+}
+#command #crest svg {
+  width: 51px;
+  height: 51px;
+}
+#command #crest:after {
+  content: attr(data-level);
+  position: absolute;
+  bottom: -3px;
+  right: -3px;
+  background: var(--gold);
+  color: #152d3f;
+  font: bold 11px "Segoe UI";
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 2px solid #183546;
+  border-radius: 50%;
+}
+#command #identity > div {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  column-gap: 19px;
+}
+#command #identity strong {
+  grid-area: 1/1;
+  max-width: 185px;
+  letter-spacing: 0.1px;
+  font: 650 17px/1.18 "Segoe UI";
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#command #identity #online {
+  grid-area: 2/1;
+  width: auto;
+  height: 18px;
+  justify-content: flex-start;
+  font: 500 11px "Segoe UI";
+  color: #a5c5d8;
+  border-radius: 6px;
+}
+#command #identity small {
+  grid-area: 1/2/3/3;
+  margin: 0;
+  padding: 0 0 0 16px;
+  position: relative;
+  white-space: nowrap;
+  color: #ffdb96;
+  font:
+    700 18px/1.1 Coin,
+    "Segoe UI";
+  border-left: 1px solid #b2d7e536;
+}
+#command #identity small:before {
+  content: "ŞEHİR KASASI";
+  display: block;
+  font: 600 9px "Segoe UI";
+  letter-spacing: 1px;
+  color: #a8bcc7;
+  margin-bottom: 2px;
+}
+#command #stats {
+  left: 50%;
+  top: 14px;
+  transform: translateX(-50%);
+  padding: 9px 15px;
+  gap: 0;
+  border-radius: 30px;
+  white-space: nowrap;
+  cursor: pointer;
+  font-size: 0;
+}
+#command #stats b {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  column-gap: 9px;
+  padding: 1px 16px;
+  color: #f5fbff;
+  font: 650 15px/1.1 "Segoe UI";
+  border: 0;
+  border-left: 1px solid #d3f1fb22;
+  text-align: left;
+}
+#command #stats .calendar {
+  display: flex;
+  padding-left: 2px;
+  border: 0;
+  gap: 6px;
+}
+#command #stats #skyBadge {
+  font-size: 19px;
+}
+#command #stats b:last-child {
+  padding-right: 4px;
+}
+#command #stats span {
+  display: block;
+  font: 500 10px "Segoe UI";
+  letter-spacing: 0.2px;
+  color: #becfdb;
+  margin: 0;
+}
+#command #stats svg {
+  grid-row: 1/3;
+  color: #91c9fa;
+}
+#command #stats b:nth-child(3) svg {
+  color: #ffcd74;
+}
+#command #stats .gain,
+#command #stats .gain svg {
+  color: var(--mint);
+}
+#command #stats .loss,
+#command #stats .loss svg {
+  color: #ff9687;
+}
+#command #system {
+  right: 16px;
+  top: 14px;
+  gap: 2px;
+}
+#command :is(#system, #cameraRail) button {
+  border-radius: 50%;
+  width: 35px;
+  height: 35px;
+}
+#command #cameraRail {
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  flex-direction: column;
+  gap: 3px;
+}
+#command #cameraRail #home {
+  color: #ffcb77;
+  transform: rotate(25deg);
+}
+#command #cameraRail #layers {
+  color: var(--mint);
+}
+#command #cameraRail #cameraMenu {
+  margin-bottom: 7px;
+}
+#command #cameraRail #plus {
+  margin-top: 7px;
+}
+#command #cameraRail button[aria-pressed="true"],
+#command #simulation button[aria-pressed="true"] {
+  color: #08232e;
+  background: var(--mint);
+  box-shadow: 0 1px 9px #22ddbd36;
+}
+#command #operations:not([hidden]) {
+  left: 30px;
+  top: 84px;
+  gap: 8px;
+  padding: 4px 10px 5px 6px;
+  border-radius: 12px;
+}
+#command #operations button {
+  position: relative;
+  display: flex;
+  width: auto;
+  height: 29px;
+  font-size: 11px;
+  border-radius: 8px;
+  gap: 3px;
+  color: #d1e0eb;
+}
+#command #operations #network,
+#command #operations #zoneButton {
+  padding: 0 7px;
+  background: #739eb328;
+}
+#command #operations button.short {
+  color: var(--gold);
+  background: #dc812941 !important;
+}
+#command #operations span {
+  display: none;
+}
+#command #operations button:nth-child(n + 3) {
+  padding-bottom: 5px;
+}
+#command #operations button i {
+  display: block;
+  position: absolute;
+  bottom: 2px;
+  height: 4px;
+  width: 100%;
+  border-radius: 3px;
+}
+#command #tools {
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  gap: 5px;
+  padding: 7px 10px 8px;
+  border-radius: 30px;
+  overflow: visible;
+  background: linear-gradient(174deg, #264455f7, #0a202efc);
+  box-shadow:
+    inset 0 1px #accbde66,
+    0 3px 0 #081d29,
+    0 8px 25px #0007;
+}
+#command #tools button {
+  position: relative;
+  flex-direction: column;
+  gap: 3px;
+  width: clamp(53px, 4.85vw, 76px);
+  height: 65px;
+  border-radius: 18px;
+  flex-shrink: 0;
+  font: 600 11px "Segoe UI";
+  color: #c6d9e7;
+}
+#command #tools button:before {
+  display: none;
+}
+#command #tools button span {
+  display: block;
+  line-height: 14px;
+}
+#command #tools button svg {
+  filter: drop-shadow(0 3px 2px #02152199);
+  width: 38px;
+  height: 38px;
+  transition: transform 0.15s;
+}
+#command #tools button:hover:enabled svg {
+  transform: translateY(-3px) scale(1.12);
+}
+#command #tools button[aria-pressed="true"],
+body:has(#panel[open][data-view="catalog"])
+  #command
+  #tools
+  button[data-current="true"],
+body:has(#panel[open][data-view="transit"], #panel[open][data-view="rail"])
+  #command
+  #tools
+  #transit {
+  background: linear-gradient(#4a8997, #266072);
+  box-shadow:
+    inset 0 0 0 1.4px #8ff0df,
+    inset 0 -4px #75ddc63d;
+  color: white;
+}
+#command #tools button[aria-pressed="true"]:after {
+  content: "";
+  position: absolute;
+  bottom: -9px;
+  width: 19px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--mint);
+  box-shadow: 0 0 11px var(--mint);
+}
+#command #tools #remove[aria-pressed="true"] {
+  background: #914232;
+  box-shadow: inset 0 0 0 1px #ffb38b;
+}
+#command #tools :is(#move, #undo) svg {
+  width: 29px;
+  height: 34px;
+}
+#command #simulation:not([hidden]) {
+  bottom: 22px;
+  left: 16px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 6px 12px 10px;
+  gap: 3px;
+  border-radius: 20px;
+  overflow: hidden;
+}
+#command #simulation time {
+  grid-column: 1/-1;
+  display: block;
+  color: white;
+  font: 600 19px "Segoe UI";
+  width: auto;
+  text-align: center;
+}
+#command #simulation button {
+  width: 34px;
+  height: 25px;
+  border-radius: 8px;
+}
+#command #simulation progress {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 4px;
+}
+#command #actions {
+  bottom: 112px;
+  z-index: 7;
+}
+#command #actions button,
+body #views button,
+body #panel .heading button {
+  background: #123244;
+  color: #e8f4fa;
+  border: 1px solid #a5d1dc50;
+  border-radius: 14px;
+  box-shadow: none;
+}
+body:has(#command) output:not(.property) {
+  bottom: 168px;
+  border-radius: 20px;
+  background: #091e2ceb;
+  border: 1px solid #deeaff59;
+  color: #ebf5fb;
+  text-align: center;
+}
+body:has(#command #move[aria-pressed="true"]) output:not(.property) {
+  bottom: 112px;
+}
+body:has(#command) output.property {
+  bottom: 116px;
+}
+body:has(#command) #legend:not([hidden]) {
+  bottom: 114px;
+}
+body:has(#command) #panel[data-view="catalog"][open],
+body:has(#command) #panel[data-view="decor"][open] {
+  bottom: 111px;
+  border-radius: 19px;
+  background: #0e2635f7;
+  padding: 12px 15px;
+  box-shadow: 0 9px 33px #03182288;
+}
+body:has(#command) #panel[data-view="catalog"] :is(.heading, .quick, .tabs) {
+  background: transparent;
+}
+body:has(#command) #panel[data-view="catalog"] button {
+  border-radius: 10px;
+}
+body:has(#command)
+  #panel[data-view="catalog"]
+  :is(.tabs, .quick)
+  button[aria-pressed="true"] {
+  color: #062935;
+  background: #7de8ce;
+  border: 0;
+}
+body:has(#command) #panel[data-view="catalog"] .lotCard {
+  border-radius: 14px;
+  overflow: hidden;
+  background: #1e394a;
+}
+body:has(#command) #panel[data-view="catalog"] .lotCard button:first-child {
+  background: radial-gradient(ellipse at top, #48647944, transparent);
+  border: 1px solid #b9e3fc18;
+}
+body:has(#command)
+  #panel[data-view="catalog"]
+  .lotCard
+  button:first-child:enabled:hover {
+  background: #2e5669;
+  border-color: #76d9d0;
+}
+body #coop.lobby[data-page="home"]::backdrop {
+  background:
+    linear-gradient(90deg, #061c29f7 0%, #071d29cb 32%, #081c280a 85%),
+    url("/vista.jpg") center/cover;
+}
+body #coop.lobby[data-page="home"] {
+  margin: auto auto auto 8vw;
+  max-width: 84vw;
+  width: 420px;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  padding: 10px;
+  max-height: 96dvh;
+}
+body #coop.lobby[data-page="home"] .brand {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  font: 800 clamp(28px, 4vw, 48px) "Segoe UI";
+  color: white;
+  letter-spacing: 4px;
+}
+body #coop.lobby .brand svg {
+  width: 64px;
+  height: 64px;
+  flex: none;
+}
+body #coop.lobby[data-page="home"] h2 {
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 1px;
+  color: #b3d3df;
+  margin: 8px 0 4vh;
+}
+body #coop.lobby[data-page="home"] form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+body #coop.lobby[data-page="home"] button {
+  margin: 0;
+  width: 100%;
+  text-align: left;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: 51px;
+  padding: 13px 20px;
+  background: #153446db;
+  color: #e2f5ff;
+  border: 1px solid #c4e9f52b;
+  border-radius: 14px;
+  box-shadow: none;
+  font: 600 16px "Segoe UI";
+  flex-direction: column;
+}
+body #coop.lobby[data-page="home"] button#newCity {
+  background: #80ead0;
+  color: #123543;
+}
+body #coop.lobby[data-page="home"] button:hover:enabled {
+  background: #346779;
+  color: white;
+}
+body #coop.lobby[data-page="home"] button small {
+  color: #b8d5df;
+}
+
+body:has(#command) #roadShelf {
+  bottom: 111px;
+  left: 50%;
+  width: min(716px, 96vw);
+  padding: 9px 12px;
+  background: #102837f5;
+  border: 1px solid #b2daea52;
+  box-shadow: 0 10px 27px #02111c70;
+  border-radius: 20px;
+  backdrop-filter: blur(14px);
+}
+body #roadShelf .roadNav {
+  gap: 2px;
+}
+body #roadShelf .roadNav button {
+  border: 0;
+  background: none;
+  color: #aac1ce;
+  flex: 1 0 auto;
+  border-radius: 9px;
+  font-weight: 600;
+}
+body #roadShelf .roadNav button[aria-pressed="true"] {
+  background: #80e4cd;
+  color: #0b2a34;
+}
+body #roadShelf .roadList button {
+  border-radius: 12px;
+  background: #203f51;
+  min-height: 60px;
+  text-align: left;
+  gap: 7px;
+  padding: 6px;
+}
+body #roadShelf .roadList button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px #8be4ce;
+  background: #295765;
+  border-color: #8be4ce55;
+}
+body #roadShelf .roadList button svg {
+  border-radius: 8px;
+  background: #38515b;
+}
+body #roadShelf #endRoad {
+  border-radius: 50%;
+  background: #304958;
+  top: 9px;
+  right: 9px;
+}
+body #roadShelf .roadHint {
+  text-align: center;
+  color: #cee5f2;
+}
+body:has(#roadShelf:not([hidden])) #command #actions {
+  bottom: 267px;
+}
+body:has(#command):has(#roadShelf:not([hidden])) output:not(.property) {
+  bottom: 266px;
+}
+body:has(#command):has(#roadShelf:not([hidden])):has(
+    #turn:not([hidden]),
+    #ok:not([hidden])
+  )
+  output:not(.property) {
+  bottom: 316px;
+}
+@media (max-width: 1120px) {
+  #command #stats {
+    left: auto;
+    right: 166px;
+    transform: none;
+  }
+  #command #stats b {
+    padding: 0 9px;
+    font-size: 13px;
+  }
+  #command #stats b svg {
+    display: none;
+  }
+  #command #identity strong {
+    max-width: 112px;
+  }
+  #command #tools {
+    gap: 2px;
+    left: calc(50% + 60px);
+  }
+  #command #tools button {
+    width: clamp(48px, 5.75vw, 61px);
+  }
+}
+@media (max-width: 870px), (max-height: 580px) {
+  #command #identity {
+    top: 7px;
+    left: 7px;
+    padding: 4px 9px 4px 4px;
+    gap: 6px;
+    border-radius: 18px;
+  }
+  #command #identity #crest,
+  #command #crest svg {
+    width: 37px;
+    height: 37px;
+  }
+  #command #identity strong {
+    font-size: 14px;
+    max-width: 101px;
+  }
+  #command #identity > div {
+    column-gap: 7px;
+  }
+  #command #identity #online {
+    font-size: 10px;
+  }
+  #command #identity small {
+    font-size: 14px;
+    padding-left: 9px;
+  }
+  #command #identity small:before {
+    font-size: 8px;
+  }
+  #command #operations:not([hidden]) {
+    top: 61px;
+    left: 8px;
+  }
+  #command #system {
+    top: 7px;
+    right: 7px;
+    padding: 2px;
+  }
+  #command #stats {
+    top: 7px;
+    right: 135px;
+    padding: 6px 8px;
+  }
+  #command #stats b {
+    padding: 1px 6px;
+    font-size: 12px;
+    display: block;
+  }
+  #command #stats span {
+    font-size: 9px;
+  }
+  #command #simulation:not([hidden]) {
+    display: flex;
+    bottom: auto;
+    left: auto;
+    top: 61px;
+    right: 8px;
+    padding: 3px 7px 5px;
+    gap: 1px;
+  }
+  #command #simulation time {
+    font-size: 14px;
+  }
+  #command #cameraRail {
+    right: 6px;
+    gap: 0;
+  }
+  #command #cameraRail button {
+    height: 29px;
+    width: 29px;
+  }
+  #command #tools {
+    left: 50%;
+    bottom: 6px;
+    gap: 1px;
+    padding: 4px;
+    border-radius: 18px;
+  }
+  #command #tools button {
+    width: clamp(44px, 8.8vw, 62px);
+    height: 52px;
+    font-size: 10px;
+    gap: 0;
+    border-radius: 13px;
+  }
+  #command #tools button svg,
+  #command #tools :is(#move, #undo) svg {
+    width: 30px;
+    height: 32px;
+  }
+  #command #tools button[aria-pressed="true"]:after {
+    bottom: -5px;
+  }
+  body:has(#command) #roadShelf,
+  body:has(#command) #panel[data-view="catalog"][open],
+  body:has(#command) #panel[data-view="decor"][open] {
+    bottom: 73px;
+  }
+  #command #actions,
+  body:has(#command #move[aria-pressed="true"]) output:not(.property),
+  body:has(#command) output.property {
+    bottom: 75px;
+  }
+  body:has(#command) output:not(.property) {
+    bottom: 126px;
+  }
+  body:has(#command):has(#roadShelf:not([hidden])) output:not(.property),
+  body:has(#roadShelf:not([hidden])) #command #actions {
+    bottom: 220px;
+  }
+}
+@media (max-width: 690px) and (min-height: 481px) {
+  #command #stats {
+    top: 61px;
+    right: auto;
+    left: 7px;
+    padding: 5px 12px;
+    gap: 3px;
+  }
+  #command #operations:not([hidden]) {
+    top: 112px;
+    left: 6px;
+  }
+  #command #simulation:not([hidden]) {
+    top: 113px;
+    right: 8px;
+  }
+  #command #operations button:nth-child(n + 3) {
+    display: none;
+  }
+  #command #operations #network svg {
+    width: 14px;
+  }
+  #command #operations:not([hidden]) {
+    padding: 3px;
+    gap: 4px;
+  }
+  #command #simulation button {
+    width: 25px;
+  }
+  #command #simulation time {
+    font-size: 12px;
+    padding-right: 2px;
+  }
+  #command #identity strong {
+    max-width: 24vw;
+  }
+  #command #system button {
+    width: 30px;
+  }
+  #command #tools {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    width: min(98vw, 420px);
+    padding: 5px;
+  }
+  #command #tools button {
+    width: auto;
+    height: 45px;
+  }
+  #command #tools button svg,
+  #command #tools :is(#move, #undo) svg {
+    height: 29px;
+    width: 29px;
+  }
+  #command #tools button[aria-pressed="true"]:after {
+    display: none;
+  }
+  body:has(#command) #roadShelf,
+  body:has(#command) #panel[data-view="catalog"][open],
+  body:has(#command) #panel[data-view="decor"][open] {
+    bottom: 116px;
+    padding: 6px;
+  }
+  #command #actions,
+  body:has(#command #move[aria-pressed="true"]) output:not(.property),
+  body:has(#command) output.property {
+    bottom: 119px;
+  }
+  body:has(#command) output:not(.property) {
+    bottom: 170px;
+  }
+  body #roadShelf .roadList button {
+    height: 77px;
+    padding: 4px 3px;
+    text-align: center;
+    gap: 2px;
+  }
+  body #roadShelf .roadList button svg {
+    height: 30px;
+    width: 42px;
+  }
+  body:has(#command):has(#roadShelf:not([hidden])) output:not(.property),
+  body:has(#roadShelf:not([hidden])) #command #actions {
+    bottom: 278px;
+  }
+}
+@media (max-height: 480px) {
+  #command #cameraRail {
+    top: 102px;
+    transform: none;
+  }
+  #command #cameraRail :is(#left, #right) {
+    display: none;
+  }
+  #command #identity strong {
+    max-width: 82px;
+  }
+  #command #stats b {
+    font-size: 11px;
+  }
+  body:has(#command) #roadShelf {
+    width: min(650px, 85vw);
+    padding: 5px 9px;
+  }
+  body #roadShelf .roadList button {
+    min-height: 0;
+    height: 40px;
+  }
+  body #roadShelf .roadList button svg {
+    height: 29px;
+    width: 38px;
+  }
+  body:has(#command):has(#roadShelf:not([hidden])) output:not(.property) {
+    bottom: 169px !important;
+    top: auto;
+  }
+  body:has(#roadShelf:not([hidden])) #command #actions {
+    bottom: 175px;
+    left: 8px;
+    transform: none;
+  }
+  body #coop.lobby[data-page="home"] h2 {
+    margin: 0;
+  }
+  body #coop.lobby[data-page="home"] button {
+    min-height: 32px;
+    padding: 5px 14px;
+  }
+}
+#roadSketch {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+#command #stats #skyBadge {
+  display: inline-block;
+  position: static;
+  width: 22px;
+  height: auto;
+  font-style: normal;
+  line-height: 1;
+}
+body #roadShelf .geometryModes {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-top: 7px;
+}
+#roadShelf .geometryModes svg {
+  width: 25px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2.6;
+}
+#roadShelf .geometryModes button {
+  border-radius: 10px;
+}
+#roadShelf .geometryModes span {
+  margin-left: auto;
+  color: #abbdcd;
+  font-size: 12px;
+}
+body:has(#command):has(#roadShelf:not([hidden])) output:not(.property) {
+  bottom: 289px;
+}
+body.surveying #roadShelf {
+  visibility: hidden;
+}
+body.surveying:has(#command):has(#roadShelf:not([hidden]))
+  output:not(.property) {
+  bottom: 112px !important;
+  top: auto;
+}
+body:has(#panel[open][data-view="catalog"]) #command #tools button#move {
+  background: transparent;
+  box-shadow: none;
+}
+body:has(#panel[open][data-view="catalog"]) #command #tools button#move:after {
+  display: none;
+}
+@media (max-width: 870px) {
+  body:has(#command):has(#roadShelf:not([hidden])) output:not(.property) {
+    bottom: 247px;
+  }
+}
+@media (max-width: 690px) {
+  body #roadShelf .geometryModes span {
+    display: none;
+  }
+  body:has(#command):has(#roadShelf:not([hidden])) output:not(.property) {
+    bottom: 318px;
+  }
+}
+@media (max-height: 480px) {
+  body #roadShelf .geometryModes span {
+    display: none;
+  }
+  body #roadShelf .geometryModes {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 5px);
+    background: #0e2535;
+    border-radius: 12px;
+  }
+  body:has(#command):has(#roadShelf:not([hidden])) output:not(.property) {
+    bottom: 170px;
+  }
+}
+
+/* Leave the whole drawing surface free until a touch preview is confirmed. */
+body:has(#command #ok:not([hidden])) #roadShelf {
+  visibility: hidden;
+}
+body:has(#roadShelf:not([hidden])) #command #actions:has(#ok:not([hidden])) {
+  bottom: 112px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+body:has(#command #ok:not([hidden])):has(#roadShelf:not([hidden]))
+  output:not(.property) {
+  bottom: 165px !important;
+  top: auto;
+}
+#command #actions #ok:enabled {
+  background: #78e4ce;
+  color: #102a36;
+}
+@media (max-width: 690px) {
+  body:has(#roadShelf:not([hidden])) #command #actions:has(#ok:not([hidden])) {
+    bottom: 120px;
+  }
+  body:has(#roadShelf:not([hidden]))
+    #command
+    #actions:has(#turn:not([hidden])):not(:has(#ok:not([hidden]))) {
+    bottom: 314px;
+  }
+  body:has(#command #turn:not([hidden])):has(#roadShelf:not([hidden]))
+    output:not(.property) {
+    bottom: 360px;
+  }
+}
+@media (max-height: 480px) {
+  body:has(#roadShelf:not([hidden])) #command #actions:has(#ok:not([hidden])) {
+    bottom: 76px;
+  }
+  body:has(#command #ok:not([hidden])):has(#roadShelf:not([hidden]))
+    output:not(.property) {
+    bottom: 121px !important;
+  }
+}
+body:has(#roadShelf:not([hidden]))
+  #command
+  #actions:has(#ok:not([hidden]))
+  #cancel {
+  display: flex;
+}
+#command #curvature {
+  width: clamp(82px, 25vw, 160px);
+  touch-action: none;
+  accent-color: #72e3c3;
+  margin: 0 6px;
+}
+#command #actions:has(#ok:not([hidden])) {
+  width: max-content;
+  max-width: 98vw;
+  align-items: center;
+}
+#command #actions:has(#ok:not([hidden])) button {
+  padding: 7px 11px;
+}
+
+body.surveying #command #cameraRail,
+body:has(#command #ok:not([hidden])) #command #cameraRail {
+  visibility: hidden;
+}
+
+@media (max-height: 480px) and (min-width: 691px) {
+  body:has(#roadShelf:not([hidden])) #command #tools {
+    visibility: hidden;
+  }
+  body:has(#command) #roadShelf {
+    bottom: 9px;
+  }
+  body:has(#command):has(#roadShelf:not([hidden])) output:not(.property) {
+    bottom: 109px !important;
+  }
+  body:has(#roadShelf:not([hidden])) #command #actions:has(#ok:not([hidden])) {
+    bottom: 12px;
+  }
+  body:has(#command #ok:not([hidden])):has(#roadShelf:not([hidden]))
+    output:not(.property) {
+    bottom: 64px !important;
+  }
+  body.surveying:has(#command):has(#roadShelf:not([hidden]))
+    output:not(.property) {
+    bottom: 12px !important;
+  }
+}
+#command #tools button[aria-pressed="true"] {
+  border-radius: 16px !important;
+  outline: none;
+}

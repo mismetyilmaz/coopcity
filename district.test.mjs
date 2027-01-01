@@ -165,7 +165,7 @@ test("Yapı görünümü tekrar yüklemede ve uzaklık değişiminde korunur", (
   assert.ok(heights.size >= 3);
 });
 test("Araç geometrilerinde geçersiz koordinat yok, modeller tekerlek üzerinde durur", () => {
-  assert.equal(shells.length, 3);
+  assert.equal(shells.length, 4);
   for (const mesh of shells) {
     mesh.computeBoundingBox();
     assert.ok(mesh.attributes.position.array.every(Number.isFinite));

@@ -1,3 +1,4 @@
+import { survey, type Stroke } from "./survey.ts";
 import { allowed } from "./boulevard.ts";
 import { settle, type Story } from "./story.ts";
 import { shop, progression } from "./config.ts";
@@ -59,6 +60,7 @@ export type Build = {
   end?: Point;
   zFirst?: boolean;
   alignment?: Alignment;
+  stroke?: Stroke;
   lift?: Lift;
   widen?: boolean;
   road?: Road;
@@ -551,7 +553,7 @@ function basePlan(city: City, c: Build, owner?: string) {
     shape &&
     (c.lift ||
       c.widen ||
-      (c.road && c.road !== "street") ||
+      (c.road && c.road !== "street" && (!c.stroke || shape === "circle")) ||
       !["free", "arc", "circle"].includes(shape))
   )
     return result("bounds");
@@ -616,7 +618,9 @@ function basePlan(city: City, c: Build, owner?: string) {
   }
   if (type === "road") {
     if (shape) {
-      cells = trace(at, end, shape === "arc");
+      cells = c.stroke
+        ? survey(c.stroke, at, end)
+        : trace(at, end, shape === "arc");
       if (!cells.length || new Set(cells.map(key)).size !== cells.length)
         return result("traceLength");
       if (cells.some((q) => !valid(q) || valid(q)?.water))
@@ -626,7 +630,9 @@ function basePlan(city: City, c: Build, owner?: string) {
           const p = board[key(q)];
           return (
             p &&
-            (p.kind !== "road" || p.span || fixed(q) || p.road !== "street")
+            (p.kind !== "road" ||
+              p.span ||
+              (c.stroke ? p.circle : fixed(q) || p.road !== "street"))
           );
         })
       )
@@ -793,7 +799,7 @@ function basePlan(city: City, c: Build, owner?: string) {
       }
     }
     for (let i = 1; i < cells.length; i++) connect(cells[i - 1], cells[i]);
-    if (!shape)
+    if (!shape || (c.stroke && cells.length === 1))
       for (const i of new Set([0, cells.length - 1])) {
         const p = cells[i];
         if (city.board[key(p)] || board[key(p)].kind !== "road") continue;

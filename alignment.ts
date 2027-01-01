@@ -161,7 +161,9 @@ export function validAlignment(board: Board) {
     if (
       !p.trace ||
       p.kind !== "road" ||
-      p.road !== "street" ||
+      !p.road ||
+      !Object.hasOwn(roads, p.road) ||
+      (p.circle && p.road !== "street") ||
       p.span ||
       fixed(p) ||
       !p.ports ||

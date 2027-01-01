@@ -10,7 +10,7 @@ const labels = {
   local: "Sokak",
   main: "Ana yol",
   paths: "Yaya ve bisiklet",
-  shape: "Çizim",
+  shape: "Kavşak",
   bridge: "Köprü",
   tunnel: "Tünel",
   edit: "Genişlet",
@@ -65,6 +65,7 @@ export function roadShelf(apply: (s: Selection) => void, cancel: () => void) {
   root.setAttribute("aria-label", "Yol yapımı");
   document.body.append(root);
   let current: Selection = { road: "street" };
+  let curved = false;
   function render(page: Page, activate = false) {
     const choices: {
       id: string;
@@ -78,7 +79,7 @@ export function roadShelf(apply: (s: Selection) => void, cancel: () => void) {
       local: "Başlangıçtan bitişe sürükle",
       main: "Ana arterler ve tek yönlü caddeler",
       paths: "Motorlu taşıtlara kapalı",
-      shape: "İki şeritli yol çizimi",
+      shape: "Dönel kavşak için merkez noktayı seç",
       bridge: "Düz hat çiz · Her iki uçta üçer kare rampa",
       tunnel: "7–32 kare düz çiz · Girişleri boş bırak",
       edit: "Mevcut yol üzerinde sürükle · Fiyat farkı alınır",
@@ -107,15 +108,19 @@ export function roadShelf(apply: (s: Selection) => void, cancel: () => void) {
         choices.push({
           id: "way-" + k,
           label: names[k],
-          sub: rate + " ₺ / kare",
+          sub: rate + " ₺ / birim",
           svg: thumbnail(k),
-          pick: { road: k, upgrade },
+          pick: {
+            road: k,
+            upgrade,
+            alignment: !upgrade && curved ? "arc" : undefined,
+          },
         });
       }
     } else {
       const entries: readonly (Path | Structure)[] =
         page === "shape"
-          ? ["free", "arc", "circle"]
+          ? ["circle"]
           : page === "bridge"
             ? ["raise", "lower", "dismantle"]
             : ["bore", "unbore"];
@@ -137,11 +142,11 @@ export function roadShelf(apply: (s: Selection) => void, cancel: () => void) {
           sub: path
             ? k === "circle"
               ? config.rotary + " ₺"
-              : "10 ₺ / kare"
+              : "10 ₺ / birim"
             : k === "bore"
               ? config.tunnel + roads.street.cost + " ₺ / iç kare"
               : k === "raise"
-                ? "+" + config.viaduct + " ₺ / kare"
+                ? "+" + config.viaduct + " ₺ / birim"
                 : "Mevcut hat",
           svg: `<svg viewBox="0 0 80 44"><path d="${icons[k]}" stroke="currentColor" fill="none" stroke-width="3"/></svg>`,
           pick: path
@@ -159,6 +164,17 @@ export function roadShelf(apply: (s: Selection) => void, cancel: () => void) {
       root.querySelector<HTMLButtonElement>("#" + id)!;
     for (const p of Object.keys(labels) as Page[])
       find("roads-" + p).onclick = () => render(p, true);
+    if (page === "local" || page === "main" || page === "paths") {
+      root.querySelector(".roadHint")!.outerHTML =
+        `<div class="geometryModes"><button id="lineMode" aria-pressed="${!curved}"><svg viewBox="0 0 32 20"><path d="M3 17L29 3"/></svg>Serbest</button><button id="curveMode" aria-pressed="${curved}"><svg viewBox="0 0 32 20"><path d="M3 17Q9 -3 29 8"/></svg>Viraj</button><span>${curved ? "Çizerken tekerlekle kavisi değiştir" : "Başlangıçtan bitişe sürükle"}</span></div>`;
+      for (const id of ["lineMode", "curveMode"])
+        find(id).onclick = () => {
+          curved = id === "curveMode";
+          current = { ...current, alignment: curved ? "arc" : undefined };
+          apply(current);
+          render(page);
+        };
+    }
     find("endRoad").onclick = cancel;
     for (const c of choices)
       find(c.id).onclick = () => {
@@ -179,6 +195,7 @@ export function roadShelf(apply: (s: Selection) => void, cancel: () => void) {
       root.hidden = true;
     },
     open() {
+      curved = false;
       current = { road: "street" };
       apply(current);
       root.hidden = false;
