@@ -68,7 +68,7 @@ export function commandCenter() {
   document.body.innerHTML = `<div id="command"><header id="identity">${emblem}<div><strong>${tr.title}</strong><span id="tier"></span><i id="growth"><i></i></i></div></header>
  <aside id="system">${control("chatButton")}</aside>
  <nav id="infoRail" aria-label="Şehir bilgileri"></nav>
- <section id="settingsControls" hidden><div><button id="audio"></button>${control("help")}</div><div>${control("home")}${control("left")}${control("right")}${control("plus")}${control("minus")}</nav>
+ <section id="settingsControls" hidden><div><button id="audio"></button>${control("help")}</div><div>${control("home")}${control("left")}${control("right")}${control("plus")}${control("minus")}</div></section>
  <section id="tools" aria-label="Şehir araçları">${trays.map((t) => `<div class="tray">${t.map(tool).join("")}</div>`).join("")}<div id="specialTools" hidden>${["catalog", "quick-shops", "industry"].map(tool).join("")}</div></section>
  <div id="statusBar"><div id="purse" title="Şehir kasası"><span>Kasa</span><small>${tr.region}</small></div></div>
  <div id="actions"><input type="range" id="curvature" min="-62" max="62" aria-label="Viraj eğriliği" hidden><button id="multi" hidden></button><button id="turn">↻ ${ui.turn}</button><button id="ok">${ui.ok}</button></div></div>
