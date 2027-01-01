@@ -1252,3 +1252,10 @@ export const ix = {
   maintenance: "Günlük bakım",
   benefit: "Vergi bonusu",
 };
+
+export const fullscreenText = {
+  enter: "Tam ekran",
+  exit: "Tam ekrandan çık",
+  unsupported: "Tarayıcın bu sayfada tam ekranı desteklemiyor. iPhone’da Safari’nin Paylaş menüsünden Ana Ekrana Ekle seçeneğini deneyebilirsin.",
+  denied: "Tam ekran değiştirilemedi. Tarayıcının tam ekran izinlerini kontrol et.",
+};

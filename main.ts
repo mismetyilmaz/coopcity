@@ -1,3 +1,4 @@
+import { mountFullscreen } from "./fullscreen";
 import {
   parcel as parcelIndex,
   snapRoad,
@@ -3568,6 +3569,7 @@ cameraBtn.title = sc.camera;
 cameraBtn.setAttribute("aria-label", sc.camera);
 cameraBtn.innerHTML = symbol("cameraMenu");
 el("cameraRail").prepend(cameraBtn);
+mountFullscreen(el("cameraRail"));
 const views = document.createElement("dialog");
 views.id = "views";
 const controls = document.createElement("div");

@@ -1,6 +1,8 @@
 import { tr, ui } from "./tr";
 export const emblem = `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><path fill="#0a2531" stroke="#ffc974" stroke-width="2.5" d="M32 2 59 17v29L32 62 5 46V17Z"/><circle cx="39" cy="21" r="9" fill="#ffca78"/><path fill="#68dec7" d="M12 39V28l7-4v12l4-1V17l7-5v22l4 1V25l6 3v9l5 1v-9l7-4v16Q35 30 12 39"/><path d="M10 42q15-8 39 1Q35 42 28 45q-6 3 9 5l-6 5Q10 49 25 43Q28 41 37 41Q24 38 10 42" fill="#fff9e5"/></svg>`;
 const symbols: Record<string, string> = {
+  fullscreen: "M9 3H3v6m12-6h6v6M3 15v6h6m6 0h6v-6",
+  shrink: "M3 9h6V3m6 0v6h6M3 15h6v6m6 0v-6h6",
   chatButton: "M3 4h18v13H10l-5 4v-4H3ZM7 9h10M7 12h6",
   help: "M9 8c0-5 8-5 7 0 0 2-4 3-4 6m0 3v1M12 2a10 10 0 1 1-.01 0",
   left: "M2 10a10 7 0 1 1 2 6M2 4v6h6",
