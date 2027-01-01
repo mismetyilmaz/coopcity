@@ -6,7 +6,7 @@ body #coop.lobby[data-page="home"]::backdrop {
   background:
     linear-gradient(90deg, #060d15f2 0, #060d15c9 26%, #060d1552 52%, #060d1500 76%),
     linear-gradient(0deg, #060d15a6, #060d1500 34%),
-    url("/vista.jpg") 62% center/cover;
+    url("/vista-evening.jpg") 62% center/cover;
   backdrop-filter: none;
 }
 body#city #coop.lobby[data-page="home"] {
@@ -97,7 +97,7 @@ body#city #coop.lobby[data-page="home"].returning form #continue:hover {
   body.opening #coop.lobby::backdrop {
     background:
       linear-gradient(0deg, #060d15f7 12%, #060d15b8 55%, #060d1540),
-      url("/vista.jpg") 66% center/cover;
+      url("/vista-evening.jpg") 66% center/cover;
   }
   body#city #coop.lobby[data-page="home"] {
     width: auto;

@@ -23,7 +23,7 @@ body #panel .heading button {
 body #coop.lobby[data-page="home"]::backdrop {
   background:
     linear-gradient(90deg, #061c29f7 0%, #071d29cb 32%, #081c280a 85%),
-    url("/vista.jpg") center/cover;
+    url("/vista-evening.jpg") center/cover;
 }
 body #coop.lobby[data-page="home"] {
   margin: auto auto auto 8vw;

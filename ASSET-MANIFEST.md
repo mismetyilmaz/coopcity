@@ -2,7 +2,7 @@
 
 ## Kıyıpark
 
-Yeni şehir arması ve araç ikonları `public/city.svg` ile `command.ts` içinde çizildi. Ana menünün `public/vista.jpg` arka planı Çiykent oyun içi görüntüsünden alındı. Kıyıpark haritası `node riverside.mjs` komutuyla yeniden oluşturulabilir. Taşıtlar, yaya gövdeleri ve ağaç dalları çalışma sırasında geometriden üretilir.
+Yeni şehir arması ve araç ikonları `public/city.svg` ile `command.ts` içinde çizildi. Ana menünün `public/vista-evening.jpg` arka planı Çiykent oyun içi görüntüsünden alındı. Kıyıpark haritası `node riverside.mjs` komutuyla yeniden oluşturulabilir. Taşıtlar, yaya gövdeleri ve ağaç dalları çalışma sırasında geometriden üretilir.
 
 ## Yeni dış kaynaklar
 
