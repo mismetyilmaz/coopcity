@@ -88,7 +88,7 @@ try {
         () => JSON.parse(localStorage.solo45).city.board["2,0"]?.tunnel,
       );
     assert.equal(await check(), true, await p.locator("output").innerText());
-    await press("cancel");
+    await press("move");
     await p.screenshot({ path: "portal" + width + ".png" });
     await press("layers");
     await press("map-tunnel");
@@ -105,7 +105,7 @@ try {
       await press("ok");
     }
     assert.equal(await check(), undefined);
-    await press("cancel");
+    await press("move");
     await press("undo");
     assert.equal(await check(), true);
     await press("undo");

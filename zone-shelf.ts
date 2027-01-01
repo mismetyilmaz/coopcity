@@ -40,7 +40,6 @@ export const least = (use: number) => {
 };
 export function zoneShelf(
   pick: (use: number, brush: Brush, size: number) => void,
-  close: () => void,
   special: HTMLElement[],
 ) {
   const root = document.createElement("div");
@@ -51,7 +50,7 @@ export function zoneShelf(
   root.innerHTML = `<nav class="roadNav"></nav><button id="endZone" aria-label="Kapat">×</button><div class="zoneList"></div><div class="geometryModes"><div class="zoneModes"></div><div class="zoneSizes" role="group" aria-label="Fırça boyu"></div><span class="zoneNote"></span><div class="special"><b>Özel yapı</b></div></div>`;
   const q = <E extends HTMLElement>(s: string) => root.querySelector<E>(s)!;
   q(".special").append(...special);
-  q("#endZone").onclick = close;
+  q("#endZone").onclick = () => { root.hidden = true; };
   let sector: Sector = "homes",
     use = 0,
     brush: Brush = "paint",

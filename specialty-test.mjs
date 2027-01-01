@@ -121,7 +121,7 @@ try {
       (s) => document.querySelector("header small").innerText !== s,
       before,
     );
-    await p.click("#cancel");
+    await p.click('#move[data-cancel="true"]');
     console.log(kind, "built");
   }
   await p.click("#online");

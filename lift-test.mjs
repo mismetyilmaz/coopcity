@@ -86,7 +86,7 @@ try {
         () => JSON.parse(localStorage.solo45).city.board["2,0"]?.span?.x,
       );
     assert.equal(await check(), 10, await p.locator("output").innerText());
-    await press("cancel");
+    await press("move");
     await p.screenshot({ path: "lift" + width + ".png" });
     await press("road");
     await press("roads-bridge");
@@ -97,7 +97,7 @@ try {
       await press("ok");
     }
     assert.equal(await check(), undefined);
-    await press("cancel");
+    await press("move");
     await press("undo");
     assert.equal(await check(), 10);
     await press("undo");

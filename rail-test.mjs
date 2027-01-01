@@ -98,7 +98,7 @@ try {
         track,
         await p.innerText("output"),
       );
-      await press("cancel");
+      await press("move");
       await menu();
       await press("build-" + station);
       const dest = point(2, z * 2);
@@ -119,7 +119,7 @@ try {
         station,
         await p.innerText("output"),
       );
-      await press("cancel");
+      await press("move");
     }
     await p.screenshot({ path: "trains" + width + ".png" });
     await menu();

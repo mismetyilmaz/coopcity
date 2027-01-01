@@ -80,7 +80,7 @@ try {
       document.querySelector("output").innerText.includes("13 yol karesi"),
     );
     await p.screenshot({ path: "walk" + width + ".png" });
-    await p.tap("#cancel");
+    await p.tap('#move[data-cancel="true"]');
     console.log(width, "market preview");
   }
   assert.deepEqual(errors, []);

@@ -1086,8 +1086,9 @@ body#city.zoning #tools #move {
 body#city.zoning canvas {
   cursor: crosshair;
 }
-body#city.zoning #cancel {
-  display: none;
+body#city #tools #move[data-cancel="true"] {
+  background: #713942;
+  color: #fff;
 }
 
 /* ---- Happiness ---- */

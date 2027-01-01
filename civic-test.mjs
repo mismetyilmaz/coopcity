@@ -87,7 +87,7 @@ try {
   await b.locator("#proposal-airport").scrollIntoViewIfNeeded();
   await b.screenshot({ path: "projects844.png" });
   await b.tap("#proposal-airport");
-  await b.waitForSelector("#cancel");
+  await b.waitForSelector('#move[data-cancel="true"]');
   assert.deepEqual(errors, []);
   console.log("PASS 1200 390 844");
 } finally {

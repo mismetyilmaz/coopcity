@@ -59,7 +59,7 @@ function thumbnail(k: Road) {
   ).join("");
   return `<svg viewBox="0 0 80 44"><g transform="translate(${44 - w / 2},-3) skewX(-15)"><rect width="${w + 6}" x="-3" height="50" fill="#9e9f99"/><rect width="${w}" height="50" fill="${k === "cycle" ? "#377f80" : k === "walkway" ? "#c1ab90" : "#495056"}"/>${lines}${Array.from({ length: n }, (_, i) => `<path transform="translate(${((i + 0.5) * w) / n} 25) rotate(${!r.one && i < n / 2 && r.lanes ? 180 : 0})" d="M0 8V-7M-2.8 -3L0 -7L2.8 -3" stroke="#e9edef" fill="none" stroke-width="1.35"/>`).join("")}${k === "grove" ? [0, w].map((x) => [9, 26, 43].map((y) => `<circle cx="${x}" cy="${y}" r="5.8" fill="#72985a" stroke="#415f42"/>`).join("")).join("") : ""}</g></svg>`;
 }
-export function roadShelf(apply: (s: Selection) => void, cancel: () => void) {
+export function roadShelf(apply: (s: Selection) => void) {
   const root = document.createElement("div");
   root.id = "roadShelf";
   root.hidden = true;
@@ -164,7 +164,7 @@ export function roadShelf(apply: (s: Selection) => void, cancel: () => void) {
       current = choices[0].pick;
       apply(current);
     }
-    root.innerHTML = `<div class="roadNav">${(Object.keys(labels) as Page[]).map((k) => `<button id="roads-${k}" aria-pressed="${page === k}">${labels[k]}</button>`).join("")}</div><button aria-label="Yol aracını kapat" id="endRoad">×</button><div class="roadList">${choices.map(({ id, svg, label, sub, pick }) => `<button id="${id}" aria-pressed="${current.road === pick.road && !!current.upgrade === !!pick.upgrade && current.alignment === pick.alignment && current.lift === pick.lift}">${svg}<span>${label}<small>${sub}</small></span></button>`).join("")}</div><div class="roadHint">${hint[page]}</div>`;
+    root.innerHTML = `<div class="roadNav">${(Object.keys(labels) as Page[]).map((k) => `<button id="roads-${k}" aria-pressed="${page === k}">${labels[k]}</button>`).join("")}</div><button aria-label="Yol menüsünü kapat" id="endRoad">×</button><div class="roadList">${choices.map(({ id, svg, label, sub, pick }) => `<button id="${id}" aria-pressed="${current.road === pick.road && !!current.upgrade === !!pick.upgrade && current.alignment === pick.alignment && current.lift === pick.lift}">${svg}<span>${label}<small>${sub}</small></span></button>`).join("")}</div><div class="roadHint">${hint[page]}</div>`;
     const find = (id: string) =>
       root.querySelector<HTMLButtonElement>("#" + id)!;
     for (const p of Object.keys(labels) as Page[])
@@ -180,7 +180,7 @@ export function roadShelf(apply: (s: Selection) => void, cancel: () => void) {
           render(page);
         };
     }
-    find("endRoad").onclick = cancel;
+    find("endRoad").onclick = () => { root.hidden = true; };
     for (const c of choices)
       find(c.id).onclick = () => {
         current = c.pick;

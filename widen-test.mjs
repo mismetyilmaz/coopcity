@@ -108,7 +108,7 @@ try {
       "boulevard",
       "street",
     ]);
-    await press("cancel");
+    await press("move");
     await p.screenshot({ path: "wide" + width + ".png" });
     await press("undo");
     assert((await check()).every((x) => x === "street"));

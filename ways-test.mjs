@@ -97,7 +97,7 @@ try {
       }
       const item = (await check())[id];
       assert(item?.road === tool, tool + " " + (await p.innerText("output")));
-      await press("cancel");
+      await press("move");
     }
     await p.screenshot({ path: "ways" + width + ".png" });
     for (let j = 0; j < 4; j++) await press("undo");

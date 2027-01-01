@@ -159,7 +159,7 @@ try {
     { timeout: 15000 },
   );
   console.log("second");
-  await p.click("#cancel");
+  await p.click('#move[data-cancel="true"]');
   await p.mouse.click(600 - 6 * u, y(9, -7));
   await p.waitForSelector("#propertyAction");
   assert.equal(await p.locator("#incident[open]").count(), 0);

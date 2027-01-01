@@ -83,7 +83,7 @@ try {
     assert.equal(await p.locator(".lotCard").count(), 10);
     await p.screenshot({ path: "plants" + width + ".png" });
     await press("lot-pasture");
-    await press("cancel");
+    await press("move");
     console.log(width, "PASS");
   }
   assert.deepEqual(errors, []);

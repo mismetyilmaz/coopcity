@@ -71,6 +71,19 @@ export function commandCenter() {
  <nav id="cameraRail" aria-label="Kamera">${control("home")}${control("left")}${control("right")}${control("plus")}${control("minus")}</nav>
  <section id="tools" aria-label="Şehir araçları">${trays.map((t) => `<div class="tray">${t.map(tool).join("")}</div>`).join("")}<div id="specialTools" hidden>${["catalog", "quick-shops", "industry"].map(tool).join("")}</div></section>
  <div id="statusBar"><div id="purse" title="Şehir kasası"><span>Kasa</span><small>${tr.region}</small></div></div>
- <div id="actions"><input type="range" id="curvature" min="-62" max="62" aria-label="Viraj eğriliği" hidden><button id="multi" hidden></button><button id="turn">↻ ${ui.turn}</button><button id="cancel">${ui.cancel}</button><button id="ok">${ui.ok}</button></div></div>
+ <div id="actions"><input type="range" id="curvature" min="-62" max="62" aria-label="Viraj eğriliği" hidden><button id="multi" hidden></button><button id="turn">↻ ${ui.turn}</button><button id="ok">${ui.ok}</button></div></div>
  <output></output><dialog>${tr.help}<p>${navigator.maxTouchPoints ? tr.mobile : tr.desktop}</p><button>${tr.close}</button></dialog>`;
+}
+
+export function updateMoveButton(cancel: boolean) {
+  const button = document.getElementById("move")!;
+  if (button.dataset.cancel === String(cancel)) return;
+  button.dataset.cancel = String(cancel);
+  const label = cancel ? ui.cancel : tools[0][1];
+  button.title = label + " [1]";
+  button.setAttribute("aria-label", label);
+  button.querySelector("span")!.textContent = label;
+  button.querySelector("svg")!.innerHTML = cancel
+    ? '<path d="M7 7L25 25M25 7L7 25" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>'
+    : drawings.move;
 }

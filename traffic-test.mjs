@@ -72,7 +72,7 @@ try {
       "parking",
       await p.innerText("output"),
     );
-    await press("cancel");
+    await press("move");
     await p.screenshot({ path: "traffic" + width + ".png" });
     await press("undo");
     assert(!(await check())["8,-1"]);

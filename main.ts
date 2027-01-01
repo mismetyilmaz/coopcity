@@ -150,7 +150,7 @@ import "./control.css";
 import "./construction.css";
 import { roadShelf } from "./road-shelf";
 import { ix } from "./tr";
-import { commandCenter, symbol } from "./command";
+import { commandCenter, symbol, updateMoveButton } from "./command";
 import "./metropolis.css";
 import "./skin.css";
 import { moodCard } from "./mood-card";
@@ -624,7 +624,6 @@ const shelf = roadShelf(
     turn = 0;
     choose("road");
   },
-  () => choose("move"),
 );
 let busId = 1;
 function railPanel() {
@@ -1006,9 +1005,10 @@ const zoneTools = zoneShelf(
     zoning = use;
     brush = kind;
     brushSize = size;
+    updateMoveButton(true);
+    el("move").setAttribute("aria-pressed", "false");
     paintZones();
   },
-  () => choose("move"),
   ["catalog", "quick-shops", "industry"].map(el),
 );
 function openZoning(use?: number) {
@@ -1019,7 +1019,7 @@ function openZoning(use?: number) {
   zoneTools.open(use);
 }
 el("zoning").onclick = () =>
-  zoneTools.visible ? choose("move") : openZoning();
+  zoneTools.visible ? zoneTools.hide() : openZoning();
 /** Repaint the coloured cells and the palette after any change. */
 function paintZones() {
   paintEstates();
@@ -1860,7 +1860,7 @@ function renderPanel() {
   }
 }
 function openPanel(which: typeof mode) {
-  if (zoneTools.visible) choose("move");
+  if (zoning !== undefined) choose("move");
   if (panel.open) panel.close();
   mode = which;
   if (
@@ -2164,7 +2164,9 @@ function refresh() {
       decoration === "stop" ||
       isTrack(decoration) ||
       !!trackFor(decoration));
-  el("cancel").hidden = tool === "move";
+  const canCancel = tool !== "move" || zoning !== undefined || claiming;
+  updateMoveButton(canCancel);
+  if (canCancel) el("move").setAttribute("aria-pressed", "false");
   curvature.hidden = !(touch && draft?.stroke && alignment === "arc");
   if (!curvature.hidden) curvature.value = String(Math.round(curveBend * 100));
   el("ok").hidden = !draft || (!touch && !batch);
@@ -2551,7 +2553,6 @@ for (const k of Object.keys(buttons) as Button[])
             : choose(k);
 el("online").addEventListener("click", saveGame);
 el("turn").onclick = spin;
-el("cancel").onclick = () => choose("move");
 el("multi").onclick = () => {
   batch = batch ? undefined : [];
   draft = null;

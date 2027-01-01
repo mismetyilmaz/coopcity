@@ -38,7 +38,7 @@ try {
   await p.click("#catalog");
   await p.click("#lot-house");
   for (const x of [14, 13]) for (const z of [-2, 1]) await put(x, z);
-  await p.click("#cancel");
+  await p.click('#move[data-cancel="true"]');
   assert.equal(await p.locator("#pins .mood").count(), 4);
   await p.screenshot({ path: "mood43.png" });
   await p.click("#expand-east");

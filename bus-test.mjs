@@ -80,7 +80,7 @@ try {
       await press("ok");
     }
     assert.equal((await check())["11,1"]?.bus, 2, await p.innerText("output"));
-    await press("cancel");
+    await press("move");
     await p.screenshot({ path: "bus" + width + ".png" });
     await menu();
     assert.match(await p.innerText("#bus-2"), /Seferde/);
