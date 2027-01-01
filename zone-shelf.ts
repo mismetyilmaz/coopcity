@@ -31,7 +31,7 @@ const skyline: Record<number, string> = {
 const modes: Record<Brush, [string, string]> = {
   paint: ["Fırça", "M4 16q4-9 10-5t10-6"],
   area: ["Alan", "M5 3h18v12H5z"],
-  fill: ["Yol boyu doldur", "M2 15h24M5 11V4h5v7M12 11V4h5v7M19 11V4h5v7"],
+  fill: ["Yol boyu", "M2 15h24M5 11V4h5v7M12 11V4h5v7M19 11V4h5v7"],
 };
 /** "2×2": the least land one building of this zone needs. */
 export const least = (use: number) => {
@@ -47,7 +47,7 @@ export function zoneShelf(
   root.hidden = true;
   root.setAttribute("aria-label", "İmar");
   document.body.append(root);
-  root.innerHTML = `<nav class="roadNav"></nav><button id="endZone" aria-label="Kapat">×</button><div class="zoneList"></div><div class="geometryModes"><div class="zoneModes"></div><div class="zoneSizes" role="group" aria-label="Fırça boyu"></div><span class="zoneNote"></span><div class="special"><b>Özel yapı</b></div></div>`;
+  root.innerHTML = `<nav class="roadNav"></nav><button id="endZone" aria-label="Kapat">×</button><div class="zoneList"></div><div class="geometryModes"><div class="zoneModes"></div><div class="zoneSizes" role="group" aria-label="Fırça boyu"></div><span class="zoneNote"></span><div class="special"><b>Tek yapı</b></div></div>`;
   const q = <E extends HTMLElement>(s: string) => root.querySelector<E>(s)!;
   q(".special").append(...special);
   q("#endZone").onclick = () => { root.hidden = true; };
@@ -111,7 +111,7 @@ export function zoneShelf(
       };
     const sizes = q(".zoneSizes");
     sizes.hidden = brush !== "paint";
-    sizes.innerHTML = [1, 2, 3]
+    sizes.innerHTML = "<b>Boyut</b>" + [1, 2, 3]
       .map((n) => `<button data-size="${n}" aria-pressed="${size === n}" aria-label="${n * 2 - 1} kare">${n * 2 - 1}</button>`)
       .join("");
     for (const b of sizes.querySelectorAll<HTMLButtonElement>("button"))

@@ -650,12 +650,12 @@ body#city :is(:is(#roadShelf, #zoneShelf):not([hidden]), #panel:is([data-view="c
   translate: -50% 0;
   margin: 0;
   width: min(1120px, 100vw - 160px);
-  max-width: none;
+  max-width: var(--palette-limit, none);
   max-height: none;
   padding: 0;
   display: block;
   overflow: hidden;
-  background: var(--bar);
+  background: #1b2733;
   color: var(--text);
   border: 1px solid var(--edge);
   border-radius: 12px;
@@ -871,15 +871,19 @@ body#city .lotCard .star:is(:hover, [aria-pressed="true"]) {
   color: var(--gold);
 }
 body#city #roadShelf {
-  width: min(900px, 96vw);
+  --palette-limit: 760px;
 }
 body#city .roadNav {
-  padding-right: 50px;
+  margin-right: 46px;
+  padding: 4px 5px;
+  scroll-padding-inline: 5px;
 }
 body#city :is(#endRoad, #endZone) {
   position: absolute;
-  top: 6px;
-  right: 8px;
+  top: 3px;
+  right: 4px;
+  width: 36px;
+  height: 36px;
 }
 body#city :is(.roadList, .zoneList) button {
   flex: 0 0 158px;
@@ -960,7 +964,7 @@ body#city .geometryModes span {
 
 /* ---- Zoning ---- */
 body#city #zoneShelf {
-  width: min(980px, 96vw);
+  --palette-limit: 920px;
 }
 body#city #zoneShelf .roadNav button {
   position: relative;
@@ -1999,3 +2003,106 @@ body#city output.property > button, body#city output.property #editTools { margi
 }
 .fact .supplyPath li[aria-current] { background: #1a393b; color: #79ecc2; }
 .fact .supplyPath b { text-align: right; }
+
+/* Compact construction palettes. Keep the close target outside the scrolling tabs. */
+body#city :is(#zoneShelf, #roadShelf) .roadNav button,
+body#city #panel[data-view="decor"] .greenTabs button,
+body#city #panel[data-view="catalog"] .subs button {
+  padding-inline: 9px;
+  font-size: 12px;
+  height: 34px;
+  min-height: 0;
+}
+body#city :is(#zoneShelf, #roadShelf) :is(.zoneList, .roadList),
+body#city #panel[data-view="decor"] .greenCards,
+body#city #panel[data-view="catalog"] .lots {
+  min-height: 0;
+  padding: 2px 7px 6px;
+  gap: 6px;
+}
+body#city #roadShelf .roadList button {
+  flex-basis: 124px;
+  padding: 5px;
+  gap: 4px;
+}
+body#city #zoneShelf .zoneList button {
+  flex-basis: 119px;
+  padding-bottom: 5px;
+}
+body#city :is(#zoneShelf, #roadShelf) :is(.zoneList, .roadList) svg {
+  height: 42px;
+  margin-bottom: 0;
+}
+body#city :is(.zoneList, .roadList) button span { font-size: 12px; }
+body#city .roadList small { font-size: 11.5px; }
+body#city .zoneList button :is(span, small) { padding: 0 6px; }
+body#city :is(#zoneShelf, #roadShelf) .geometryModes {
+  min-height: 0;
+  padding: 3px 5px;
+  gap: 4px;
+}
+body#city :is(#zoneShelf, #roadShelf) .geometryModes button {
+  justify-content: center;
+  min-height: 0;
+  height: 34px;
+  font-size: 12px;
+  gap: 4px;
+  padding: 0 7px;
+}
+body#city #zoneShelf .geometryModes .zoneSizes button { min-width: 32px; padding: 0; }
+body#city #zoneShelf .geometryModes :is(.zoneModes, .zoneSizes, .special) {
+  background: #0d182466;
+  border: 0;
+  border-radius: 8px;
+  padding: 0;
+}
+body#city #zoneShelf .geometryModes b {
+  display: block;
+  margin: 0 3px 0 7px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--secondary);
+}
+body#city #zoneShelf .special button { min-width: 36px; width: auto; }
+body#city #zoneShelf .zoneNote { font-size: 11.5px; min-width: 0; }
+body#city #panel[data-view="decor"] .greenTabs {
+  padding: 5px;
+  margin-right: 49px;
+}
+body#city #panel[data-view="decor"] .heading { font-size: 0; }
+body#city #panel[data-view="decor"] > p { padding: 5px 9px; font-size: 12px; }
+body#city .greenCards button { flex-basis: 89px; padding: 6px 4px; gap: 2px; font-size: 12px; }
+body#city .greenCards span { font-size: 23px; }
+body#city .lotCard > button:first-child { height: 132px; gap: 2px; padding-bottom: 5px; }
+body#city .lotCard .model { width: 76px; height: 63px; }
+body#city .lotCard button div { font-size: 12.5px; }
+body#city .lotCard em { font-size: 11.5px; }
+body#city #panel[data-view="catalog"] .subs { padding: 4px 7px; }
+body#city #panel:is([data-view="transit"],[data-view="rail"]) { padding: 12px; font-size: 14px; }
+body#city #panel .busList { gap: 4px; margin: 6px 0; }
+body#city #panel .busList button { min-height: 48px; padding: 6px; font-size: 13px; }
+body#city #panel .busList strong { width: 30px; height: 30px; font-size: 16px; }
+@media (max-width: 700px) {
+  body#city #zoneShelf .zoneModes { width: 100%; }
+  body#city #zoneShelf .zoneModes button { flex: 1; padding: 0 2px; }
+  body#city #zoneShelf .special { margin-left: auto; }
+  body#city #zoneShelf .special button { min-width: 33px; width: 33px; }
+  body#city #zoneShelf .geometryModes b { margin-inline: 4px 0; }
+  body#city #zoneShelf .zoneNote { display: none; }
+  body#city #roadShelf .geometryModes button { flex: 1; }
+}
+@media (max-width: 350px) {
+  body#city #zoneShelf .geometryModes .special b { display: none; }
+}
+@media (max-height: 520px) {
+  body#city :is(#zoneShelf, #roadShelf) :is(.zoneList, .roadList) svg { height: 27px; }
+  body#city .lotCard > button:first-child { height: 101px; }
+  body#city .lotCard .model { width: 46px; height: 38px; }
+}
+body#city #zoneShelf .special svg { flex: none; }
+@media (max-width: 960px), (max-height: 520px) {
+  body#city #zoneShelf .special span { display: none; }
+}
+@media (max-width: 360px) {
+  body#city #zoneShelf .roadNav button { padding-inline: 5px; }
+}

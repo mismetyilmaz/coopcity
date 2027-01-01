@@ -29,6 +29,10 @@ try {
         ["zoning", "zone-0", "endZone", "zoneShelf"],
       ]) {
         click(tool);
+        const nav = get(shelf).querySelector(".roadNav");
+        const closeBox = get(close).getBoundingClientRect();
+        expect(nav.getBoundingClientRect().right <= closeBox.left, tool + " sekmeler kapatma düğmesiyle çakışıyor");
+        expect(document.elementFromPoint(closeBox.x + closeBox.width / 2, closeBox.y + closeBox.height / 2) === get(close), close);
         const pick = choice ?? document.querySelector(".roadList button:nth-child(2)").id;
         click(pick);
         click(close);
