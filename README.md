@@ -403,7 +403,7 @@ Hedef genişlikteki kareler ücretsiz geçilir. Mevcut yönler, bağlantılar ve
 
 ## 5.6b • Üst geçitler
 
-**Yol → Üst geçit → Yükselt** ile düz bir hat üzerinde 7–32 kare sürükle. Her uçta üç kareyi yaklaşım ve rampaya ayır. Örneğin dokuz karelik bir çizginin tam ortasından başka bir yol geçebilir. Dokunmatik ekranda önizlemeyi **Onayla** ile tamamla.
+**Yol → Üst geçit → Yükselt** ile düz bir hat üzerinde 5–32 kare sürükle. 5–6 karelik geçitlerde her uçta iki, daha uzun geçitlerde üç kareyi yaklaşım ve rampaya ayır. Örneğin dokuz karelik bir çizginin tam ortasından başka bir yol geçebilir. Dokunmatik ekranda önizlemeyi **Onayla** ile tamamla.
 
 - Yükseltme tek katlı ve çift yönlü 1 + 1 yollarda kullanılabilir. Boş araziye çizebilir veya kendi isimsiz düz yolunu yükseltebilirsin. Su geçişinde normal yolun otomatik köprü özelliğini kullan.
 - İki uç zeminde kalır. Aradaki her kare için 40 altın ek ücret alınır. Yeni yol gereken her kareye 10 altın eklenir. Dokuz boş kare toplam 370 altına mal olur.

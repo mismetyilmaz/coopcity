@@ -6,11 +6,15 @@ import { roads, config } from "./config.ts";
 
 export type Lift = "bore" | "unbore" | "raise" | "lower" | "dismantle";
 export type Deck = { tunnel?: true; start: Point; end: Point };
-export function run(a: Point, b: Point) {
+export const minOverpass = 5;
+export const minTunnel = 7;
+// Keep one level crossing cell between the two ramps, including on short spans.
+const approach = (length: number) => length < 7 ? 2 : 3;
+export function run(a: Point, b: Point, tunnel = false) {
   const n = Math.abs(a.x - b.x) + Math.abs(a.z - b.z);
   if (
     !Number.isSafeInteger(n) ||
-    n < 6 ||
+    n + 1 < (tunnel ? minTunnel : minOverpass) ||
     n > 31 ||
     (a.x !== b.x && a.z !== b.z)
   )
@@ -31,7 +35,7 @@ export function rise(d: Deck, x: number, z: number) {
         1,
         (Math.min(Math.abs(t - d.start[axis]), Math.abs(t - d.end[axis])) -
           0.5) /
-          2,
+          (approach(Math.abs(d.end[axis] - d.start[axis]) + 1) - 1),
       ),
     )
   );
@@ -97,7 +101,7 @@ export function decks(board: Board) {
       start: { x: p.x, z: p.z },
       end: p.span,
     };
-    for (const q of run(p, p.span).slice(1, -1))
+    for (const q of run(p, p.span, p.tunnel).slice(1, -1))
       map.set(key(q), {
         ...q,
         kind: "road",
@@ -124,7 +128,7 @@ export function rampLinks(board: Board, p: Piece) {
       .filter(Boolean);
   }
   if (!p.span) return [];
-  const first = run(p, p.span)[1];
+  const first = run(p, p.span, p.tunnel)[1];
   const v = first && decks(board).get(key(first));
   return v ? [v] : [];
 }
@@ -136,7 +140,7 @@ export function validDecks(board: Board) {
       return false;
     if (!p.span) continue;
     const q = board[key(p.span)],
-      cells = run(p, p.span);
+      cells = run(p, p.span, p.tunnel);
     if (
       !cells.length ||
       p.kind !== "road" ||
@@ -148,6 +152,7 @@ export function validDecks(board: Board) {
     )
       return false;
     if (p.x > q.x || p.z > q.z) continue;
+    const ramp = approach(cells.length);
     for (const [i, c] of cells.entries()) {
       const id = key(c);
       if (seen.has(id)) return false;
@@ -157,7 +162,7 @@ export function validDecks(board: Board) {
       const old = used[id];
       if (
         old &&
-        (old.kind !== "road" || i < 3 || i >= cells.length - 3 || old.span)
+        (old.kind !== "road" || i < ramp || i >= cells.length - ramp || old.span)
       )
         return false;
     }
@@ -210,7 +215,8 @@ export function planSpan(
       const aligned = exits.some((n) => (vertical ? n.z !== c.z : n.x !== c.x));
       const across = exits.some((n) => (vertical ? n.x !== c.x : n.z !== c.z));
       if (across || (!aligned && (old.dir ?? 0) % 2 !== Number(vertical))) {
-        if (i < 3 || i >= cells.length - 3) return "liftRamp";
+        const ramp = approach(cells.length);
+        if (i < ramp || i >= cells.length - ramp) return "liftRamp";
         cost += roads.street.cost;
         continue;
       }

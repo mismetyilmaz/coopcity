@@ -61,7 +61,7 @@ import { lines, type Line } from "./transit.ts";
 import { transitText as busText } from "./tr.ts";
 import { roadside } from "./alignment.ts";
 import { tunnelOverlay } from "./tunnels.ts";
-import { decks, surfaceCells, type Lift } from "./viaduct.ts";
+import { decks, surfaceCells, minOverpass, type Lift } from "./viaduct.ts";
 import { wardUI } from "./ward-ui";
 import { middle, palette } from "./wards";
 import { joint, projectPrice } from "./config";
@@ -1837,6 +1837,7 @@ life.update(clock.motion(performance.now()));
 hud();
 
 function refresh() {
+  output.classList.remove("shortSpan");
   tunnelDraft = undefined;
   suggested = undefined;
   busPreview = undefined;
@@ -2110,6 +2111,17 @@ function refresh() {
     ).length;
     if (count) tip += " · " + ui.bridge + " × " + count;
   }
+  if (draft.lift === "raise" && draft.end) {
+    const count = 1 + Math.abs(draft.at.x - draft.end.x) + Math.abs(draft.at.z - draft.end.z);
+    if (r.error === "liftLength" && count < minOverpass) {
+      output.classList.add("shortSpan");
+      tip = tabs.flyShort + " · " + (minOverpass - count) + " " + tabs.flyMore + " (" + count + "/" + minOverpass + ")";
+      preview({}, r.cells, true, ground(city));
+      return;
+    }
+    if (r.error === "liftLength") tip = tabs.flyLength;
+    else if (!r.error) tip += " · " + count + " " + tabs.flyCells;
+  }
   if (isBore(draft.lift)) {
     tunnelDraft = {
       cells:
@@ -2357,6 +2369,11 @@ function propose(e: PointerEvent) {
           zFirst,
         }
       : null;
+  if (draft?.lift === "raise" && draft.end) {
+    const { at, end } = draft;
+    draft.end = Math.abs(end.x - at.x) >= Math.abs(end.z - at.z)
+      ? { x: end.x, z: at.z } : { x: at.x, z: end.z };
+  }
   // Streets cross water on straight bridges. Follow the main direction there.
   if (
     draft?.end &&
@@ -3162,7 +3179,7 @@ canvas.onpointerup = (e) => {
   if (anchor || (tap && tool !== "move")) {
     propose(e);
     anchor = tap = null;
-    if (draft && !touch) commit(draft);
+    if (draft && !touch && !(draft.lift === "raise" && el("ok").disabled)) commit(draft);
     return;
   }
   if (photo) {

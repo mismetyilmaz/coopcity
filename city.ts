@@ -16,6 +16,7 @@ import {
   decks,
   validDecks,
   planSpan,
+  minOverpass,
   run,
   type Lift,
   type Deck,
@@ -622,11 +623,16 @@ function basePlan(city: City, c: Build, owner?: string) {
     if (!create && ((!p?.span && !d) || below !== !!(d?.tunnel || p?.tunnel)))
       return result(below ? "tunnelPick" : "liftPick");
     const path = create
-      ? run(at, end)
+      ? run(at, end, below)
       : d
         ? run(d.start, d.end)
         : run(at, p.span!);
-    if (!path.length) return result("liftLength");
+    if (!path.length) {
+      if (c.lift === "raise" && (at.x === end.x || at.z === end.z) &&
+          Math.abs(at.x - end.x) + Math.abs(at.z - end.z) < minOverpass - 1)
+        cells = line(at, end);
+      return result("liftLength");
+    }
     cells = path;
     if (path.some((q) => !inside(city, q))) return result("area");
     if (path.some((q) => motorway(q.x, q.z))) return result("motorway");

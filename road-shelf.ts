@@ -11,7 +11,7 @@ const labels = {
   main: "Ana yol",
   paths: "Yaya ve bisiklet",
   shape: "Kavşak",
-  bridge: "Köprü",
+  bridge: tabs.fly,
   tunnel: "Tünel",
   edit: "Genişlet",
 };
@@ -85,7 +85,7 @@ export function roadShelf(apply: (s: Selection) => void) {
       main: "Ana arterler ve tek yönlü caddeler",
       paths: "Motorlu taşıtlara kapalı",
       shape: "Dönel kavşak için merkez noktayı seç",
-      bridge: "Düz hat çiz · Her iki uçta üçer kare rampa",
+      bridge: tabs.flyGuide,
       tunnel: "7–32 kare düz çiz · Girişleri boş bırak",
       edit: "Mevcut yol üzerinde sürükle · Fiyat farkı alınır",
     };

@@ -2056,3 +2056,10 @@ body#city #zoneShelf .lotCard > button:disabled .model {
   filter: saturate(.3) brightness(.8);
 }
 body#city #zoneShelf .lotCard > button:disabled em:first-of-type { color: var(--amber); }
+body#city output.shortSpan:not(.property) {
+  background: #511f2a;
+  border: 1px solid #ff8787;
+  color: #fff1ed;
+  font-weight: 650;
+  z-index: 24;
+}

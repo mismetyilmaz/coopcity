@@ -1192,7 +1192,7 @@ test("İndir kavşak yapar, sök alt yolu korur, geri al geçidi döndürür", (
 test("Rampa açıklığı, yapı çakışması ve kayıt bütünlüğü", () => {
   const c = flyCity();
   assert.equal(plan(c, { ...flyCmd, at: { x: 4, z: 0 } }).error, "liftRamp");
-  assert.equal(plan(c, { ...flyCmd, end: { x: 7, z: 0 } }).error, "liftLength");
+  assert.equal(plan(c, { ...flyCmd, end: { x: 5, z: 0 } }).error, "liftLength");
   const d = execute(c, flyCmd, "local");
   assert.equal(
     plan(d, { type: "house", at: { x: 5, z: 0 }, turn: 0 }).error,
@@ -1834,4 +1834,25 @@ test("Yağmurda şemsiyeler, geceleri araç farları", () => {
       scene.children.find((x) => x.instanceMatrix?.count === n).count,
       0,
     );
+});
+
+test("Üst geçit kısa çizgiyi gösterir, beş karede alt yola izin verir", () => {
+  const c = flyCity(), at = {x:4,z:0};
+  for (let n=1;n<5;n++) {
+    const cmd = {...flyCmd,at,end:{x:3+n,z:0}};
+    const r = plan(c,cmd);
+    assert.equal(r.error,"liftLength");
+    assert.equal(r.cells.length,n);
+    assert.equal(execute(c,cmd,"local"),c);
+  }
+  for (const x of [8,9]) {
+    const cmd = {...flyCmd,at,end:{x,z:0}};
+    const d = execute(c, cmd, "local");
+    assert.equal(decks(d.board).size,x-5);
+    assert.equal(d.board["6,0"],c.board["6,0"]);
+    assert.equal(rise(decks(d.board).get("6,0").deck,6,0),0.86);
+    assert.equal(plan(c,{...cmd,lift:"bore"}).error,"liftLength");
+    assert.deepEqual(execute(d,{type:"undo"},"local").board,c.board);
+    assert.equal(decks(restore(portable({city:d,title:"Kısa",camera:start})).city.board).size,x-5);
+  }
 });
