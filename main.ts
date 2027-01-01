@@ -2419,7 +2419,9 @@ function refresh() {
     ground(city),
   );
 }
+let selectionId = 0;
 function choose(k: Tool | "move") {
+  selectionId++;
   if (claiming) claimLand(false);
   if (panel.open && mode === "catalog") panel.close();
   if (k !== "road") shelf.hide();
@@ -2442,11 +2444,19 @@ function choose(k: Tool | "move") {
   refresh();
 }
 function commit(cmd: Parameters<typeof execute>[1]) {
+  // A late multiplayer reply must not cancel a newer selection.
+  const submitted = selectionId;
+  function finishPlacement() {
+    if (submitted !== selectionId) return;
+    if (("at" in cmd && service(cmd.type) && tool === cmd.type) ||
+        ("from" in cmd && cmd.from) || ("batch" in cmd && cmd.batch))
+      choose("move");
+  }
   if (coop.active) {
     if ("at" in cmd && joint(cmd.type)) {
       void coop.propose(cmd.type, cmd.at).then((ok) => {
         play(ok ? "fund" : "error");
-        if (ok) choose("move");
+        if (ok && submitted === selectionId) choose("move");
       });
       return;
     }
@@ -2463,10 +2473,7 @@ function commit(cmd: Parameters<typeof execute>[1]) {
           tip = edits.blocked;
           dirty = true;
         }
-        if (ok) {
-          if (("from" in cmd && cmd.from) || ("batch" in cmd && cmd.batch))
-            choose("move");
-        }
+        if (ok) finishPlacement();
       });
     }
     return;
@@ -2516,8 +2523,7 @@ function commit(cmd: Parameters<typeof execute>[1]) {
   if (changed && city.zones) city.zones = restoreZones(city, city.zones);
   if (changed && city.grid) city.grid = restoreGrid(city.grid, city.board);
   if (cmd.type === "ward") neighborhoods.result(true);
-  if (("from" in cmd && cmd.from) || ("batch" in cmd && cmd.batch))
-    choose("move");
+  finishPlacement();
   saveGame();
   hud();
   if (changed) rebuild();
