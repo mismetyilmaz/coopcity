@@ -3098,7 +3098,7 @@ window.onresize = resize;
 resize();
 const dialog = document.querySelector("dialog")!;
 dialog.querySelector("button")!.onclick = () => dialog.close();
-document.querySelectorAll("nav button,aside button").forEach((b) =>
+document.querySelectorAll("nav button,aside button,#settingsControls button").forEach((b) =>
   b.addEventListener("click", () => {
     const k = b.id;
     if (k === "audio" || k === "layers") return;
@@ -3615,10 +3615,13 @@ cameraBtn.id = "cameraMenu";
 cameraBtn.title = sc.camera;
 cameraBtn.setAttribute("aria-label", sc.camera);
 cameraBtn.innerHTML = symbol("cameraMenu");
-el("cameraRail").prepend(cameraBtn);
-mountFullscreen(el("cameraRail"));
+cameraBtn.setAttribute("aria-haspopup", "dialog");
+el("system").append(cameraBtn);
+const settingsControls = el("settingsControls");
+mountFullscreen(el("system"));
 const views = document.createElement("dialog");
 views.id = "views";
+views.setAttribute("aria-label", sc.camera);
 const controls = document.createElement("div");
 controls.id = "photoTools";
 controls.innerHTML = `<button id="snap">${sc.download}</button><button id="leavePhoto">${sc.exit} ×</button>`;
@@ -3651,6 +3654,9 @@ function showViews() {
       ? new URL(location.href).searchParams.get("city")
       : "solo-" + city.seed);
   views.innerHTML = `<div class="heading">${sc.camera}<button id="closeViews">×</button></div><button id="walk">${ix.walk}</button><button id="photo">${sc.photo}</button><div class="lensTools"><button id="orbit">Sinematik tur</button><button id="lowView">Sokak açısı</button><button id="planView">Plan görünümü</button></div><small>${navigator.maxTouchPoints ? tiltHelp : "Q / E · Eğim &nbsp; WASD · Hareket &nbsp; Sağ sürükle · Döndür"}</small>`;
+  views.querySelector(".heading")!.after(settingsControls);
+  settingsControls.hidden = false;
+  views.scrollTop = 0;
   views.insertAdjacentHTML(
     "beforeend",
     `<fieldset id="quality"><legend>${gfx.title}</legend>${(Object.keys(presets) as Quality[]).map((k) => `<button id="quality-${k}" aria-pressed="${k === quality}">${gfx[k]}</button>`).join("")}</fieldset><button id="monitor" aria-pressed="${!meter.hidden}">${gfx.monitor}</button>`,

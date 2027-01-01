@@ -52,7 +52,9 @@ try {
   await p.fill("#soloTitle", "Bahar");
   await p.click("#startCity");
   await p.waitForSelector("#expand-east");
+  await p.click("#cameraMenu");
   await p.click("#home");
+  await p.click("#closeViews");
   await p.click("#road");
   await p.click("#way-street");
   const u = 760 / 12;

@@ -67,8 +67,10 @@ try {
     await click("lot-cafe");
     await put(2, -1);
     await click("move");
+    await p.click("#cameraMenu");
     await click("plus");
     await click("plus");
+    await p.click("#closeViews");
     await p.screenshot({ path: "town-" + width + ".png" });
     assert.equal(errors.length, 0);
     assert.match(await p.locator("#stats").innerText(), /👥 4/);

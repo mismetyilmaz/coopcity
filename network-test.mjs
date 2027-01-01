@@ -75,12 +75,14 @@ try {
     await put("lot-park", 0, -1);
     await click("move");
     await residents(16);
+    await p.click("#cameraMenu");
     await click("plus");
     await click("plus");
     if (!touch) {
       await click("plus");
       await click("plus");
     }
+    await p.click("#closeViews");
     await p.waitForTimeout(300);
     await p.screenshot({ path: "village-" + width + ".png" });
     console.log(width, "OK");

@@ -512,7 +512,7 @@ export const shortcuts = {
   recent: "Son seçilenler",
   empty: "Eşleşen yapı yok",
   star: "Favori",
-  camera: "Kamera ve fotoğraf",
+  camera: "Ayarlar",
   save: "Konumu kaydet",
   remove: "Sil",
   slot: "Manzara",

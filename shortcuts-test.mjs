@@ -66,9 +66,7 @@ try {
     await press("hideMenu");
     await press("cameraMenu");
     await press("save1");
-    await press("closeViews");
     await press("plus");
-    await press("cameraMenu");
     await press("view1");
     await press("cameraMenu");
     await press("save1");

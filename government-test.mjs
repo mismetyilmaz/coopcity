@@ -138,13 +138,17 @@ try {
   );
   await p.setViewportSize({ width: 1200, height: 760 });
   await p.click("#visitHall");
+  await p.click("#cameraMenu");
   for (let i = 0; i < 4; i++) await p.click("#plus");
+  await p.click("#closeViews");
   await p.screenshot({ path: "/tmp/hall67.png" });
   await p.mouse.click(600, 380);
   await p.waitForSelector("#government[open] #visitDump");
   await p.click("#visitDump");
   await p.screenshot({ path: "/tmp/dump67.png" });
+  await p.click("#cameraMenu");
   for (let i = 0; i < 8; i++) await p.click("#minus");
+  await p.click("#closeViews");
   await p.screenshot({ path: "/tmp/zoom67.png" });
   const saved = (await read()).r.city.gov;
   assert.equal(saved.mayor, id);

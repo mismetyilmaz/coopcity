@@ -86,10 +86,12 @@ try {
       console.log(width, k);
     }
   }
+  await p.click("#cameraMenu");
   await p.click("#audio");
-  assert.equal(await p.innerText("#audio"), "🔇");
+  assert.equal(await p.getAttribute("#audio", "aria-label"), "Müziği ve efektleri aç");
   await p.click("#audio");
-  assert.equal(await p.innerText("#audio"), "🎵");
+  assert.equal(await p.getAttribute("#audio", "aria-label"), "Müziği ve efektleri kapat");
+  await p.click("#closeViews");
   assert.deepEqual(errors, []);
   console.log("PASS");
 } finally {

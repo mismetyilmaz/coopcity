@@ -422,8 +422,7 @@ body#city #online {
 body#city #online:hover {
   background: #ffffff24;
 }
-body#city #system,
-body#city #cameraRail {
+body#city #system {
   position: fixed;
   z-index: 12;
   left: auto;
@@ -439,13 +438,7 @@ body#city #cameraRail {
 body#city #system {
   top: 12px;
 }
-body#city #cameraRail {
-  top: 50%;
-  bottom: auto;
-  translate: 0 -50%;
-  flex-direction: column;
-}
-body#city :is(#system, #cameraRail) button {
+body#city #system button {
   position: relative;
   width: 38px;
   height: 38px;
@@ -455,11 +448,11 @@ body#city :is(#system, #cameraRail) button {
   border-radius: 7px;
   color: #c3d1dc;
 }
-body#city :is(#system, #cameraRail) button:hover {
+body#city #system button:hover {
   background: #ffffff1c;
   color: #fff;
 }
-body#city :is(#system, #cameraRail) svg {
+body#city #system svg {
   width: 20px;
   height: 20px;
 }
@@ -1376,14 +1369,6 @@ body#city #wasteAlert {
   body#city #infoRail span {
     display: none;
   }
-  body#city #cameraRail {
-    top: 132px;
-    right: 8px;
-    translate: none;
-  }
-  body#city #cameraRail :is(#plus, #minus) {
-    display: none;
-  }
   body#city #simulation:not([hidden]) {
     position: fixed;
     left: 8px;
@@ -1557,17 +1542,6 @@ body#city #wasteAlert {
   body#city #infoRail span {
     display: none;
   }
-  body#city #cameraRail {
-    top: 58px;
-    right: 6px;
-    translate: none;
-  }
-  body#city #cameraRail button {
-    height: 32px;
-  }
-  body#city #cameraRail :is(#left, #right) {
-    display: none;
-  }
   body#city .lotCard > button:first-child {
     height: 104px;
   }
@@ -1668,7 +1642,7 @@ body#city #identity #tier {
   body#city #zoneShelf .special {
     margin-left: auto;
   }
-  body#city:has(:is(#roadShelf, #zoneShelf):not([hidden]), #panel:is([data-view="catalog"], [data-view="decor"])[open]) :is(#infoRail, #cameraRail) {
+  body#city:has(:is(#roadShelf, #zoneShelf):not([hidden]), #panel:is([data-view="catalog"], [data-view="decor"])[open]) #infoRail {
     display: none;
   }
   /* A chosen card folds the list away so the map can be touched. */
@@ -1677,12 +1651,6 @@ body#city #identity #tier {
   }
 }
 @media (max-width: 760px) {
-  body#city #cameraRail :is(#plus, #minus) {
-    display: grid;
-  }
-  body#city:has(#panel[data-view="catalog"][open]) #cameraRail {
-    display: none;
-  }
 }
 /* Landscape phones: keep the middle of the map free for touching. */
 @media (max-height: 520px) and (min-width: 561px) {
@@ -1885,16 +1853,27 @@ body#city #coop select {
   }
 }
 
-body#city #cameraRail #fullscreen {
-  display: none;
+
+#settingsControls > div {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 9px;
 }
-@media (any-pointer: coarse), (max-width: 760px) {
-  body#city #cameraRail #fullscreen {
-    display: grid;
-    width: 44px;
-    height: 44px;
-  }
+body #views #settingsControls button {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 4px;
 }
-:fullscreen body#city #cameraRail #fullscreen {
-  display: grid;
+#settingsControls svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+#settingsControls :is(#help, #audio)::after {
+  content: attr(aria-label);
+  white-space: normal;
+  line-height: 1.15;
 }

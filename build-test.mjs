@@ -132,7 +132,9 @@ try {
       window.tickDay();
       window.tickDay();
     });
+    await p.click("#cameraMenu");
     await click("plus");
+    await p.click("#closeViews");
     await p.waitForTimeout(350);
     await p.screenshot({ path: "economy-" + width + ".png" });
     assert.equal(errors.length, 0);

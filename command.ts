@@ -11,7 +11,7 @@ const symbols: Record<string, string> = {
   minus: "M5 12h14",
   plus: "M5 12h14M12 5v14",
   layers: "M2 8l10-5 10 5-10 5ZM2 12l10 5 10-5M2 16l10 5 10-5",
-  cameraMenu: "M3 7h5l1-3h6l1 3h5v13H3ZM12 9a4 4 0 1 1-.01 0",
+  cameraMenu: "M10 2h4l.6 2.6 2.2 1.3 2.5-.8 2 3.5-2 1.9v3l2 1.9-2 3.5-2.5-.8-2.2 1.3L14 22h-4l-.6-2.6-2.2-1.3-2.5.8-2-3.5 2-1.9v-3l-2-1.9 2-3.5 2.5.8 2.2-1.3ZM12 8.5a3.5 3.5 0 1 0 .01 0Z",
   people: "M8 4a3 3 0 1 1-.01 0M2 20v-3q6-8 12 0v3M15 4q6 3 0 6m1 3q6 1 6 7",
   happy: "M12 2a10 10 0 1 1-.01 0M8 9v1m8-1v1M7 14q5 7 10 0",
   net: "M2 18l7-8 5 4 8-10M15 4h7v7",
@@ -66,9 +66,9 @@ export function commandCenter() {
   };
   document.body.id = "city";
   document.body.innerHTML = `<div id="command"><header id="identity">${emblem}<div><strong>${tr.title}</strong><span id="tier"></span><i id="growth"><i></i></i></div></header>
- <aside id="system"><button id="audio"></button>${control("chatButton")}${control("help")}</aside>
+ <aside id="system">${control("chatButton")}</aside>
  <nav id="infoRail" aria-label="Şehir bilgileri"></nav>
- <nav id="cameraRail" aria-label="Kamera">${control("home")}${control("left")}${control("right")}${control("plus")}${control("minus")}</nav>
+ <section id="settingsControls" hidden><div><button id="audio"></button>${control("help")}</div><div>${control("home")}${control("left")}${control("right")}${control("plus")}${control("minus")}</nav>
  <section id="tools" aria-label="Şehir araçları">${trays.map((t) => `<div class="tray">${t.map(tool).join("")}</div>`).join("")}<div id="specialTools" hidden>${["catalog", "quick-shops", "industry"].map(tool).join("")}</div></section>
  <div id="statusBar"><div id="purse" title="Şehir kasası"><span>Kasa</span><small>${tr.region}</small></div></div>
  <div id="actions"><input type="range" id="curvature" min="-62" max="62" aria-label="Viraj eğriliği" hidden><button id="multi" hidden></button><button id="turn">↻ ${ui.turn}</button><button id="ok">${ui.ok}</button></div></div>

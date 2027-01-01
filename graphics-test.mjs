@@ -62,9 +62,9 @@ try {
     );
     if (k === "low") await press("monitor");
     await p.screenshot({ path: "quality" + width + ".png" });
-    await press("closeViews");
     await press("minus");
     await press("plus");
+    await press("closeViews");
     assert.ok(await p.isVisible("#meter"));
     await p.screenshot({ path: "scene" + width + ".png" });
     console.log(width, k, "OK");

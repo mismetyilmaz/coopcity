@@ -63,8 +63,10 @@ try {
   assert.match(await p.innerText("#lot-market"), /20/);
   await click("hideMenu");
   assert(await p.evaluate(() => window.notes > 6));
+  await p.click("#cameraMenu");
   await click("audio");
   assert.equal(await p.evaluate(() => localStorage.quiet), "1");
+  await p.click("#closeViews");
   for (const [width, height] of [
     [390, 844],
     [844, 390],
@@ -79,8 +81,10 @@ try {
   }
   await p.reload();
   await p.click("#continue");
+  await p.click("#cameraMenu");
   await p.waitForSelector("#audio");
-  assert.equal(await p.innerText("#audio"), "🔇");
+  assert.equal(await p.getAttribute("#audio", "aria-label"), "Müziği ve efektleri aç");
+  await p.click("#closeViews");
   assert.deepEqual(errors, []);
   console.log("PASS needs, milestones, audio, portrait and landscape");
 } finally {
