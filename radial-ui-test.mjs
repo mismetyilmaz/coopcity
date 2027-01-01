@@ -45,6 +45,7 @@ const s = await createServer({
  hud();rebuild();refresh();draw();
  };
  window.capture=(x=10)=>{look="summer";updateAir(performance.now());state={...state,x,z:0,scale:.80};for(let i=0;i<8;i++)draw();window.doShot=true;draw()};
+ window.officeView=()=>{pitch=.72;state={...state,x:11.62,z:-4.23,angle:-.18,scale:3};for(let i=0;i<8;i++)draw();window.doShot=true;draw()};
  }`
           );
       },
@@ -119,6 +120,8 @@ try {
     if (width === 1280 && process.env.QA_PATH) {
       await p.evaluate(() => capture());
       await p.screenshot({ path: process.env.QA_PATH + "/merkez.png" });
+      await p.evaluate(() => officeView());
+      await p.screenshot({ path: process.env.QA_PATH + "/muhtarlik.png" });
     }
     assert.deepEqual(errors, []);
     console.log(width, "OK");

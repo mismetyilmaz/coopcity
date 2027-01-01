@@ -1,4 +1,5 @@
 import type { Board, City, Point } from "./city.ts";
+import { squares } from "./plots.ts";
 import { key } from "./network.ts";
 import { normalizeName } from "./names.ts";
 import { palette, validWards, type Ward } from "./wards.ts";
@@ -14,7 +15,21 @@ const ray = (slot: number, r: number) => {
     z: Math.round(r * Math.sin(angle)),
   };
 };
-export const offices = Array.from({ length: 8 }, (_, i) => ray(i + 0.5, 5));
+export const offices = Array.from({ length: 8 }, (_, i) => {
+  const a = ray(i + 0.5, 4);
+  const vertical = Math.abs(a.x - core.x) === 4;
+  const x = vertical ? a.x : a.x - Math.sign(a.x - core.x);
+  const z = vertical ? a.z - Math.sign(a.z) : a.z;
+  return {
+    ...a,
+    plot: {
+      x: Math.min(x, a.x),
+      z: Math.min(z, a.z),
+      w: vertical ? 1 : 2,
+      d: vertical ? 2 : 1,
+    },
+  };
+});
 export const sector = (p: Point) =>
   Math.floor(((Math.atan2(p.z, p.x - 10) * 4) / Math.PI + 8) % 8);
 export function band(slot: number, inner: number, outer: number) {
@@ -111,10 +126,10 @@ export function take(
     tier: 0,
     name: normalizeName(title) ?? "",
     color: slot % palette.length,
-    cells: band(slot, 4.5, firstRadius).map(key),
+    cells: [...squares(p), ...band(slot, 4.5, firstRadius)].map(key),
   };
   const wards = [...(c.wards ?? []), ward];
-  if (c.board[key(p)] || !validWards(c, wards)) return;
+  if (squares(p).some((q) => c.board[key(q)]) || !validWards(c, wards)) return;
   return {
     ...c,
     wards,

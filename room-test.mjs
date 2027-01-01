@@ -1554,3 +1554,26 @@ test("İlk iki gün çöp oluşmaz, sonraki günlerde kesirler kaybolmaz",()=>{
  assert.ok(r.city.gov.waste>0);
  assert.equal(pendingWaste(r.city)["18,1"],r.city.gov.waste);
 });
+
+import { anchor as plotOrigin, squares as plotTiles } from "./plots.ts";
+test("Sekiz muhtarlık kavşağın yanındaki iki kareye oturur", () => {
+  const r = ringRoom(33);
+  const taken = new Set();
+  for (const [slot, at] of offices.entries()) {
+    const uid = slot ? "p" + slot : "a";
+    if (slot) apply(r, uid, {type:"join", name:uid}, 1);
+    send(r,uid,{type:"settle",slot,name:uid});
+    const piece = r.city.board[at.x + "," + at.z];
+    assert.equal(piece.town, "office");
+    assert.deepEqual([piece.plot.w,piece.plot.d].sort(), [1,2]);
+    for(const p of plotTiles(piece)){
+      const id = p.x + "," + p.z;
+      assert.ok(!taken.has(id) && !r.city.board[id]?.spoke);
+      assert.equal(sector(p),slot);
+      assert.ok(Math.hypot(p.x-10,p.z)<4.5);
+      assert.deepEqual(plotOrigin(r.city.board,p),{x:at.x,z:at.z});
+      taken.add(id);
+    }
+  }
+  assert.equal(taken.size,16);
+});

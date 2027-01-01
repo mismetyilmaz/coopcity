@@ -895,7 +895,7 @@ const coop = online(
       state = {
         ...arrival,
         ...(mine
-          ? next.radial ? offices[mine.slot!] : { x: middle(mine).x < 10 ? 5 : 15, z: middle(mine).z + 0.5 }
+          ? next.radial ? center(offices[mine.slot!]) : { x: middle(mine).x < 10 ? 5 : 15, z: middle(mine).z + 0.5 }
           : { x: 10, z: 0 }),
         angle: 0,
         scale: innerWidth < innerHeight ? 0.65 : 0.78,
@@ -1317,7 +1317,7 @@ function hud() {
     const mine=city.wards?.find(w=>w.owner===coop.uid);
     if(mine?.slot!==undefined){
       const office=offices[mine.slot];
-      if((coop.dues.office??0)<config.collectionMinimum)label(office,ringText.office,1.35,true);
+      if((coop.dues.office??0)<config.collectionMinimum)label(office,ringText.office,1.55,true);
       for(const [source,amount] of Object.entries(coop.dues)){
         if(amount<config.collectionMinimum)continue;
         const building=source==="office"?office:city.board[source];
@@ -1335,7 +1335,7 @@ function hud() {
           else node.disabled=false;
         };
         pins.append(node);
-        labels.push({node,point,height:surface(point.x,point.z,ground(city))+(source==="office"?1.35:1.65)});
+        labels.push({node,point,height:surface(point.x,point.z,ground(city))+(source==="office"?1.55:1.65)});
       }
     }
   }
@@ -3296,7 +3296,7 @@ function pickRoof(ray: T.Ray, surfaceHit: T.Vector3) {
   let closest = ray.origin.distanceToSquared(surfaceHit),
     target: Piece | undefined;
   for (const p of Object.values(city.board)) {
-    if (!building(p.kind)) continue;
+    if (!building(p.kind) && p.town!=="office") continue;
     const c = center(p),
       w = p.plot?.w ?? 1,
       d = p.plot?.d ?? 1;
@@ -3305,7 +3305,7 @@ function pickRoof(ray: T.Ray, surfaceHit: T.Vector3) {
       Math.abs(c.z - surfaceHit.z) > d + 8
     )
       continue;
-    const h = home(p.kind)
+    const h = p.town==="office" ? 1.15 : home(p.kind)
       ? 0.065 + (houseStyles[p.kind][0] + p.level - 1) * 0.29
       : p.kind === "skyscraper"
         ? 5.2

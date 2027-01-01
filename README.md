@@ -22,7 +22,7 @@ Yolun görsel hattı ve araç hareketi kesirli dünya koordinatlarını izler. B
 
 **Çok oyunculu → Şehir kur** seçeneğini aç. Oyuncu ve şehir adını yazıp **Şehir kur** seçeneğini kullan. **Daveti kopyala** ile aldığın bağlantıyı arkadaşlarınla paylaş. Davet bağlantısı doğrudan **Şehre katıl** ekranını açar. Takma adını yaz ve **Katıl** düğmesine bas. Bağlantıyı herkese açık paylaşma. İstersen Katıl alanına bağlantının tamamını veya city parametresindeki kodu yazabilirsin.
 
-**Dairesel şehir** yeni çevrimiçi oyunlarda seçili gelir. Sekiz mahalleden birini seçip adlandır. Muhtarlığın belediyeye bakan kırmızı çatılı binadır. Dış sınırdaki + düğmesiyle mahalleni beş kare genişletebilirsin. İlk genişletme 250 tutar. Sonraki halkaların fiyatı artar, suya denk gelen alanlar için indirim uygulanır.
+**Dairesel şehir** yeni çevrimiçi oyunlarda seçili gelir. Sekiz mahalleden birini seçip adlandır. Muhtarlığın dönel kavşağın kenarındaki 1×2 karelik, kırmızı çatılı ve saatli binadır. Her iki karesine de dokunabilirsin. Dış sınırdaki + düğmesiyle mahalleni beş kare genişletebilirsin. İlk genişletme 250 tutar. Sonraki halkaların fiyatı artar, suya denk gelen alanlar için indirim uygulanır.
 
 Ev vergileri muhtarlıkta, ticari kazançlar ilgili işletmede birikir. Her birinde 5 para biriktiğinde dönen simgeye dokunarak payını alabilirsin. Yıktığın işletmenin bekleyen geliri muhtarlığa geçer. Bakım giderleri ve ödüller doğrudan bütçeye yansır. Bütçe bakıma yetmezse o günün gelirinden kesinti yapılır. Yeni odalara katılmadan önce tüm oyuncular sayfayı yenilemeli. Eski mahalleli kayıtlar önceki yerleşim ve tahsilat sistemini korur.
 

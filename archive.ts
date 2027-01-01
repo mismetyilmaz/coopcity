@@ -53,7 +53,7 @@ export function portable(save: Save) {
         { town, signature, incident, price, owner, contracts, by, ...piece },
       ]) => [
         id,
-        town === "office" ? { ...piece, paid: decorCost.fountain } : piece,
+        town === "office" ? { ...piece, plot: undefined, paid: decorCost.fountain } : piece,
       ],
     ),
   );

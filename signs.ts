@@ -1,10 +1,10 @@
 import * as T from "three";
 import { joint, config, zonedOnly, type Lot } from "./config.ts";
-import { ui } from "./tr.ts";
+import { circularText, ui } from "./tr.ts";
 // All storefront lettering shares a single texture and draw call.
 function atlas() {
   const labels = [
-    ...Object.keys(config.services).filter(k=>!joint(k)),
+    ...Object.keys(config.services).filter((k) => !joint(k)),
     ...Object.keys(config.shops).filter((k) => !zonedOnly.has(k as Lot)),
   ] as Lot[];
   const c = document.createElement("canvas");
@@ -23,6 +23,7 @@ function atlas() {
       242,
     ),
   );
+  ctx.fillText(circularText.office.toLocaleUpperCase("tr-TR"), 512, 484, 236);
   const letters = "HOTEL";
   letters
     .split("")
@@ -40,15 +41,15 @@ function atlas() {
 let shared: T.MeshBasicMaterial | undefined;
 export function shopSigns(scene: T.Scene) {
   const labels = [
-    ...Object.keys(config.services).filter(k=>!joint(k)),
+    ...Object.keys(config.services).filter((k) => !joint(k)),
     ...Object.keys(config.shops).filter((k) => !zonedOnly.has(k as Lot)),
   ] as Lot[];
   const mesh = new T.Mesh(new T.BufferGeometry(), (shared ??= atlas()));
   scene.add(mesh);
   let points: number[] = [],
     uv: number[] = [];
-  function add(k: Lot, root: T.Matrix4, large = false) {
-    const i = labels.indexOf(k);
+  function add(k: Lot | "wardHall", root: T.Matrix4, large = false) {
+    const i = k === "wardHall" ? 0 : labels.indexOf(k);
     // Zone-only offices carry no lettering.
     if (i < 0) return;
     function print(
@@ -74,7 +75,12 @@ export function shopSigns(scene: T.Scene) {
           z,
         ).applyMatrix4(root);
         points.push(p.x, p.y, p.z);
-        if (letter < 0)
+        if (k === "wardHall")
+          uv.push(
+            (512 + (u - 0.5) * 256) / 1024,
+            1 - (484 + (0.5 - v) * 40) / 512,
+          );
+        else if (letter < 0)
           uv.push(
             ((i % 4) + u) * 0.25,
             1 - ((Math.floor(i / 4) + 1 - v) * 40) / 512,
@@ -85,6 +91,11 @@ export function shopSigns(scene: T.Scene) {
             1 - (484 + (0.5 - v) * 38) / 512,
           );
       }
+    }
+    if (k === "wardHall") {
+      print(0, 0.626, 0.491, 0.78, 0.124, 1);
+      print(0, 0.55, -0.417, 0.75, 0.12, -1);
+      return;
     }
     if (large) {
       if (k === "mall") print(0, 0.76, 1.835, 0.915, 0.218, 1);

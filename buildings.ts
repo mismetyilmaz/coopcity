@@ -383,8 +383,10 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
           root.scale(new T.Vector3(1.95,1.55,1.95));
         }
         if(piece.town==="office"){
-          root.makeRotationY(Math.atan2(10-p.x,-p.z)).setPosition(p.x,base,p.z);
-          box(0,.025,1.15,.32,.04,1.76,"#dfc190");
+          // Long façade follows the tangent of the central roundabout.
+          const angle = Math.atan2(10-origin.x,-origin.z);
+          root.makeRotationY(angle).setPosition(10-4.08*Math.sin(angle),base,-4.08*Math.cos(angle));
+          lettering?.add("wardHall",root);
         }
         municipalModel(piece.town, box, shape);
         continue;
