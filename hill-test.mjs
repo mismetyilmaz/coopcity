@@ -18,7 +18,8 @@ try {
   ];
   await p.mouse.click(...pos(1.5));
   await p.getByText("Tepe · 26 · 13", { exact: true }).waitFor();
-  await p.click("#road");
+  await p.click("#decor");
+  await p.click("#green-terrain");
   await p.click("#grade");
   await p.mouse.click(...pos(1.5));
   assert.equal(await p.locator("small").innerText(), "🪙 2.980");

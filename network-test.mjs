@@ -70,7 +70,7 @@ try {
     await put("lot-family", 2, 1);
     await put("road", 0, 0);
     await click("catalog");
-    await click("cat-public");
+    await click("quick-public");
     await click("sub-culture");
     await put("lot-park", 0, -1);
     await click("move");

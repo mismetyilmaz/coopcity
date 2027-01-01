@@ -1,5 +1,15 @@
+import { shells, enamel } from "./fleet-model.ts";
+import { blockMaterial, cityBlock, streetSeed } from "./blocks.ts";
 import { catalog, paving, brick, interiorLighting } from "./district.ts";
-import { linden, foliagePlane } from "./foliage.ts";
+import {
+  canopy,
+  canopyMat,
+  trunk,
+  bark,
+  spruce,
+  linden,
+  foliagePlane,
+} from "./foliage.ts";
 import { residence } from "./residence.ts";
 import { masonry, shingles } from "./surfaces.ts";
 import { municipalModel } from "./town-model.ts";
@@ -136,7 +146,11 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
       roof: [],
     };
     const gables: typeof pieces = [];
-    const trees: typeof pieces = [];
+    const broad: typeof pieces = [];
+    const trees: typeof pieces = [],
+      pines: typeof pieces = [];
+    const blocks: [T.Matrix4, T.Color][] = [];
+    const parked = shells.map(() => [] as typeof pieces);
     const roofs: typeof pieces = [];
     const shade = bad ? "#fa3841" : "#24ee84";
     for (const p of points ?? Object.values(board)) {
@@ -179,11 +193,32 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
       function tree(x: number, y: number, z: number, size: number) {
         if (ghost) return;
         const at = new T.Vector3(x, y, z).applyMatrix4(root);
-        trees.push([
+        const seed = streetSeed({
+          x: Math.round(at.x * 100),
+          z: Math.round(at.z * 100),
+        });
+        const pine =
+          piece.kind === "decor"
+            ? piece.decor === "pine" ||
+              (piece.decor === "forest" && seed % 3 === 1)
+            : size > 0.31 && seed % 6 === 1;
+        const h = size * (0.93 + (seed % 7) * 0.037);
+        const w = h * (pine ? 0.76 : 0.76 + ((seed >>> 5) % 8) * 0.047);
+        (pine ? pines : !simple && size > 0.3 ? broad : trees).push([
           new T.Matrix4()
-            .makeScale(size, size, size)
-            .setPosition(at.x, at.y + size * 0.425, at.z),
-          "#eef5df",
+            .makeRotationY((seed % 60) * 0.105)
+            .scale(new T.Vector3(w, h, w))
+            .setPosition(at.x, at.y + h * 0.425, at.z),
+          piece.decor === "cherry"
+            ? "#ffadbb"
+            : [
+                "#e8edd4",
+                "#becda8",
+                "#bccbbf",
+                "#f4e1af",
+                "#ced7ac",
+                "#a9c4a6",
+              ][(seed >>> 9) % 6],
         ]);
       }
       const shape: Shape = (kind, x, y, z, w, h, d, c, rx = 0, rz = 0) => {
@@ -295,6 +330,21 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
         }
         if (piece.bus)
           box(0, 0.741, 0, 0.81, 0.026, 0.46, busColors[piece.bus - 1]);
+        if (
+          !ghost &&
+          ["pine", "oak", "forest", "cherry"].includes(piece.decor)
+        ) {
+          tree(0, 0.04, 0, 0.99 + (streetSeed(p) % 6) * 0.081);
+          if (piece.decor === "forest")
+            for (const a of [-1, 1])
+              tree(
+                a * 0.26,
+                0.04,
+                -a * 0.26,
+                0.62 + (streetSeed(p) % 5) * 0.058,
+              );
+          continue;
+        }
         ornament(piece.decor, box, shape, Math.abs(p.x * 31 + p.z * 17));
         continue;
       }
@@ -395,57 +445,81 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
               !ghost &&
               !bend &&
               !piece.bus &&
-              (p.x * 11 + p.z * 7) % 4 === 1
+              streetSeed(p) % 3 !== 0
             ) {
               // Leave the cycle lane, crossing and through traffic clear.
               const paint = ["#706f6b", "#c4c1b5", "#364a60", "#883b35"][
                 Math.abs(p.x + p.z) % 4
               ];
-              const body = (
-                a: number,
-                y: number,
-                b: number,
-                l: number,
-                h: number,
-                w: number,
-                c: string,
-                roll = 0,
-              ) =>
-                box(
-                  vertical ? 0.247 + b : a,
-                  y,
-                  vertical ? a : 0.247 + b,
-                  l,
-                  h,
-                  w,
-                  c,
-                  roll,
-                  vertical ? -Math.PI / 2 : 0,
-                );
-              body(0, 0.099, 0, 0.306, 0.069, 0.127, paint);
-              body(-0.009, 0.15, 0, 0.158, 0.049, 0.112, "#2e3e48");
-              body(-0.009, 0.177, 0, 0.123, 0.009, 0.112, paint);
-              body(0.076, 0.15, 0, 0.071, 0.009, 0.112, "#48565d", -0.72);
-              body(-0.099, 0.149, 0, 0.058, 0.009, 0.112, "#374450", 0.95);
-              for (const a of [-1, 1]) {
-                body(0.153, 0.104, a * 0.041, 0.007, 0.016, 0.031, "#deded6");
-                body(-0.153, 0.104, a * 0.04, 0.007, 0.021, 0.027, "#7d241c");
-                for (const j of [-1, 1])
-                  shape(
-                    "drum",
-                    vertical ? 0.247 + a * 0.061 : j * 0.1,
-                    0.079,
-                    vertical ? j * 0.1 : 0.247 + a * 0.061,
-                    0.058,
-                    0.02,
-                    0.058,
-                    "#181b1c",
-                    vertical ? 0 : Math.PI / 2,
-                    vertical ? Math.PI / 2 : 0,
-                  );
-              }
+              const seed = streetSeed(p),
+                side = seed % 2 ? 1 : -1;
+              parked[(seed >>> 6) % 3].push([
+                new T.Matrix4()
+                  .makeRotationY(
+                    (vertical ? -Math.PI / 2 : 0) + (side < 0 ? Math.PI : 0),
+                  )
+                  .scale(new T.Vector3(0.78, 0.8, 0.715))
+                  .setPosition(
+                    vertical ? 0.247 * side : 0,
+                    0.045,
+                    vertical ? 0 : 0.247 * side,
+                  )
+                  .premultiply(root),
+                paint,
+              ]);
             }
             if (!simple && !ghost) {
+              if (!bend && (p.x + p.z) % 3 === 0) {
+                const pole = streetSeed(p) % 2 ? 0.38 : -0.38,
+                  iron = "#535d60";
+                shape(
+                  "drum",
+                  vertical ? pole : -0.24,
+                  0.354,
+                  vertical ? -0.24 : pole,
+                  0.016,
+                  0.59,
+                  0.016,
+                  iron,
+                );
+                shape(
+                  "drum",
+                  vertical ? pole : -0.24,
+                  0.139,
+                  vertical ? -0.24 : pole,
+                  0.03,
+                  0.152,
+                  0.03,
+                  iron,
+                );
+                box(
+                  vertical ? pole * 0.83 : -0.24,
+                  0.648,
+                  vertical ? -0.24 : pole * 0.83,
+                  vertical ? 0.148 : 0.012,
+                  0.014,
+                  vertical ? 0.012 : 0.148,
+                  iron,
+                );
+                box(
+                  vertical ? pole * 0.64 : -0.24,
+                  0.64,
+                  vertical ? -0.24 : pole * 0.64,
+                  vertical ? 0.1 : 0.048,
+                  0.022,
+                  vertical ? 0.048 : 0.1,
+                  iron,
+                );
+                box(
+                  vertical ? pole * 0.64 : -0.24,
+                  0.625,
+                  vertical ? -0.24 : pole * 0.64,
+                  vertical ? 0.084 : 0.035,
+                  0.009,
+                  vertical ? 0.035 : 0.084,
+                  "#e4deca",
+                );
+              }
               if (Math.abs(p.x * 11 + p.z * 5) % 5 === 1)
                 insert?.(
                   "hydrant",
@@ -662,8 +736,64 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
               ghost ? shade : j % 2 ? "#ffbc44" : "#fff3db",
             ]);
         }
+      } else if (
+        [
+          "office",
+          "hotel",
+          "flats",
+          "loft",
+          "studio",
+          "tower",
+          "residence",
+          "mansion",
+          "terrace",
+          "duplex",
+          "bank",
+        ].includes(piece.kind) ||
+        ([
+          "fashion",
+          "cafe",
+          "book",
+          "market",
+          "bakery",
+          "restaurant",
+          "pharmacy",
+          "flower",
+          "barber",
+        ].includes(piece.kind) &&
+          streetSeed(p) % 3 !== 0)
+      ) {
+        cityBlock(
+          piece,
+          box,
+          tree,
+          (x, y, z, w, h, d, style, floors, bays) => {
+            if (ghost || typeof document === "undefined") {
+              box(x, y, z, w, h, d, shade);
+              return;
+            }
+            blocks.push([
+              new T.Matrix4()
+                .makeScale(w, h, d)
+                .setPosition(x, y, z)
+                .premultiply(root),
+              new T.Color(style, floors, bays),
+            ]);
+          },
+          simple,
+          width,
+          depth,
+          insert,
+        );
+        if (
+          !simple &&
+          shop(piece.kind) &&
+          piece.kind !== "hotel" &&
+          piece.kind !== "office"
+        )
+          lettering?.add(piece.kind, root);
       } else if (plant(piece.kind)) {
-        workshop(piece.kind, box, shape, simple, insert);
+        workshop(piece.kind, box, shape, simple, insert, streetSeed(p));
       } else if (service(piece.kind) || shop(piece.kind)) {
         const h = commercial(piece.kind, box, insert);
         if (
@@ -673,17 +803,18 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
         )
           details(piece.kind, h, box, shape);
         if (shop(piece.kind) && !simple) {
-          for (let i = -1; i <= 1; i++)
-            box(
-              i * 0.143,
-              h + 0.071,
-              0.151,
-              0.133,
-              0.017,
-              0.216,
-              "#344653",
-              -0.08,
-            );
+          if (streetSeed(p) % 2)
+            for (let i = -1; i <= 1; i++)
+              box(
+                i * 0.143,
+                h + 0.071,
+                0.151,
+                0.133,
+                0.017,
+                0.216,
+                "#344653",
+                -0.08,
+              );
           tree(-0.432, 0.06, 0.346, 0.36);
         }
         if (
@@ -720,27 +851,40 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
       mesh.dispose();
     }
     meshes.length = 0;
-    function batch(geometry: T.BufferGeometry, parts: typeof pieces) {
+    function batch(
+      geometry: T.BufferGeometry,
+      parts: [T.Matrix4, string | T.Color][],
+    ) {
       if (!parts.length) return;
       const mesh = new T.InstancedMesh(
         geometry,
-        geometry !== cube &&
-          geometry !== gableShape &&
-          geometry !== foliagePlane
-          ? formMat
-          : parts === brickwork
-            ? brick()
-            : parts === asphalt
-              ? paving("asphalt_02")
-              : parts === concrete
-                ? paving("concrete_pavement")
-                : parts === trees
-                  ? linden
-                  : parts === windows
-                    ? windowGlass
-                    : parts === roofs
-                      ? tileMat
-                      : mat,
+        geometry === trunk
+          ? bark
+          : geometry === canopy
+            ? canopyMat
+            : shells.includes(geometry)
+              ? enamel
+              : parts === blocks
+                ? blockMaterial
+                : parts === pines
+                  ? spruce
+                  : geometry !== cube &&
+                      geometry !== gableShape &&
+                      geometry !== foliagePlane
+                    ? formMat
+                    : parts === brickwork
+                      ? brick()
+                      : parts === asphalt
+                        ? paving("asphalt_02")
+                        : parts === concrete
+                          ? paving("concrete_pavement")
+                          : parts === trees
+                            ? linden
+                            : parts === windows
+                              ? windowGlass
+                              : parts === roofs
+                                ? tileMat
+                                : mat,
         parts.length,
       );
       parts.forEach(([m, c], i) => {
@@ -772,7 +916,12 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
     batch(cube, windows);
     batch(gableShape, gables);
     batch(cube, roofs);
+    batch(trunk, broad);
+    batch(canopy, broad);
     batch(foliagePlane, trees);
+    batch(foliagePlane, pines);
+    batch(cube, blocks);
+    shells.forEach((g, i) => batch(g, parked[i]));
     for (const k of Object.keys(extra) as Form[])
       batch(simple && k === "orb" ? smallCrown : forms[k], extra[k]);
   };

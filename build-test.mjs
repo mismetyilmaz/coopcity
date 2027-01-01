@@ -97,9 +97,11 @@ try {
     await click("undo");
     await check(2640);
     await click("catalog");
+    await click("density-2");
     assert(await p.locator("#lot-flats").isDisabled());
+    await click("density-0");
     assert(await p.locator("#lot-family").isEnabled());
-    await click("cat-public");
+    await click("quick-public");
     await click("sub-culture");
     await click("lot-park");
     await place(0, -1);
@@ -120,7 +122,7 @@ try {
     await click("rate-normal");
     await p.locator(".heading button").click();
     await click("catalog");
-    await click("cat-homes");
+    await click("density-0");
     await click("lot-family");
     await place(1, 1);
     if (touch) await click("ok");

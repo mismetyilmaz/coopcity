@@ -47,6 +47,7 @@ try {
     console.log(width, "started");
     await click("road");
     await p.screenshot({ path: "roads-" + width + ".png" });
+    await click("roads-main");
     await click("way-boulevard");
     await put(2, 0);
     assert.equal(await p.locator("small").innerText(), "🪙 2.976");
@@ -55,13 +56,13 @@ try {
     await click("lot-cabin");
     await put(2, 1);
     await click("catalog");
-    await click("cat-public");
+    await click("quick-public");
     await click("sub-education");
     await p.screenshot({ path: "learn-" + width + ".png" });
     assert.equal(await p.locator(".lots button").count(), 6);
     await click("sub-health");
     assert(await p.locator("#lot-hospital").isDisabled());
-    await click("cat-shops");
+    await click("quick-shops");
     await click("sub-food");
     await click("lot-cafe");
     await put(2, -1);

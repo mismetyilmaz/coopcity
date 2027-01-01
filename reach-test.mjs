@@ -45,7 +45,7 @@ try {
   for (const id of [
     "continue",
     "catalog",
-    "cat-public",
+    "quick-public",
     "sub-culture",
     "lot-park",
   ])
@@ -73,7 +73,7 @@ try {
     const unit =
       Math.max(width / 23, height / 16, Math.min(width, height) / 12) * scale;
     await p.tap("#catalog");
-    await p.tap("#cat-shops");
+    await p.tap("#quick-shops");
     await p.tap("#lot-market");
     await p.touchscreen.tap(width / 2 + 2 * unit, height / 2 + 0.747 * unit);
     await p.waitForFunction(() =>

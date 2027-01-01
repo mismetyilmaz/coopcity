@@ -1,3 +1,4 @@
+import { motorPool } from "./fleet-model.ts";
 import { railNetwork, stepRail } from "./rail.ts";
 import { rollingStock } from "./rail-model.ts";
 import { lines, fleet, drive, platform } from "./transit.ts";
@@ -283,39 +284,10 @@ export function streetLife(scene: T.Scene) {
     mesh.count = 0;
     scene.add(mesh);
   }
-  // Share tyres and alloy hubs across the fleet, including delivery vans.
-  const tyres = new T.InstancedMesh(
-    new T.CylinderGeometry(1, 1, 1, 12).rotateX(Math.PI / 2),
-    new T.MeshStandardMaterial({ roughness: 0.78 }),
-    2048,
-  );
-  tyres.count = 0;
-  tyres.frustumCulled = false;
-  scene.add(tyres);
-  function car(paint: string) {
-    cube(0, 0.064, 0, 0.378, 0.082, 0.171, paint);
-    cube(-0.021, 0.129, 0, 0.159, 0.06, 0.15, "#304956");
-    cube(0.085, 0.13, 0, 0.094, 0.012, 0.15, "#486471", -0.68);
-    cube(-0.121, 0.13, 0, 0.078, 0.012, 0.15, "#304956", 0.88);
-    cube(-0.03, 0.133, 0, 0.012, 0.058, 0.154, paint);
-    cube(0.189, 0.064, 0, 0.012, 0.032, 0.072, "#232f39");
-    cube(-0.022, 0.168, 0, 0.15, 0.014, 0.151, paint);
+  const fleetModels = motorPool(scene);
+  function car(paint: string, type: number) {
+    fleetModels.add(type, moving, paint);
     for (const s of [-1, 1]) {
-      for (const f of [-1, 1]) {
-        for (const hub of [false, true]) {
-          if (tyres.count >= tyres.instanceMatrix.count) break;
-          const radius = hub ? 0.021 : 0.037;
-          work
-            .makeScale(radius, radius, hub ? 0.005 : 0.026)
-            .setPosition(0.115 * f, 0.037, s * (hub ? 0.096 : 0.082))
-            .premultiply(moving);
-          tyres.setMatrixAt(tyres.count, work);
-          tyres.setColorAt(
-            tyres.count++,
-            color.set(hub ? "#b9c0c5" : "#1e2328"),
-          );
-        }
-      }
       if (beams.material.opacity > 0.01 && beams.count < 320) {
         work
           .makeScale(0.335, 1, 0.081)
@@ -323,8 +295,6 @@ export function streetLife(scene: T.Scene) {
           .premultiply(moving);
         beams.setMatrixAt(beams.count++, work);
       }
-      cube(0.19, 0.071, 0.052 * s, 0.01, 0.027, 0.04, "#fff4b4");
-      cube(-0.19, 0.071, 0.052 * s, 0.01, 0.024, 0.046, "#a51619");
     }
   }
   const wheels = new T.InstancedMesh(
@@ -400,7 +370,7 @@ export function streetLife(scene: T.Scene) {
     for (const r of network.routes) stepRail(r, dt);
     trains.update(network.routes, cuts);
     n = 0;
-    tyres.count = 0;
+    fleetModels.reset();
     peopleMesh.count = 0;
     wheels.count = 0;
     // Visual commutes repeat independently of the tax clock.
@@ -578,9 +548,16 @@ export function streetLife(scene: T.Scene) {
               : trip.side * 0.14
             : from.road === "median" || to.road === "median"
               ? 0.18
-              : 0.13;
+              : from.kind === "road" && (!from.road || from.road === "street")
+                ? 0.094
+                : 0.13;
       const fade =
-        trip.waiting || bike || from.road === "median" || to.road === "median"
+        trip.waiting ||
+        walk ||
+        bike ||
+        from.road === "median" ||
+        to.road === "median" ||
+        links(board, t < 0.5 ? from : to).length <= 2
           ? 1
           : Math.min(1, 0.48 + Math.min(t, 1 - t) * 3);
       const x = path.x - dz * side * fade,
@@ -603,13 +580,14 @@ export function streetLife(scene: T.Scene) {
         .setPosition(x, h, z);
       const paint = [
         "#c8c5b7",
-        "#d34c38",
-        "#5383ad",
+        "#7f302a",
+        "#38546d",
         "#fff3d5",
-        "#438576",
+        "#727a81",
         "#49525a",
       ][style % 6];
       if (trip.bus) {
+        moving.scale(new T.Vector3(1, 1, 0.8));
         const bus = trip.bus,
           c = bus.line.color;
         cube(0, 0.12, 0, 0.59, 0.16, 0.204, c);
@@ -702,8 +680,11 @@ export function streetLife(scene: T.Scene) {
           );
         }
       } else {
-        moving.scale(new T.Vector3(0.89, 0.8, 0.91));
-        car(trip.vehicle ? "#e5e8e9" : paint);
+        moving.scale(new T.Vector3(0.83, 0.83, 0.79));
+        car(
+          trip.vehicle ? "#e5e8e9" : paint,
+          trip.vehicle || trip.kind === "truck" ? 1 : style % 3,
+        );
         if (trip.vehicle) {
           const stripe =
             trip.vehicle === "refuse"
@@ -766,10 +747,7 @@ export function streetLife(scene: T.Scene) {
       covers.instanceColor!.needsUpdate = true;
     }
     if (beams.count) beams.instanceMatrix.needsUpdate = true;
-    if (tyres.count) {
-      tyres.instanceMatrix.needsUpdate = true;
-      tyres.instanceColor!.needsUpdate = true;
-    }
+    fleetModels.finish();
     peopleMesh.instanceMatrix.needsUpdate = true;
     if (peopleMesh.instanceColor) peopleMesh.instanceColor.needsUpdate = true;
     wheels.instanceMatrix.needsUpdate = true;

@@ -130,3 +130,59 @@ test("Toplam memnuniyet konutların nüfusuna göre ağırlıklıdır", () => {
     ),
   );
 });
+
+import { cityBlock } from "./blocks.ts";
+import { shells } from "./fleet-model.ts";
+import { motion } from "./streets.ts";
+test("Yapı görünümü tekrar yüklemede ve uzaklık değişiminde korunur", () => {
+  function sample(x, lod) {
+    const parts = [];
+    cityBlock(
+      { kind: "flats", level: 1, x, z: 7 },
+      () => {},
+      () => {},
+      (...args) => parts.push(args),
+      lod,
+      2,
+      1,
+    );
+    return parts;
+  }
+  const styles = new Set(),
+    heights = new Set();
+  for (let x = -20; x < 20; x++) {
+    const parts = sample(x, false);
+    assert.deepEqual(parts, sample(x, true));
+    assert.deepEqual(parts, sample(x, false));
+    assert.ok(parts.length);
+    for (const part of parts) {
+      assert.ok(part.every(Number.isFinite));
+      styles.add(part[6]);
+      heights.add(part[7]);
+    }
+  }
+  assert.equal(styles.size, 4);
+  assert.ok(heights.size >= 3);
+});
+test("Araç geometrilerinde geçersiz koordinat yok, modeller tekerlek üzerinde durur", () => {
+  assert.equal(shells.length, 3);
+  for (const mesh of shells) {
+    mesh.computeBoundingBox();
+    assert.ok(mesh.attributes.position.array.every(Number.isFinite));
+    assert.ok(mesh.attributes.normal.array.every(Number.isFinite));
+    assert.ok(Math.abs(mesh.boundingBox.min.y) < 0.005);
+    assert.ok(mesh.boundingBox.max.x - mesh.boundingBox.min.x > 0.32);
+  }
+});
+test("Normal sokak virajında yön ve konum iki yol parçası arasında süreklidir", () => {
+  const road = (x, z) => ({ kind: "road", x, z, road: "street", turn: 0 });
+  const a = road(-1, 0),
+    b = road(0, 0),
+    c = road(0, 1);
+  const board = { "-1,0": a, "0,0": b, "0,1": c };
+  const end = motion(board, a, b, 1),
+    start = motion(board, b, c, 0);
+  assert.deepEqual(end, start);
+  assert.ok(end.x < 0 && end.z > 0);
+  assert.ok(Math.abs(Math.hypot(end.dx, end.dz) - 1) < 1e-6);
+});

@@ -67,6 +67,7 @@ try {
       await press("road");
       if (tool === "median")
         await p.screenshot({ path: "greenmenu" + width + ".png" });
+      if(tool!=="grove")await press(tool==="median"?"roads-main":"roads-paths");
       const label = p.locator("#way-" + tool + " span");
       assert(await label.isVisible());
       assert(await label.locator("small").isVisible());

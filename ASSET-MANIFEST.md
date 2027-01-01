@@ -25,3 +25,8 @@ GLB paketleme sırasında glTF Transform ve meshoptimizer kullanıldı. JPEG ve 
 - public/city.svg ve coin.otf yerel simge çizimleridir. Yüzey gürültüsü, kiremit, su dalgası, araçlar, duraklar ve trafik lambaları proje kodundan üretilir.
 - public/linden.webp ve public/spruce.webp dosya adları uyumluluk için korunmuştur. İçerikleri [Tree Small 02](https://polyhaven.com/a/tree_small_02) ve [Pine Sapling Small](https://polyhaven.com/a/pine_sapling_small) CC0 modellerini farklı açılarla birleştirip saydam zemine çizerek üretilen yeni görsellerdir. public/field.webp ise [Aerial Grass Rock](https://polyhaven.com/a/aerial_grass_rock) kaynaklı 512 piksel sürümdür. Önceki üç görsel bu dalın çalışma ağacında kullanılmıyor.
 - Referans oyunların model, arayüz resmi, sesi ve müziği dağıtıma dahil edilmedi. [ambientCG](https://docs.ambientcg.com/license/), [Kenney](https://kenney.nl/assets), [Quaternius](https://quaternius.com/faq.html) ve [Sketchfab](https://sketchfab.com/licenses) kaynakları değerlendirme aşamasında kaldı. Bu kaynaklardan içerik pakete eklenmedi.
+
+## İkinci görsel güncelleme
+
+- public/district/facades.png bu proje için OpenAI görsel üretim aracıyla oluşturulan bir cephe atlasıdır. Dört bölüm taş, tuğla, cam ve sıva yüzeyleri içerir. Bu dosya Poly Haven dış kaynak listesine dahil değildir.
+- blocks.ts bina kütlelerini ve gece pencerelerini, fleet-model.ts üç araç gövdesini, foliage.ts yakın ağaçların yaprak kümelerini tanımlar. public/catalog.webp yeni bina modellerinden tekrar çizildi.

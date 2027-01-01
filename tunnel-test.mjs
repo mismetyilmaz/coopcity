@@ -55,7 +55,7 @@ try {
     const press = (id) => (width === 1380 ? click(id) : p.tap("#" + id));
 
     await press("road");
-    await press("tunnel");
+    await press("roads-tunnel");
     await p.screenshot({ path: "borechoices" + width + ".png" });
     await press("lift-bore");
     const u =
@@ -97,7 +97,7 @@ try {
     await press("legend");
     await p.waitForSelector("#tunnelOverlay", { state: "hidden" });
     await press("road");
-    await press("tunnel");
+    await press("roads-tunnel");
     await press("lift-unbore");
     if (width === 1380) await p.mouse.click(x - 4 * u, y);
     else {

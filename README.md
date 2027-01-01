@@ -2,6 +2,14 @@
 
 Sürüm 6.7.2. Tek kişilik oyun bu tarayıcıda otomatik kaydedilir. Çevrimiçi şehirler Firebase projesinde otomatik kaydedilir.
 
+## Geliştirme dalı için güncel kontroller
+
+Alt çubuktan **Yol** seçildiğinde iki şeritli yol hemen etkinleşir. Haritada sürükleyerek çiz. Ana yol, yaya ve bisiklet, çizim, köprü, tünel ve genişletme sekmeleri kendi araçlarını gösterir. Bir sekmeye geçince ilk araç etkinleşir. Esc ile çık. Tramvay ve trenler **Ulaşım** altında, arazi düzenleme araçları **Peyzaj** altında bulunur.
+
+**Konut**, **Ticaret**, **Sanayi** ve **Hizmetler** ayrı düğmelerdir. Bina kartlarını yatay kaydırabilir, fare tekerleğini kullanabilir veya ada göre arayabilirsin. Kayıtlarını etkilemeden incelemek için yerel oyun adresine `?demo=yolcati` ekle.
+
+Üretim derlemesinden sonra önizlemeyi 4187 numaralı bağlantı noktasında çalıştırıp `node construction-test.mjs` ile yol çizimi, geri alma ve kategori geçişlerini kontrol edebilirsin. Tarayıcı yolu için CHROME, farklı bir oyun adresi için CITY_URL ortam değişkeni kullanılabilir. Alttaki sürüm notları önceki menülere ait yönergeler de içerir.
+
 ## Ana menü
 
 **Yeni şehir** ile isim verip başla. **Devam et** son tek kişilik şehrini, bütçeni ve son işlemi geri getirir. Sol üstteki **Ana menü** ile seçim ekranına dönebilirsin. Tek kişilik bir kayıt yuvası var. Yeni şehri onaylamak önceki yerel kaydın üzerine yazar. Tarayıcının site verilerini silersen kayıt ve çevrimiçi geçmiş listesi kaybolur.

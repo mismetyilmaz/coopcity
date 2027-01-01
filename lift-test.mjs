@@ -53,7 +53,7 @@ try {
     const press = (id) => (width === 1380 ? click(id) : p.tap("#" + id));
 
     await press("road");
-    await press("fly");
+    await press("roads-bridge");
     await p.screenshot({ path: "liftchoices" + width + ".png" });
     await press("lift-raise");
     const u =
@@ -89,7 +89,7 @@ try {
     await press("cancel");
     await p.screenshot({ path: "lift" + width + ".png" });
     await press("road");
-    await press("fly");
+    await press("roads-bridge");
     await press("lift-lower");
     if (width === 1380) await p.mouse.click(x - 4 * u, y);
     else {

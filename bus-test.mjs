@@ -64,7 +64,6 @@ try {
     const check = () =>
       p.evaluate(() => JSON.parse(localStorage.solo45).city.board);
     const menu = async () => {
-      await press("road");
       await press("transit");
     };
     await menu();

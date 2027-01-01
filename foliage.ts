@@ -49,3 +49,75 @@ function treeMaterial(file: string) {
 }
 export const linden = treeMaterial("linden"),
   spruce = treeMaterial("spruce");
+
+// Intersecting leaf clusters sit on a branched trunk. Local geometry stays
+// fixed in world space during orbit, including its projected shadow.
+export const canopy = (() => {
+  const points: number[] = [],
+    uv: number[] = [],
+    normals: number[] = [];
+  for (let i = 0; i < 15; i++) {
+    const angle = i * 2.39996,
+      y = i / 14;
+    const c = Math.cos(angle),
+      s = Math.sin(angle);
+    const r = 0.2 * Math.sin(0.75 + y * 2.3),
+      tilt = i % 4 === 0 ? 0.94 : 0.06 + y * 0.53;
+    const w = 0.55 + 0.072 * Math.sin(5 * i),
+      h = 0.47 + 0.08 * Math.cos(i * 7);
+    for (const [u, v] of [
+      [0, 0],
+      [1, 1],
+      [1, 0],
+      [0, 0],
+      [0, 1],
+      [1, 1],
+    ]) {
+      const a = (u - 0.5) * w,
+        b = (v - 0.5) * h;
+      points.push(
+        (r - b * Math.sin(tilt)) * c - a * s,
+        -0.015 + y * 0.292 + b * Math.cos(tilt),
+        (r - b * Math.sin(tilt)) * s + a * c,
+      );
+      uv.push(u, 0.186 + v * 0.814);
+      normals.push(0.55 * c, 0.83, 0.55 * s);
+    }
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(points, 3));
+  g.setAttribute("normal", new T.Float32BufferAttribute(normals, 3));
+  g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+  return g;
+})();
+export const canopyMat = new T.MeshStandardMaterial({
+  map: linden.map,
+  alphaTest: 0.245,
+  side: T.DoubleSide,
+  roughness: 0.94,
+});
+export const trunk = new T.CylinderGeometry(0.009, 0.023, 0.586, 6).translate(
+  0,
+  -0.146,
+  0,
+);
+export const bark = new T.MeshStandardMaterial({
+  color: "#574639",
+  roughness: 1,
+});
+
+canopyMat.onBeforeCompile = (shader) => {
+  shader.fragmentShader = shader.fragmentShader
+    .replace(
+      "#include <map_fragment>",
+      `#include <map_fragment>
+  float glow=.67+vMapUv.y*.52;
+  diffuseColor.rgb*=vec3(2.8,2.44,1.78)*glow;
+  `,
+    )
+    .replace(
+      "#include <normal_fragment_begin>",
+      `#include <normal_fragment_begin>
+  normal=normalize(mix(normal*faceDirection,mat3(viewMatrix)*vec3(0.,1.,0.),.34));`,
+    );
+};

@@ -65,7 +65,7 @@ try {
     const press = (id) => (width === 1380 ? click(id) : p.tap("#" + id));
 
     await press("road");
-    await press("widen");
+    await press("roads-edit");
     await p.screenshot({ path: "choices" + width + ".png" });
     await press("way-boulevard");
     const u =

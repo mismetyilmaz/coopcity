@@ -26,7 +26,7 @@ try {
   );
   await p.keyboard.press("Space");
   await p.keyboard.press("3");
-  assert.equal(await p.getAttribute("#cat-homes", "aria-pressed"), "true");
+  assert.equal(await p.getAttribute("#density-0", "aria-pressed"), "true");
   assert.ok(await p.isVisible("#lot-house .model"));
   await p.click("#lot-house");
   await p.mouse.click(640, 555);
@@ -53,7 +53,13 @@ try {
   assert.equal(await p.evaluate(() => localStorage.solo45), previous);
   for (const group of ["shops", "public"]) {
     await p.click("#quick-" + group);
-    assert.equal(await p.getAttribute("#cat-" + group, "aria-pressed"), "true");
+    assert.equal(
+      await p.getAttribute(
+        group === "shops" ? "#sub-retail" : "#sub-education",
+        "aria-pressed",
+      ),
+      "true",
+    );
     await p.click("#hideMenu");
   }
   // Load an isolated municipal stock fixture without contacting a live room.

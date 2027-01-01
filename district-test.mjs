@@ -40,10 +40,10 @@ try {
   await p.click("#propertyCard summary");
   assert.match(await p.innerText("output"), /Market/);
   await click("catalog");
-  await click("cat-public");
+  await click("quick-public");
   assert.match(await p.innerText("#lot-high"), /64/);
   assert.match(await p.innerText("#lot-university"), /150/);
-  await click("cat-shops");
+  await click("quick-shops");
   await click("lot-market");
   await p.mouse.click(
     600 + (760 / 12) * 0.65 * 0.5,
@@ -58,7 +58,7 @@ try {
   assert.match(await p.innerText("output"), /%40/);
   await p.screenshot({ path: "district1200.png" });
   await click("catalog");
-  await click("cat-shops");
+  await click("quick-shops");
   assert(await p.isDisabled("#lot-market"));
   assert.match(await p.innerText("#lot-market"), /20/);
   await click("hideMenu");

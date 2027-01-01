@@ -1,5 +1,5 @@
 import { textureSet, firParts } from "./district";
-import { linden, spruce } from "./foliage";
+import { canopy, trunk, canopyMat, bark, linden, spruce } from "./foliage";
 import { ripples } from "./surfaces";
 import * as T from "three";
 import { elevation, surface, waterDistance, hash, type Cuts } from "./world";
@@ -149,13 +149,31 @@ function chunk(
     compact ? {} : textureSet("stone", 1),
   );
   const forest: T.InstancedMesh[] = [];
+  let deciduous: T.InstancedMesh | undefined;
   let pine: T.InstancedMesh | undefined,
     trees: T.InstancedMesh[] = [];
   function detail(near: boolean) {
     const parts = firParts();
     if (!pine || !parts || compact || season === 3 || near === !pine.visible)
       return false;
-    if (near && !trees.length)
+    if (near && !trees.length) {
+      if (deciduous)
+        for (const [g, material] of [
+          [canopy, canopyMat],
+          [trunk, bark],
+        ] as const) {
+          const mesh = new T.InstancedMesh(g, material, deciduous.count);
+          mesh.instanceMatrix.copy(deciduous.instanceMatrix);
+          if (deciduous.instanceColor)
+            mesh.instanceColor = new T.InstancedBufferAttribute(
+              deciduous.instanceColor.array.slice(),
+              3,
+            );
+          mesh.castShadow = mesh.receiveShadow = true;
+          forest.push(mesh);
+          trees.push(mesh);
+          scene.add(mesh);
+        }
       for (const part of [
         ...parts,
         { geometry: branches, material: firCards },
@@ -189,6 +207,8 @@ function chunk(
         trees.push(inst);
         scene.add(inst);
       }
+    }
+    if (deciduous) deciduous.visible = !near;
     pine.visible = !near;
     for (const t of trees) t.visible = near;
     return true;
@@ -247,6 +267,7 @@ function chunk(
     }
     forest.length = 0;
     pine = undefined;
+    deciduous = undefined;
     trees = [];
     type Shape = keyof typeof shapes;
     const groups = new Map<Shape, [T.Matrix4, T.Color][]>();
@@ -320,7 +341,7 @@ function chunk(
                 s,
                 s,
                 s,
-                "#cee095",
+                ["#b9cead", "#d5e2be", "#c3c598"][j],
               );
             }
           const pine = rand() < 0.41,
@@ -338,7 +359,7 @@ function chunk(
             x,
             y + s * (pine ? 0.52 : 0.42),
             z,
-            s * (pine ? 0.72 : 1.22),
+            s * (pine ? 0.72 : 0.83 + 0.21 * Math.sin(x * 13 + z)),
             s * (pine ? 1.24 : 1),
             s,
             tint,
@@ -376,6 +397,7 @@ function chunk(
         mesh.setMatrixAt(i, m);
         mesh.setColorAt(i, c);
       });
+      if (k === "ball") deciduous = mesh;
       if (k === "pine") pine = mesh;
       mesh.castShadow = k !== "tuft";
       mesh.receiveShadow = k !== "pine" && k !== "ball";

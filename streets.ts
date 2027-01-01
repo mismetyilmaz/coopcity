@@ -1,6 +1,6 @@
 import { position, distance, sampleEdge, smoothPoint } from "./alignment.ts";
 import { rampLinks } from "./viaduct.ts";
-import { roads, carFree, greenWays } from "./config.ts";
+import { roads, carFree } from "./config.ts";
 import { key, joined, fixed, neighbors } from "./network.ts";
 import { elevation, type Cuts } from "./world.ts";
 import type { Board, Point, Piece } from "./city.ts";
@@ -98,7 +98,7 @@ export function motion(board: Board, from: Piece, to: Piece, t: number) {
   const first = t < 0.5,
     p = first ? from : to;
   if (
-    greenWays.some((k) => k === p.road) &&
+    p.kind === "road" &&
     p.round !== false &&
     !p.trace &&
     !p.deck &&
@@ -406,7 +406,7 @@ export function pavement(p: Piece, board: Board, box: Box) {
   } else {
     strip(0, 0, 1, w, 0.003, 0.082, asphalt);
     for (const s of [-1, 1]) {
-      strip(0, s * (w / 2 - 0.026), 1, 0.013, 0.048, 0.008, "#f3eee1");
+      strip(0, s * (w / 2 - 0.026), 1, 0.009, 0.048, 0.008, "#f3eee1");
       strip(
         0,
         s * (w / 2 + 0.026),
@@ -416,6 +416,36 @@ export function pavement(p: Piece, board: Board, box: Box) {
         0.099,
         curb,
       );
+    }
+    if (!plaza && !cycle && spec.lanes >= 2) {
+      for (const q of near) {
+        if (links(board, q).length < 3 || q.deck || q.trace) continue;
+        const end = axis ? q.z - p.z : q.x - p.x;
+        if (spec.one && end !== ((p.dir ?? 0) < 2 ? 1 : -1)) continue;
+        const dir = axis ? -end : end;
+        strip(
+          0.461 * end,
+          spec.one ? 0 : dir * w * 0.245,
+          0.025,
+          spec.one ? w - 0.08 : w * 0.43,
+          0.045,
+          0.0016,
+          "#f3eee1",
+        );
+        const offset = spec.one ? 0 : dir * (w > 0.78 ? 0.134 : 0.106);
+        strip(end * 0.263, offset, 0.148, 0.012, 0.045, 0.0016, "#fffbed");
+        for (let j = 0; j < 4; j++)
+          for (const s of [-1, 1])
+            strip(
+              end * (0.356 - j * 0.012),
+              offset + s * (0.004 + j * 0.008),
+              0.015,
+              0.012,
+              0.045,
+              0.0016,
+              "#fffbed",
+            );
+      }
     }
     if (!cycle && !plaza && w < 0.9) {
       const walk = (1 - w) * 0.5;
@@ -472,7 +502,7 @@ export function pavement(p: Piece, board: Board, box: Box) {
       if (median && lane === 2) continue;
       const off = w * (lane / spec.lanes - 0.5);
       if (!spec.one && off === 0)
-        strip(0, 0, 1, 0.022, 0.048, 0.008, "#ddd4b5");
+        strip(0, 0, 1, 0.012, 0.048, 0.008, "#ddd4b5");
       else
         for (const t of [-0.25, 0.25])
           strip(t, off, 0.24, 0.014, 0.048, 0.008, "#fffbed");

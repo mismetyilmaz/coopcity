@@ -159,7 +159,8 @@ export function paving(id: string) {
         "#include <uv_vertex>",
         `
  #include <uv_vertex>
- vec2 pavingUV=(instanceMatrix*vec4(position,1.)).xz*2.2;
+ vec3 pavementWorld=(instanceMatrix*vec4(position,1.)).xyz;
+ vec2 pavingUV=(pavementWorld.xz+abs(normal.xz)*pavementWorld.y)*2.2;
  vMapUv=pavingUV;
  vNormalMapUv=pavingUV;
  vRoughnessMapUv=pavingUV;
@@ -167,6 +168,34 @@ export function paving(id: string) {
  vAoMapUv=pavingUV;`,
       );
     };
+    if (id === "asphalt_02") {
+      const base = mat.onBeforeCompile;
+      mat.customProgramCacheKey = () => "worn-asphalt";
+      mat.onBeforeCompile = (shader, renderer) => {
+        base.call(mat, shader, renderer);
+        const vars = "varying vec3 vLane;\n";
+        shader.vertexShader =
+          vars +
+          shader.vertexShader.replace(
+            "#include <begin_vertex>",
+            `#include <begin_vertex>
+       vec2 sizeXZ=vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[2].xyz));
+       vLane=vec3((sizeXZ.x>sizeXZ.y?position.z:position.x)*min(sizeXZ.x,sizeXZ.y),min(sizeXZ.x,sizeXZ.y),max(sizeXZ.x,sizeXZ.y));`,
+          );
+        shader.fragmentShader =
+          vars +
+          shader.fragmentShader.replace(
+            "#include <map_fragment>",
+            `#include <map_fragment>
+       vec3 grain=texture2D(map,vMapUv*.22+vec2(.31,.82)).rgb;
+       float lane=abs(vLane.x);
+       float grooves=1.-smoothstep(.008,.041,abs(abs(lane-.097)-.055));
+       float gutter=1.-smoothstep(.002,.066,.5*vLane.y-lane);
+       float drive=step(.94,vLane.z)*step(.59,vLane.y);
+       diffuseColor.rgb=mix(diffuseColor.rgb,grain,.27)*(1.53+drive*(.18-.38*grooves-.47*gutter));`,
+          );
+      };
+    }
     streets.set(id, mat);
   }
   return streets.get(id)!;

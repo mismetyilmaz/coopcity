@@ -1,3 +1,4 @@
+import { blockMaterial } from "./blocks";
 import { cityBudget } from "./economy";
 import { ripples } from "./surfaces";
 import { zones, restoreZones, zoneArea, develop } from "./zoning";
@@ -72,16 +73,7 @@ import { capacity, residents } from "./families";
 import { routine } from "./routine";
 import { streetLife } from "./life";
 import { surface, elevation } from "./world";
-import {
-  price,
-  roads,
-  home,
-  shop,
-  type Road,
-  greenWays,
-  carFree,
-  upgradeCost,
-} from "./config";
+import { price, roads, home, shop, type Road, carFree } from "./config";
 import { groups } from "./architecture";
 import { tabs } from "./tr";
 import { editor } from "./name-editor";
@@ -125,6 +117,8 @@ import "./style.css";
 import "./interface.css";
 import "./hud.css";
 import "./control.css";
+import "./construction.css";
+import { roadShelf } from "./road-shelf";
 import { ix } from "./tr";
 const icons = {
   chatButton: "M4 4H20V16H11L5 21V16H4Z M8 9H16M8 12H13",
@@ -216,6 +210,7 @@ function updateAir(now: number) {
   sun.intensity = (rain ? 1.3 : 2.72) * (1 - 0.87 * night);
   hemi.intensity = 0.86 - night * 0.32;
   scene.environmentIntensity = 0.34 * (1 - 0.94 * night);
+  blockMaterial.emissiveIntensity = night * 0.86;
   glass.emissiveIntensity = night * 0.74;
   hemi.color.set("#dfedff").lerp(skyNight, night * 0.64);
   sun.color.set("#fff1db").lerp(skyDusk, c.dusk).lerp(skyNight, night);
@@ -342,10 +337,22 @@ function rememberLot(k: Lot, star = false) {
     window.alert(sc.failed);
   }
 }
+let density = 0;
+const homeBands = [
+  ["house", "cabin", "bungalow", "stone", "family", "chalet"],
+  ["terrace", "duplex", "villa", "mansion", "loft"],
+  ["flats", "studio", "residence", "tower"],
+];
 function catalogue() {
   const population = residentsOf(city, coop.uid || "local");
   const sections =
-    group === "homes" ? [] : group === "public" ? publicGroups : shopGroups;
+    group === "homes"
+      ? []
+      : group === "public"
+        ? publicGroups
+        : sub === "production"
+          ? []
+          : shopGroups.filter((k) => k !== "production");
   const items = (
     filterBy === "recent" ? recent : filterBy === "stars" ? stars : list
   )
@@ -360,11 +367,13 @@ function catalogue() {
       fold(query)
         ? fold(ui[k]).includes(fold(query))
         : filterBy !== "all" ||
-          (group === "homes" ? home(k) : groups[sub].includes(k)),
+          (group === "homes"
+            ? home(k) && homeBands[density].includes(k)
+            : groups[sub].includes(k)),
     );
   const atlas = Object.keys(lots);
   panel.dataset.view = "catalog";
-  const top = ["homes", "public", "shops"] as const;
+
   const search = panel.querySelector<HTMLInputElement>("#findLot");
   const typing = search && document.activeElement === search;
   const oldScroll = panel.querySelector(".lots")?.scrollTop || 0;
@@ -393,8 +402,7 @@ function catalogue() {
     };
   }
   el("results").innerHTML = `
- <div class="tabs">${top.map((k) => `<button id="cat-${k}" aria-pressed="${k === group && filterBy === "all" && !query}">${tabs[k]}</button>`).join("")}</div>
- <div class="tabs subs">${(query || filterBy !== "all" ? [] : sections).map((k) => `<button id="sub-${k}" aria-pressed="${k === sub}">${tabs[k]}</button>`).join("")}</div>
+ <div class="tabs subs">${group === "homes" && !query && filterBy === "all" ? ["Müstakil", "Orta yoğunluk", "Apartmanlar"].map((t, i) => `<button id="density-${i}" aria-pressed="${density === i}">${t}</button>`).join("") : ""}${(query || filterBy !== "all" ? [] : sections).map((k) => `<button id="sub-${k}" aria-pressed="${k === sub}">${tabs[k]}</button>`).join("")}</div>
  <div class="lots">${items
    .map((k) => {
      const index = atlas.indexOf(k);
@@ -432,21 +440,37 @@ function catalogue() {
   const box = panel.querySelector<HTMLElement>(".lots")!;
   if (!items.length) box.textContent = sc.empty;
   if (!typing) box.scrollTop = oldScroll;
+  box.onwheel = (e) => {
+    if (
+      Math.abs(e.deltaY) > Math.abs(e.deltaX) &&
+      box.scrollWidth > box.clientWidth
+    ) {
+      e.preventDefault();
+      box.scrollLeft += e.deltaY;
+    }
+  };
   for (const k of items)
     el("star-" + k).onclick = () => {
       rememberLot(k, true);
       catalogue();
     };
   el("hideMenu").onclick = () => panel.close();
-  for (const k of top)
-    el("cat-" + k).onclick = () => {
-      filterBy = "all";
-      query = "";
-      input.value = "";
-      group = k;
-      sub = k === "public" ? "education" : "retail";
-      catalogue();
-    };
+  panel.querySelector(".heading")!.firstChild!.textContent =
+    query || filterBy !== "all"
+      ? "Yapı ara"
+      : group === "homes"
+        ? "Konut"
+        : group === "public"
+          ? "Hizmetler"
+          : sub === "production"
+            ? "Sanayi"
+            : "Ticaret";
+  if (group === "homes" && !query && filterBy === "all")
+    for (let i = 0; i < 3; i++)
+      el("density-" + i).onclick = () => {
+        density = i;
+        catalogue();
+      };
   if (!query && filterBy === "all")
     for (const k of sections)
       el("sub-" + k).onclick = () => {
@@ -461,16 +485,24 @@ function catalogue() {
     };
 }
 let zFirst: boolean | undefined;
-let upgradeTab = false,
-  flyTab = false,
-  tunnelTab = false,
-  lift: Lift | undefined;
+let lift: Lift | undefined;
+const shelf = roadShelf(
+  (s) => {
+    alignment = s.alignment;
+    lift = s.lift;
+    widening = !!s.upgrade;
+    road = s.road;
+    turn = 0;
+    choose("road");
+  },
+  () => choose("move"),
+);
 let busId = 1;
 function railPanel() {
   panel.dataset.view = "rail";
   const network = life.rail();
-  panel.innerHTML = `<div class="heading">🚆 ${rt.menu}<button id="hideMenu" aria-label="${tr.close}">×</button></div>
- <p>${rt.intro}</p>${tracks
+  panel.innerHTML = `<div class="heading">Ulaşım<button id="hideMenu" aria-label="${tr.close}">×</button></div>
+ <div class="tabs"><button id="railBack">Otobüs</button><button aria-pressed="true">Tren ve tramvay</button></div><p>${rt.intro}</p>${tracks
    .map((track) => {
      const train = track === "rail",
        stop = train ? "depot" : "tramStop";
@@ -482,12 +514,12 @@ function railPanel() {
  <small>${routes.length} ${rt.routes} · ${routes.reduce((n, r) => n + r.stops.length, 0) + pending} ${rt.stops}${pending ? " · " + pending + " " + rt.unserved : routes.length ? " · " + rt.active : ""}</small>
  <div>${([track, stop] as const).map((k) => `<button id="build-${k}">${garden[k]}<small>${decorCost[k]} 🪙${isTrack(k) ? " / " + garden.per : ""}</small></button>`).join("")}</div></article>`;
    })
-   .join("")}<button id="railBack">← ${busText.back}</button>`;
+   .join("")}`;
   panel.scrollTop = 0;
   el("hideMenu").onclick = () => panel.close();
   el("railBack").onclick = () => {
-    mode = "roads";
-    roadMenu();
+    mode = "transit";
+    busPanel();
   };
   for (const k of ["rail", "tram", "tramStop", "depot"] as const)
     el("build-" + k).onclick = () => {
@@ -500,18 +532,18 @@ function railPanel() {
 function busPanel() {
   panel.scrollTop = 0;
   panel.dataset.view = "transit";
-  panel.innerHTML = `<div class="heading">🚌 ${busText.title}<button id="hideMenu" aria-label="${tr.close}">×</button></div>
- <p>${busText.intro}</p><div class="busList">${life
+  panel.innerHTML = `<div class="heading">Ulaşım<button id="hideMenu" aria-label="${tr.close}">×</button></div>
+ <div class="tabs"><button aria-pressed="true">Otobüs</button><button id="busBack">Tren ve tramvay</button></div><p>${busText.intro}</p><div class="busList">${life
    .routes()
    .map((l) => {
      const b = life.buses().find((v) => v.line.id === l.id);
      return `<button id="bus-${l.id}"><strong style="background:${l.color}">${l.id}</strong><div>${busText.names[l.id - 1]} · ${l.stations.length} ${busText.stop}<small>${busText[l.status]}${b ? " · " + l.path.length + " " + busText.length + "<br>" + b.onboard + " " + busText.onboard + " · " + [...b.waiting.values()].reduce((a, n) => a + n, 0) + " " + busText.waiting : ""}</small></div><em>+ ${decorCost.stop} 🪙</em></button>`;
    })
-   .join("")}</div><button id="busBack">← ${busText.back}</button>`;
+   .join("")}</div>`;
   el("hideMenu").onclick = () => panel.close();
   el("busBack").onclick = () => {
-    mode = "roads";
-    roadMenu();
+    mode = "rail";
+    railPanel();
   };
   for (let i = 1; i <= 4; i++)
     el("bus-" + i).onclick = () => {
@@ -521,141 +553,6 @@ function busPanel() {
       panel.close();
       choose("decor");
     };
-}
-function roadMenu(upgrade = false, fly = false, tunnel = false) {
-  tunnelTab = tunnel;
-  flyTab = fly;
-  upgradeTab = upgrade;
-  panel.dataset.view = "roads";
-  const differences = (k: Road) =>
-    (Object.keys(roads) as Road[])
-      .map((from) => upgradeCost(from, k) ?? 0)
-      .filter((n) => n > 0)
-      .sort((a, b) => a - b);
-  const icons = {
-    median:
-      '<path d="M5 21V3M2 6L5 3L8 6M19 3V21M16 18L19 21L22 18"/><rect x="11" y="2" width="2" height="20" rx="1"/>',
-    grove: '<path d="M6 15v6M18 15v6M3 21h18M6 3L1 15h10ZM18 3l-5 12h10Z"/>',
-    walkway:
-      '<circle cx="13" cy="4" r="2"/><path d="M6 11l5-4 4 4 4 1M11 7l-1 7 5 3 1 5M10 14l-5 8"/>',
-    cycle:
-      '<circle cx="5" cy="16" r="4"/><circle cx="19" cy="16" r="4"/><path d="M5 16l4-8 4 8H5M9 8h7l-3 8M19 16l-4-12h4M6 5h4"/>',
-  };
-  const prices = (k: Road) => {
-    const d = differences(k);
-    return upgrade
-      ? d.length > 1
-        ? d[0] + "–" + d.at(-1)
-        : d[0]
-      : roads[k].cost;
-  };
-  const keys = (Object.keys(roads) as Road[]).filter(
-    (k) => !upgrade || differences(k).length,
-  );
-  panel.innerHTML = `<div class="heading">${tabs.roads}<button id="hideMenu" aria-label="${tr.close}">×</button></div><div class="tabs"><button id="newRoad" aria-pressed="${!upgrade && !fly && !tunnel}">${tabs.newRoad}</button><button id="widen" aria-pressed="${upgrade}">${tabs.widen}</button><button id="fly" aria-pressed="${fly}">${tabs.fly}</button><button id="tunnel" aria-pressed="${tunnel}">${tabs.tunnel}</button></div><div class="goal">${upgrade ? tabs.widenHint : tabs.drag}</div><div class="roadChoices">${
-    !fly && !tunnel
-      ? `<div class="greenWays">${greenWays
-          .filter((k) => keys.includes(k))
-          .map(
-            (k) =>
-              `<button id="way-${k}" class="${k}"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${icons[k]}</svg><span>${tabs[k]}<small>${k === "median" ? "2 + 2 · " : k === "grove" ? "1 + 1 · " : ""}${prices(k)} 🪙</small></span></button>`,
-          )
-          .join("")}</div>`
-      : ""
-  }${keys
-    .filter((k) => !Object.hasOwn(icons, k))
-    .map((k) => {
-      const r = roads[k];
-      return `<button id="way-${k}"><b>${Array.from({ length: r.lanes }, (_, i) => (!r.one && i < r.lanes / 2 ? "←" : "→")).join("")}</b>${tabs[k]}<em>${prices(k)} 🪙</em></button>`;
-    })
-    .join(
-      "",
-    )}<button id="grade">⛰ ${tabs.grade}<em>${config.grade} 🪙</em></button></div><p>${tabs.terrain}</p>`;
-  if (!upgrade && !fly && !tunnel) {
-    const kinds = ["free", "arc", "circle"] as const;
-    panel
-      .querySelector(".roadChoices")!
-      .insertAdjacentHTML(
-        "afterbegin",
-        `<div class="alignments">${kinds.map((k, i) => `<button id="path-${k}"><svg viewBox="0 0 46 26" width="46" height="26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="${["M6 21L40 5", "M5 21Q8 -5 41 13", "M23 4a9 9 0 1 0 .01 0M4 13H14M32 13H42M23 1V4M23 22V25"][i]}"/></svg>${tabs[k]}<small>${k === "circle" ? config.rotary : roads.street.cost} 🪙</small></button>`).join("")}</div>`,
-      );
-    for (const k of kinds)
-      el("path-" + k).onclick = () => {
-        alignment = k;
-        lift = undefined;
-        widening = false;
-        road = "street";
-        turn = 0;
-        panel.close();
-        choose("road");
-      };
-  }
-  el("hideMenu").onclick = () => panel.close();
-  panel
-    .querySelector(".goal")!
-    .insertAdjacentHTML(
-      "beforebegin",
-      `<div class="transport"><button id="transit">🚌 ${busText.title}</button><button id="railMenu">🚋 ${rt.menu}</button></div>`,
-    );
-  el("railMenu").onclick = () => {
-    mode = "rail";
-    railPanel();
-  };
-  el("transit").onclick = () => {
-    mode = "transit";
-    busPanel();
-  };
-  el("newRoad").onclick = () => roadMenu();
-  el("widen").onclick = () => roadMenu(true);
-  el("fly").onclick = () => roadMenu(false, true);
-  el("tunnel").onclick = () => roadMenu(false, false, true);
-  if (fly || tunnel) {
-    panel.querySelector(".goal")!.textContent = tunnel
-      ? tabs.tunnelHint
-      : tabs.liftHint;
-    panel.querySelector("p")!.textContent = tunnel
-      ? tabs.tunnelRate + " · " + (config.tunnel + roads.street.cost) + " 🪙"
-      : tabs.liftRate + " · " + config.viaduct + " 🪙";
-    const choices: Lift[] = tunnel
-      ? ["bore", "unbore"]
-      : ["raise", "lower", "dismantle"];
-    panel.querySelector(".roadChoices")!.innerHTML = choices
-      .map(
-        (k, i) =>
-          `<button id="lift-${k}"><b><svg width="50" height="16" viewBox="0 0 50 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="${tunnel && !i ? "M3 13H12Q12 2 25 2Q38 2 38 13H47M18 13Q18 6 25 6Q32 6 32 13" : ["M2 13L15 4H35L48 13M17 4V13M33 4V13", "M3 13H47M25 2V10M20 6L25 11L30 6", "M19 2L31 14M31 2L19 14"][tunnel ? 2 : i]}"/></svg></b>${tabs[k]}<em>${i ? "" : tabs.street}</em></button>`,
-      )
-      .join("");
-    for (const k of choices)
-      el("lift-" + k).onclick = () => {
-        alignment = undefined;
-        lift = k;
-        widening = false;
-        road = "street";
-        turn = 0;
-        panel.close();
-        choose("road");
-      };
-    return;
-  }
-  if (upgrade) {
-    el("grade").hidden = true;
-    panel.querySelector("p")!.hidden = true;
-  }
-  for (const k of keys)
-    el("way-" + k).onclick = () => {
-      lift = undefined;
-      alignment = undefined;
-      widening = upgrade;
-      road = k;
-      turn = 0;
-      panel.close();
-      choose("road");
-    };
-  el("grade").onclick = () => {
-    panel.close();
-    sculpt = undefined;
-    choose("grade");
-  };
 }
 const decorGroups = {
   nature: ["oak", "pine", "palm", "cherry", "flowers", "bush", "forest"],
@@ -711,6 +608,17 @@ function decorPanel() {
  <div class="greenCards">${decorGroups[category].map((k) => `<button id="plant-${k}"><span>${art[k]}</span>${garden[k]}<em>${cost[k]} 🪙${paintable(k as Decor) ? " / " + garden.per : ""}</em></button>`).join("")}</div>
  <p>${category === "terrain" ? garden.open : category === "beach" ? garden.shore : garden.tips}</p>`;
   el("hideMenu").onclick = () => panel.close();
+  if (category === "terrain") {
+    const level = document.createElement("button");
+    level.id = "grade";
+    level.textContent = tabs.grade + " · " + config.grade + " ₺";
+    level.onclick = () => {
+      panel.close();
+      sculpt = undefined;
+      choose("grade");
+    };
+    panel.querySelector(".greenCards")!.prepend(level);
+  }
   for (const k of cats)
     el("green-" + k).onclick = () => {
       category = k;
@@ -746,6 +654,7 @@ const logo = document.querySelector("header svg")!;
 logo.replaceWith(crest);
 crest.append(logo);
 crest.onclick = () => {
+  if (panel.open) panel.close();
   mode = "story";
   showStory(city, coop.uid || "local", !coop.active, true);
   panel.showModal();
@@ -759,8 +668,7 @@ let mode:
   | "families"
   | "decor"
   | "catalog"
-  | "budget"
-  | "roads" = "budget";
+  | "budget" = "budget";
 const signed = (n: number) => (n >= 0 ? "+" : "") + n;
 const pins = document.createElement("div");
 pins.id = "pins";
@@ -1320,7 +1228,6 @@ function renderPanel() {
   if (mode === "supply") return supplyPanel();
   if (mode === "families") return familyPanel();
   if (mode === "decor") return decorPanel();
-  if (mode === "roads") return roadMenu(upgradeTab, flyTab, tunnelTab);
   if (mode === "catalog") return catalogue();
   panel.dataset.view = "budget";
 
@@ -1471,8 +1378,13 @@ function renderPanel() {
   }
 }
 function openPanel(which: typeof mode) {
+  if (panel.open) panel.close();
   mode = which;
-  upgradeTab = flyTab = tunnelTab = false;
+  if (
+    tool === "road" &&
+    (which === "catalog" || which === "transit" || which === "decor")
+  )
+    choose("move");
   if (mode === "catalog") {
     query = "";
     unlockedOnly = false;
@@ -1480,7 +1392,12 @@ function openPanel(which: typeof mode) {
     panel.replaceChildren();
   }
   renderPanel();
-  panel.showModal();
+  if (mode === "catalog") {
+    panel.show();
+    panel
+      .querySelector<HTMLButtonElement>("#hideMenu")
+      ?.focus({ preventScroll: true });
+  } else panel.showModal();
 }
 stats.onclick = () => openPanel("budget");
 const shortcuts = [
@@ -1492,6 +1409,7 @@ const shortcuts = [
   ["public", "Hizmetler", "M2 9l10-6 10 6H2M5 12v6m5-6v6m4-6v6m5-6v6M2 21h20"],
 ] as const;
 function openGroup(value: typeof group) {
+  density = 0;
   group = value;
   sub = value === "public" ? "education" : "retail";
   openPanel("catalog");
@@ -1510,61 +1428,59 @@ for (const [index, b] of Array.from(
   b.title = b.innerText.trim() + "  [" + (index + 1) + "]";
 }
 
-const utilitiesDock = document.createElement("div");
-utilitiesDock.id = "quickDock";
-for (const [title, groupName, target, icon] of [
-  [
-    "Toplu taşıma",
-    null,
-    "transit",
-    "M5 16V5Q5 3 12 3T19 5V16H5M5 11H19M7 16V20M17 16V20M8 13H9M15 13H16",
-  ],
-  ["Sağlık", "health", "", "M9 3H15V9H21V15H15V21H9V15H3V9H9Z"],
-  [
-    "Eğitim",
-    "education",
-    "",
-    "M2 9L12 4L22 9L12 14ZM6 12V17Q12 21 18 17V12M22 9V16",
-  ],
-  [
-    "Polis",
-    "safety",
-    "police",
-    "M12 2L20 6V12Q20 17 12 22Q4 17 4 12V6ZM9 12L11 14L16 9",
-  ],
-  [
-    "İtfaiye",
-    "safety",
-    "fire",
-    "M12 2Q20 10 19 15A7 7 0 0 1 5 15Q5 10 8 8L10 12Q13 9 12 2Z",
-  ],
-  ["Parklar", "culture", "park", "M12 2L5 11H8L3 17H21L16 11H19ZM12 17V22"],
-  ["Arazi", null, "grade", "M2 19L10 5L15 13L18 9L22 19ZM8 9L10 11L12 9"],
-] as const) {
+function categoryButton(
+  id: string,
+  title: string,
+  icon: string,
+  action: () => void,
+) {
   const b = document.createElement("button");
+  b.id = id;
   b.title = title;
-  b.setAttribute("aria-label", title);
   b.innerHTML =
-    '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="' +
+    '<svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="' +
     icon +
-    '"/></svg>';
-  b.onclick = () => {
-    if (groupName) {
-      group = "public";
-      sub = groupName;
-      openPanel("catalog");
-      if (target) {
-        query = ui[target];
-        catalogue();
-      }
-    } else if (target === "grade") {
-      sculpt = undefined;
-      choose("grade");
-    } else openPanel("transit");
-  };
-  utilitiesDock.append(b);
+    '"/></svg>' +
+    title;
+  b.onclick = action;
+  return b;
 }
-document.body.append(utilitiesDock);
+const industryButton = categoryButton(
+  "industry",
+  "Sanayi",
+  "M2 21V10l7-4v5l6-4v5h2V3h4v18ZM6 16h2m3 0h2m3 0h2",
+  () => {
+    group = "shops";
+    sub = "production";
+    openPanel("catalog");
+  },
+);
+el("quick-public").before(industryButton);
+el("quick-public").after(
+  categoryButton(
+    "transit",
+    "Ulaşım",
+    "M5 16V5Q5 3 12 3T19 5V16H5M5 11H19M7 16V20M17 16V20M8 13H9M15 13H16",
+    () => openPanel("transit"),
+  ),
+);
+el("decor").innerHTML = el("decor").querySelector("svg")!.outerHTML + "Peyzaj";
+el("decor").title = "Ağaçlar, park eşyaları ve arazi araçları [6]";
+el("road").title = "Yollar [2]";
+document.addEventListener(
+  "pointerdown",
+  (e) => {
+    if (
+      panel.open &&
+      mode === "catalog" &&
+      e.target instanceof Element &&
+      !panel.contains(e.target) &&
+      e.target !== canvas
+    )
+      panel.close();
+  },
+  { capture: true },
+);
 const wasteAlert = document.createElement("button");
 wasteAlert.id = "wasteAlert";
 wasteAlert.hidden = true;
@@ -1785,10 +1701,14 @@ function refresh() {
       String(
         building(tool) &&
           (id === "shops"
-            ? shop(tool) || plant(tool)
+            ? shop(tool)
             : !home(tool) && !shop(tool) && !plant(tool)),
       ),
     );
+  industryButton.setAttribute(
+    "aria-pressed",
+    String(building(tool) && plant(tool)),
+  );
   for (const k of Object.keys(buttons))
     el(k).setAttribute(
       "aria-pressed",
@@ -2038,6 +1958,8 @@ function refresh() {
   );
 }
 function choose(k: Tool | "move") {
+  if (panel.open && mode === "catalog") panel.close();
+  if (k !== "road") shelf.hide();
   zoning = undefined;
   if (neighborhoods.active) neighborhoods.stop();
   if (underground || (k !== "move" && view !== "off")) selectMap("off");
@@ -2156,7 +2078,7 @@ for (const k of Object.keys(buttons) as Button[])
       : k === "decor"
         ? openPanel("decor")
         : k === "road"
-          ? openPanel("roads")
+          ? shelf.open()
           : k === "catalog"
             ? openGroup("homes")
             : choose(k);
@@ -2648,6 +2570,10 @@ window.onkeydown = (e) => {
     else keys.add(e.code);
     return;
   }
+  if (panel.open && mode === "catalog" && e.code === "Escape") {
+    panel.close();
+    return;
+  }
   if (neighborhoods.modal.open) return;
   if (parcel.modal.open) {
     if (e.code === "Escape") parcel.modal.close();
@@ -2817,6 +2743,10 @@ window.onblur = () => {
 };
 const point = (e: PointerEvent) => new T.Vector2(e.clientX, e.clientY);
 canvas.onpointerdown = (e) => {
+  if (panel.open && mode === "catalog") {
+    panel.close();
+    return;
+  }
   if (walker.active) return;
   canvas.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId, point(e));

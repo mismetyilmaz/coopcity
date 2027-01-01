@@ -54,7 +54,7 @@ try {
       mobile ? p.touchscreen.tap(x, y) : p.mouse.click(x, y);
 
     await press("catalog");
-    await press("cat-public");
+    await press("quick-public");
     await p.screenshot({ path: "/tmp/catalog" + width + ".png" });
     assert(
       await p
