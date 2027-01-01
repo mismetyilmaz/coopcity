@@ -152,6 +152,7 @@ import { ix, tiltHelp } from "./tr";
 import { commandCenter, symbol, updateMoveButton } from "./command";
 import "./metropolis.css";
 import "./skin.css";
+import "./dialogs.css";
 import { moodCard } from "./mood-card";
 import { horizon } from "./horizon";
 import {daylight} from "./daylight";
@@ -664,7 +665,7 @@ function busPanel() {
    .routes()
    .map((l) => {
      const b = life.buses().find((v) => v.line.id === l.id);
-     return `<button id="bus-${l.id}"><strong style="background:${l.color}">${l.id}</strong><div>${busText.names[l.id - 1]} · ${l.stations.length} ${busText.stop}<small>${busText[l.status]}${b ? " · " + l.path.length + " " + busText.length + "<br>" + b.onboard + " " + busText.onboard + " · " + [...b.waiting.values()].reduce((a, n) => a + n, 0) + " " + busText.waiting : ""}</small></div><em>+ ${decorCost.stop} 🪙</em></button>`;
+     return `<button id="bus-${l.id}"><strong style="--route:${l.color}">${l.id}</strong><div>${busText.names[l.id - 1]} · ${l.stations.length} ${busText.stop}<small>${busText[l.status]}${b ? " · " + l.path.length + " " + busText.length + "<br>" + b.onboard + " " + busText.onboard + " · " + [...b.waiting.values()].reduce((a, n) => a + n, 0) + " " + busText.waiting : ""}</small></div><em>+ ${decorCost.stop} 🪙</em></button>`;
    })
    .join("")}</div>`;
   el("hideMenu").onclick = () => panel.close();

@@ -1,0 +1,348 @@
+/* Shared surfaces for the in-game windows and older menu components. */
+body#city {
+  --surface: #16212c;
+  --card: #203141;
+  --inset: #101c28;
+  --stroke: #405568;
+  --secondary: #c2d3e1;
+  --control: #30495d;
+  --selected: #145b77;
+  --mint: #88e7c0;
+  --amber: #ffd38b;
+  --danger: #ffb2aa;
+  color-scheme: dark;
+}
+body#city :is(dialog, [popover], output.property, #wardBar) {
+  scrollbar-color: #536c80 var(--inset);
+  accent-color: var(--blue);
+}
+body#city dialog:not([data-view="catalog"], [data-view="decor"]) {
+  background: var(--surface);
+  color: var(--text);
+}
+body#city
+  dialog
+  :is(
+    input:not([type="checkbox"], [type="range"], [type="radio"]),
+    select,
+    option,
+    textarea
+  ) {
+  background-color: var(--inset);
+  color: var(--text);
+  border-color: var(--stroke);
+}
+body#city dialog :is(input, textarea)::placeholder {
+  color: #adc1d1;
+  opacity: 1;
+}
+body#city
+  dialog
+  :is(
+    fieldset,
+    article,
+    .rows > div,
+    .storyRow,
+    .mission,
+    .figures,
+    .gazette h2
+  ) {
+  border-color: var(--stroke);
+}
+body#city dialog :is(summary, button, input, select):focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+body#city
+  dialog:not([data-view="catalog"], [data-view="decor"])
+  :is(.heading, .tabs),
+body#city #coop #roomTabs,
+body#city #incident #schemes {
+  background: var(--surface);
+  color: var(--text);
+}
+body#city
+  dialog:not([data-view="catalog"], [data-view="decor"])
+  :is(small, legend, label, em),
+body#city #panel :is(.busList, .railCard, .storyRow, .mission) small,
+body#city #views #skyOptions small {
+  color: var(--secondary);
+}
+body#city
+  :is(
+    #coop,
+    #views,
+    #panel,
+    #incident,
+    #wards,
+    #parcel,
+    #nameEditor,
+    #wardBar,
+    #photoTools,
+    #walkPad,
+    #picker,
+    #utilities,
+    #zoneMenu
+  ):not([data-view="catalog"], [data-view="decor"])
+  button,
+body#city dialog:not([id]) button,
+body#city #coop #council button,
+body#city #coop #roomTabs button,
+body#city #coop .lotGrid button:not(.picked),
+body#city #panel :is(.railCard, .busList, .issues) button,
+body#city #views :is(#quality, #skyOptions) button,
+body#city #propertyCard .rates button {
+  background: var(--control);
+  color: var(--text);
+  border-color: var(--stroke);
+  box-shadow: none;
+}
+body#city #coop.lobby[data-page="home"] button#newCity,
+body#city #coop :is(#startCity, #create, #join, #givePurse, #lotJoin),
+body#city #coop #council :is(#give, #support, [id^="accept-"]),
+body#city #wards :is(#wardNew, #wardStart),
+body#city #wardBar #wardOK {
+  background: #185949;
+  color: #edfff9;
+  border-color: #458875;
+}
+body#city
+  :is(
+    #panel,
+    #coop,
+    #views,
+    #wards,
+    #nameEditor,
+    #picker,
+    #zoneMenu,
+    #propertyCard
+  )
+  button:is([aria-pressed="true"], .picked),
+body#city #coop #roomTabs button[aria-pressed="true"],
+body#city #views :is(#quality, #skyOptions) button[aria-pressed="true"] {
+  color: #f5fbff;
+  background: var(--selected);
+  box-shadow: inset 0 -3px var(--blue);
+}
+body#city
+  :is(#coop, #incident, #wards, #panel, #views, #nameEditor, #parcel):not(
+    [data-view="catalog"],
+    [data-view="decor"]
+  )
+  button:enabled:hover {
+  background: #385a70;
+  color: #fff;
+  outline: 1px solid #699cb9;
+  outline-offset: -1px;
+}
+body#city
+  :is(#coop, #incident, #wards, #views, #panel, #nameEditor, #wardBar):not(
+    [data-view="catalog"],
+    [data-view="decor"]
+  )
+  button:disabled,
+body#city #coop.lobby #continue:disabled,
+body#city #coop .lotGrid button:disabled,
+body#city #coop #lotJoin:disabled {
+  background: #1b2935;
+  color: #aebfce;
+  border-color: #344657;
+  opacity: 1;
+  cursor: not-allowed;
+}
+body#city #panel .lotCard .star {
+  color: var(--secondary);
+  background-color: #112333;
+}
+body#city #panel .lotCard .star:is(:hover, [aria-pressed="true"]) {
+  color: var(--gold);
+}
+body#city #panel .lotCard > button:disabled {
+  filter: none;
+}
+body#city #panel .lotCard > button:disabled .model {
+  filter: saturate(0.25) brightness(0.75);
+}
+body#city #panel .lotCard em + em {
+  color: var(--secondary);
+}
+
+/* City, council, players and chat */
+body#city #coop :is(details, #boulevardMap:not(:empty), #archive),
+body#city #panel :is(#publicLedger, #bazaar, .gazette),
+body#city #wardBar {
+  background: var(--card);
+  color: var(--text);
+  border-color: var(--stroke);
+}
+body#city #coop #estateBox article {
+  background: var(--card);
+  padding: 12px;
+  border-radius: 10px;
+}
+body#city #estateBox h3 {
+  margin: 0 0 8px;
+}
+body#city #coop :is(#players, #messages, details article, .wasteStats div),
+body#city #panel #bazaar article,
+body#city #wards .wardMetrics div {
+  background: var(--inset);
+  color: var(--text);
+}
+body#city #coop #roomTabs {
+  gap: 4px;
+  padding: 5px 0;
+}
+body#city #coop :is(#players, #messages) > div {
+  border-inline-start: 4px solid color-mix(in srgb, var(--player) 64%, white);
+  padding-inline-start: 9px;
+  margin-block: 8px;
+  color: var(--text);
+}
+body#city #players b,
+body#city #panel :is(.storyRow, .mission, .busList) em,
+body#city #incident article b,
+body#city #panel .dailyLog > b {
+  color: var(--amber);
+}
+body#city #coop #specialties article {
+  border-left: 4px solid var(--mint);
+}
+body#city #coop #specialties [data-path="bazaar"] {
+  border-color: var(--amber);
+}
+body#city #coop #specialties [data-path="science"] {
+  border-color: #baaaff;
+}
+body#city #coop .trustRow span,
+body#city #panel .supplyLine span {
+  display: block;
+}
+
+/* Service reports, story and transit */
+body#city #panel :is(.goal, .railCard, .currentRank, .storyRow > b, article),
+body#city #wards article,
+body#city #incident article {
+  background: var(--card);
+  color: var(--text);
+}
+body#city #panel .storyHero {
+  background: linear-gradient(120deg, #18493f, #204154);
+}
+body#city #panel :is(.storyRow > b, #bazaar b, #publicLedger strong),
+body#city #wards .wardMetrics b {
+  color: var(--mint);
+}
+body#city #panel .busList strong {
+  background: var(--inset);
+  box-shadow: inset 0 0 0 3px var(--route);
+  color: var(--text);
+}
+body#city #wards .wardMetrics {
+  color: var(--secondary);
+}
+body#city #panel .railCard {
+  border-left: 4px solid var(--amber);
+}
+body#city #panel .railCard.tram {
+  border-color: var(--mint);
+}
+body#city #panel .rates em {
+  color: var(--text);
+}
+body#city :is(#coop, #panel) progress {
+  accent-color: var(--mint);
+}
+
+/* Warnings and sabotage */
+body#city #incident article {
+  border-left: 4px solid var(--amber);
+  border-radius: 10px;
+  scroll-margin-top: 76px;
+}
+body#city #incident :is(#scheme-health, #scheme-cooler) {
+  border-color: var(--mint);
+}
+body#city #incident :is(#scheme-festival, #scheme-neon) {
+  border-color: #c1adff;
+}
+body#city #incident #scheme-blaze {
+  border-color: var(--danger);
+}
+body#city #incident article strong {
+  color: var(--text);
+  font-size: 18px;
+}
+body#city #incident article :is(small, em) {
+  color: var(--secondary);
+  font-size: 13px;
+}
+body#city #incident :is(#confirmIncident, #repairNow):enabled,
+body#city #wards #wardDelete,
+body#city #nameEditor #erase,
+body#city #panel #incidentLog,
+body#city output.property #propertyAction {
+  background: #582f39;
+  color: #ffd6d1;
+}
+body#city
+  :is(
+    #notice,
+    #awayReport,
+    #incidentResult,
+    #wasteAlert,
+    #prizeToast:not([hidden]):not(:empty)
+  ),
+body#city #coop :is(#feedback, .govConfirm, article[data-state="pending"]) {
+  background: #423321;
+  color: var(--amber);
+  border-color: #826337;
+}
+body#city .expandEdge {
+  background: var(--card);
+  color: var(--mint);
+  border-color: #559b89;
+  box-shadow: 0 3px 12px #0005;
+}
+body#city #parcel button:disabled,
+body#city output.property #editTools button:disabled {
+  background: var(--inset);
+  color: #afc1ce;
+  opacity: 1;
+}
+body#city #claimBar #claimYes {
+  background: #185949;
+  color: #edfff9;
+}
+body#city #coop.lobby button small {
+  opacity: 1;
+}
+body#city #coop #roomTabs button:enabled:hover {
+  background: #345871;
+}
+body#city #coop #roomTabs button[aria-pressed="true"]:hover {
+  background: var(--selected);
+}
+body#city #coop :is(#government, #diplomacy, #jointMenu, #specialties) summary {
+  color: var(--text);
+}
+
+/* Keep the labels that explain the values on narrow screens. */
+body#city #utilities div > span,
+body#city #coop .lotGrid > span,
+body#city #claimBar span {
+  display: block;
+  color: var(--secondary);
+}
+body#city #utilities .over > span {
+  color: var(--danger);
+}
+body#city #coop #roomTabs {
+  background: var(--surface);
+}
+body#city #coop .lotGrid button.picked {
+  box-shadow: inset 0 0 0 2px var(--blue);
+}
+body#city #zoneShelf .zoneList button:not(.locked) small {
+  color: #dfedf8;
+}

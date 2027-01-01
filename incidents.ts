@@ -10,7 +10,7 @@ import { hash } from "./world.ts";
 
 export const symbols = {
   blaze: "🔥",
-  party: "🎵",
+  party: "♫",
   health: "🩺",
   cooler: "🧊",
   delay: "📦",

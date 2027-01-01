@@ -571,8 +571,8 @@ export function online(
     for (const [id, p] of Object.entries(r.players)) {
       const row = document.createElement("div"),
         amount = document.createElement("b");
-      row.style.color = color(id);
-      row.textContent = "● " + p.name + (id === uid ? " " + t.you : "");
+      row.style.setProperty("--player", color(id));
+      row.textContent = p.name + (id === uid ? " " + t.you : "");
       amount.textContent = p.cash.toLocaleString("tr-TR") + " 🪙";
       row.append(amount);
       get("players").append(row);
@@ -586,7 +586,7 @@ export function online(
       ...r.log.map((m) => {
         const div = document.createElement("div");
         div.textContent = line(r, m);
-        div.style.color = color(m.uid);
+        div.style.setProperty("--player", color(m.uid));
         return div;
       }),
     );
