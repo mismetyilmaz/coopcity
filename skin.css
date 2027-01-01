@@ -1038,40 +1038,6 @@ body#city .zoneList .locked svg {
 body#city .zoneList .locked small {
   color: var(--gold);
 }
-body#city #zoneShelf :is(.zoneModes, .zoneSizes:not([hidden]), .special) {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-body#city .zoneSizes button {
-  justify-content: center;
-  min-width: 34px;
-  padding: 0;
-}
-body#city .zoneSizes:not([hidden]) {
-  padding-left: 8px;
-  border-left: 1px solid var(--edge);
-}
-body#city #zoneShelf .zoneNote {
-  margin: 0 auto;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-body#city .special b {
-  margin-right: 4px;
-  font-size: 12px;
-  font-weight: 500;
-}
-body#city .special svg {
-  width: 19px;
-  height: 19px;
-  fill: unset;
-  stroke: none;
-}
-body#city .special .t {
-  fill: #b9cbd8;
-}
 body#city.zoning #tools #zoning {
   background: #2d4153;
   color: #fff;
@@ -1438,17 +1404,8 @@ body#city #wasteAlert {
   body#city #unlocked {
     display: none;
   }
-  body#city .geometryModes span,
-  body#city .special b {
+  body#city .geometryModes span {
     display: none;
-  }
-  body#city #zoneShelf .geometryModes {
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  body#city #zoneShelf .geometryModes button {
-    flex: none;
-    white-space: nowrap;
   }
   body#city output:not(.property) {
     bottom: calc(var(--dock) + 68px);
@@ -1585,7 +1542,7 @@ body#city #moodCard .moodHead > i {
   background: none;
   border: 0;
 }
-body#city :is(.roadNav, .special, .zoneModes) {
+body#city .roadNav {
   border: 0;
   border-radius: 0;
   background: none;
@@ -1602,19 +1559,6 @@ body#city #identity #tier {
   display: block;
 }
 @media (max-width: 760px) {
-  body#city #zoneShelf .geometryModes {
-    flex-wrap: wrap;
-    row-gap: 0;
-    overflow: visible;
-    padding: 4px 8px;
-  }
-  body#city #zoneShelf .geometryModes button {
-    height: 40px;
-    padding: 0 10px;
-  }
-  body#city #zoneShelf .special {
-    margin-left: auto;
-  }
   body#city .zoneList {
     min-height: 0;
   }
@@ -1638,15 +1582,6 @@ body#city #identity #tier {
     flex-basis: 128px;
     padding-bottom: 5px;
   }
-  body#city #zoneShelf .geometryModes {
-    min-height: 38px;
-  }
-  body#city #zoneShelf .zoneNote {
-    display: none;
-  }
-  body#city #zoneShelf .special {
-    margin-left: auto;
-  }
   body#city:has(:is(#roadShelf, #zoneShelf):not([hidden]), #panel:is([data-view="catalog"], [data-view="decor"])[open]) #infoRail {
     display: none;
   }
@@ -1654,8 +1589,6 @@ body#city #identity #tier {
   body#city.picked :is(.roadList, .zoneList, .greenCards) {
     display: none;
   }
-}
-@media (max-width: 760px) {
 }
 /* Landscape phones: keep the middle of the map free for touching. */
 @media (max-height: 520px) and (min-width: 561px) {
@@ -2036,12 +1969,12 @@ body#city :is(#zoneShelf, #roadShelf) :is(.zoneList, .roadList) svg {
 body#city :is(.zoneList, .roadList) button span { font-size: 12px; }
 body#city .roadList small { font-size: 11.5px; }
 body#city .zoneList button :is(span, small) { padding: 0 6px; }
-body#city :is(#zoneShelf, #roadShelf) .geometryModes {
+body#city #roadShelf .geometryModes {
   min-height: 0;
   padding: 3px 5px;
   gap: 4px;
 }
-body#city :is(#zoneShelf, #roadShelf) .geometryModes button {
+body#city #roadShelf .geometryModes button {
   justify-content: center;
   min-height: 0;
   height: 34px;
@@ -2049,22 +1982,6 @@ body#city :is(#zoneShelf, #roadShelf) .geometryModes button {
   gap: 4px;
   padding: 0 7px;
 }
-body#city #zoneShelf .geometryModes .zoneSizes button { min-width: 32px; padding: 0; }
-body#city #zoneShelf .geometryModes :is(.zoneModes, .zoneSizes, .special) {
-  background: #0d182466;
-  border: 0;
-  border-radius: 8px;
-  padding: 0;
-}
-body#city #zoneShelf .geometryModes b {
-  display: block;
-  margin: 0 3px 0 7px;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--secondary);
-}
-body#city #zoneShelf .special button { min-width: 36px; width: auto; }
-body#city #zoneShelf .zoneNote { font-size: 11.5px; min-width: 0; }
 body#city #panel[data-view="decor"] .greenTabs {
   padding: 5px;
   margin-right: 49px;
@@ -2083,26 +2000,59 @@ body#city #panel .busList { gap: 4px; margin: 6px 0; }
 body#city #panel .busList button { min-height: 48px; padding: 6px; font-size: 13px; }
 body#city #panel .busList strong { width: 30px; height: 30px; font-size: 16px; }
 @media (max-width: 700px) {
-  body#city #zoneShelf .zoneModes { width: 100%; }
-  body#city #zoneShelf .zoneModes button { flex: 1; padding: 0 2px; }
-  body#city #zoneShelf .special { margin-left: auto; }
-  body#city #zoneShelf .special button { min-width: 33px; width: 33px; }
-  body#city #zoneShelf .geometryModes b { margin-inline: 4px 0; }
-  body#city #zoneShelf .zoneNote { display: none; }
   body#city #roadShelf .geometryModes button { flex: 1; }
-}
-@media (max-width: 350px) {
-  body#city #zoneShelf .geometryModes .special b { display: none; }
 }
 @media (max-height: 520px) {
   body#city :is(#zoneShelf, #roadShelf) :is(.zoneList, .roadList) svg { height: 27px; }
   body#city .lotCard > button:first-child { height: 101px; }
   body#city .lotCard .model { width: 46px; height: 38px; }
 }
-body#city #zoneShelf .special svg { flex: none; }
-@media (max-width: 960px), (max-height: 520px) {
-  body#city #zoneShelf .special span { display: none; }
-}
 @media (max-width: 360px) {
   body#city #zoneShelf .roadNav button { padding-inline: 5px; }
 }
+
+/* Zoning shares the building cards, with a single sector-specific mode switch. */
+body#city #zoneShelf [hidden] { display: none; }
+body#city #zoneShelf .zoneChoice:not([hidden]) {
+  display: flex;
+  gap: 3px;
+  margin: 0 7px 5px;
+  padding: 3px;
+  background: var(--inset);
+  border-radius: 9px;
+  max-width: 350px;
+}
+body#city #zoneShelf .zoneChoice button {
+  flex: 1;
+  min-height: 34px;
+  height: auto;
+  padding: 4px;
+  font-size: 12px;
+  color: var(--secondary);
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+}
+body#city #zoneShelf .zoneChoice button[aria-pressed="true"] {
+  background: var(--selected);
+  color: var(--text);
+  box-shadow: inset 0 -2px var(--blue);
+}
+body#city #zoneShelf .lots:not([hidden]) {
+  display: flex;
+  gap: 6px;
+  padding: 2px 7px 6px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--stroke) transparent;
+}
+
+body#city #zoneShelf .lotCard > button:disabled {
+  filter: none;
+  background: #18232e;
+  color: #c2d3e1;
+}
+body#city #zoneShelf .lotCard > button:disabled .model {
+  filter: saturate(.3) brightness(.8);
+}
+body#city #zoneShelf .lotCard > button:disabled em:first-of-type { color: var(--amber); }

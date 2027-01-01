@@ -131,3 +131,15 @@ test("online zoning is deterministic, owned and rate limited", () => {
   const wide = flat(strip(-20, 29, [-50, -49, -48])).slice(0, 2 * zoneBatch);
   assert.ok(JSON.stringify({ action: { type: "zone", use: 14, cells: wide }, seq: 99999, v: 28 }).length < 2048);
 });
+test("Tek kare imar ve silme komşu kareyi değiştirmez", () => {
+  const a = {x:4,z:-2}, b = {x:5,z:-2};
+  const first = applyZones(town(), [a], use("Villa"));
+  assert.equal(first.zones.length, 1);
+  const pair = applyZones(first, [b], use("Villa"));
+  assert.equal(pair.zones.length, 2);
+  assert.deepEqual(applyZones(pair, [b], -1).zones, first.zones);
+});
+test("Eski sanayi alanlarında kendiliğinden üretim tesisi oluşmaz", () => {
+  const c = applyZones(town({peak:1000}), strip(2,11,[-2,-3,-4]), use("Tarım"));
+  assert.equal(develop(c), c);
+});

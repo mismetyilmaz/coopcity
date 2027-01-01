@@ -12,7 +12,7 @@ export function steps(city: City): Step[] {
     { title: "Konut imarı aç", hint: "Yol kenarını yeşile boya. Evler kendiliğinden yükselir.", tool: "zone-0", need: 3, have: count((p) => home(p.kind)) },
     { title: "Ticaret imarı aç", hint: "Evlere yakın mavi alan dükkân ve iş getirir.", tool: "zone-1", need: 1, have: count((p) => shop(p.kind)) },
     { title: "Bir hizmet ekle", hint: "Hizmetler mutluluğu, o da geliri artırır.", tool: "nursery", need: 1, have: count((p) => service(p.kind)) },
-    { title: "Sanayi imarı aç", hint: "Sarı alanı evlerden biraz uzağa boya.", tool: "zone-14", need: 1, have: count((p) => plant(p.kind)) },
+    { title: "Üretim tesisi kur", hint: "Sanayi sekmesinden bir üretim tesisi seç.", tool: "zone-14", need: 1, have: count((p) => plant(p.kind)) },
   ];
 }
 export function starter(choose: (tool: string) => void) {
@@ -35,7 +35,7 @@ export function starter(choose: (tool: string) => void) {
       state = at + ":" + s.have;
     if (state === last) return;
     last = state;
-    const cost = s.tool.startsWith("zone-")
+    const cost = s.tool === "zone-14" ? "Sanayi" : s.tool.startsWith("zone-")
       ? "ücretsiz"
       : price(s.tool as "house", false, city.steady) + " 🪙";
     card.innerHTML = `<span class="stepCount">İlk adımlar · ${at + 1}/${list.length}</span><button class="skip" aria-label="Rehberi kapat">×</button><b>${s.title}</b><p>${s.hint}</p><progress max="${s.need}" value="${s.have}"></progress><button class="go">Aracı seç · ${cost}</button>`;

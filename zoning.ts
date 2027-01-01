@@ -260,6 +260,7 @@ function raise(
   const ready = mine
     .filter(
       (p) =>
+        zoneKinds[p.use].sector !== "industry" &&
         wanted(zoneKinds[p.use].sector, levels[zoneKinds[p.use].sector]) &&
         adjacent(p).some((q) => city.board[key(q)]?.kind === "road" && active.has(key(q))),
     )

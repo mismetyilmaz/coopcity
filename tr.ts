@@ -1281,3 +1281,9 @@ export const propertyText = {
   network: "Şebeke", connected: "Bağlı", fire: "Yangın", noRoad: "Yol yok",
   person: "kişi", daily: "Günlük üretim", unit: "birim",
 };
+
+export const zoningText = {
+  method: "Yapı seçimi",
+  random: "Rastgele",
+  custom: "Özel",
+};

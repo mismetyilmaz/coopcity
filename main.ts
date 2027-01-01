@@ -15,16 +15,13 @@ import {
   restoreZones,
   applyZones,
   develop,
-  fillFrom,
   frontier,
   zoneable,
-  zoneBatch,
   zoneDepth,
   pack,
-  smallest,
   zoneKinds,
 } from "./zoning";
-import { zoneShelf, type Brush } from "./zone-shelf";
+import { zoneShelf } from "./zone-shelf";
 import { zoneOverlay, type Patch } from "./zone-overlay";
 
 import { operations } from "./operations";
@@ -71,8 +68,6 @@ import { joint, projectPrice } from "./config";
 import { site } from "./council";
 import { blockMiddle, blockOf, clearable, landFor, landlord } from "./estate";
 import { blockPatches, claimBar } from "./estate-ui";
-import { candidates, fronts, sizes, squares } from "./plots";
-import { least } from "./zone-shelf";
 import { civicText as civic } from "./tr";
 import { landscapeText as garden } from "./tr";
 import { decorCost, landCost, type Decor, type Sculpt } from "./config";
@@ -403,6 +398,65 @@ const homeBands = [
   ["terrace", "duplex", "villa", "mansion", "loft"],
   ["flats", "studio", "residence", "tower"],
 ];
+function lotCards(items: Lot[], population: number) {
+  const atlas = Object.keys(lots).filter((k) => !zonedOnly.has(k));
+  return items
+   .map((k) => {
+     const index = atlas.indexOf(k);
+     const data = lots[k],
+       required = threshold(city, k),
+       own = personalGate(city, k),
+       locked = required > city.peak || population < own;
+     const detail = plant(k)
+       ? st.base + " " + config.plants[k].tax + " 🪙 · 4 " + st.work
+       : k === "fund"
+         ? onlineText.pay
+         : "fee" in data
+           ? "−" +
+             data.fee +
+             " 🪙 · +%" +
+             data.bonus +
+             " · " +
+             range(k) +
+             " " +
+             eco.radius
+           : (shop(k) ? st.base + " " : "+") +
+             data.tax +
+             " 🪙" +
+             ("people" in data
+               ? " · " + data.people + " kişi"
+               : " · +" +
+                 config.commerce.points +
+                 " moral · " +
+                 range(k) +
+                 " " +
+                 eco.radius);
+     return `<div class="lotCard"><button id="lot-${k}" ${locked ? "disabled" : ""}><i class="model" style="background-position:${((index % 10) * 100) / 9}% ${(Math.floor(index / 10) * 100) / (Math.ceil(atlas.length / 10) - 1)}%"></i><div>${ui[k]}</div><em>${sizeText(k)} · ${price(k, false, city.steady)} 🪙 ${population < own ? " · Gerekli " + ix.localPeople + " " + population + "/" + own : locked ? " · Gerekli " + required + " kişi" : ""}</em><em>${detail}</em></button><button class="star" id="star-${k}" aria-label="${sc.star} · ${ui[k]}" aria-pressed="${stars.includes(k)}">${stars.includes(k) ? "★" : "☆"}</button></div>`;
+   }).join("");
+}
+function specialLots(box: HTMLElement, sector: "homes" | "shops" | "industry") {
+  const items = list.filter(k => !zonedOnly.has(k) && (sector === "homes" ? home(k)
+    : sector === "industry" ? plant(k) : shop(k) && !plant(k)));
+  box.innerHTML = lotCards(items, residentsOf(city, coop.uid || "local"));
+  box.onwheel = e => {
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+      e.preventDefault();
+      box.scrollLeft += e.deltaY;
+    }
+  };
+  for (const k of items) {
+    const star = box.querySelector<HTMLButtonElement>("#star-" + k)!;
+    star.onclick = () => {
+      rememberLot(k, true);
+      star.setAttribute("aria-pressed", String(stars.includes(k)));
+      star.textContent = stars.includes(k) ? "★" : "☆";
+    };
+    box.querySelector<HTMLButtonElement>("#lot-" + k)!.onclick = () => {
+      rememberLot(k);
+      choose(k);
+    };
+  }
+}
 function catalogue() {
   const active =
     group === "homes"
@@ -443,7 +497,6 @@ function catalogue() {
             ? home(k) && homeBands[density].includes(k)
             : groups[sub].includes(k)),
     );
-  const atlas = Object.keys(lots).filter((k) => !zonedOnly.has(k));
   panel.dataset.view = "catalog";
 
   const search = panel.querySelector<HTMLInputElement>("#findLot");
@@ -475,40 +528,7 @@ function catalogue() {
   }
   el("results").innerHTML = `
  <div class="tabs subs">${group === "homes" && !query && filterBy === "all" ? ["Müstakil", "Orta yoğunluk", "Apartmanlar"].map((t, i) => `<button id="density-${i}" aria-pressed="${density === i}">${t}</button>`).join("") : ""}${(query || filterBy !== "all" ? [] : sections).map((k) => `<button id="sub-${k}" aria-pressed="${k === sub}">${tabs[k]}</button>`).join("")}</div>
- <div class="lots">${items
-   .map((k) => {
-     const index = atlas.indexOf(k);
-     const data = lots[k],
-       required = threshold(city, k),
-       own = personalGate(city, k),
-       locked = required > city.peak || population < own;
-     const detail = plant(k)
-       ? st.base + " " + config.plants[k].tax + " 🪙 · 4 " + st.work
-       : k === "fund"
-         ? onlineText.pay
-         : "fee" in data
-           ? "−" +
-             data.fee +
-             " 🪙 · +%" +
-             data.bonus +
-             " · " +
-             range(k) +
-             " " +
-             eco.radius
-           : (shop(k) ? st.base + " " : "+") +
-             data.tax +
-             " 🪙" +
-             ("people" in data
-               ? " · " + data.people + " kişi"
-               : " · +" +
-                 config.commerce.points +
-                 " moral · " +
-                 range(k) +
-                 " " +
-                 eco.radius);
-     return `<div class="lotCard"><button id="lot-${k}" ${locked ? "disabled" : ""}><i class="model" style="background-position:${((index % 10) * 100) / 9}% ${(Math.floor(index / 10) * 100) / (Math.ceil(atlas.length / 10) - 1)}%"></i><div>${ui[k]}</div><em>${sizeText(k)} · ${price(k, false, city.steady)} 🪙 ${population < own ? " · Gerekli " + ix.localPeople + " " + population + "/" + own : locked ? " · Gerekli " + required + " kişi" : ""}</em><em>${detail}</em></button><button class="star" id="star-${k}" aria-label="${sc.star} · ${ui[k]}" aria-pressed="${stars.includes(k)}">${stars.includes(k) ? "★" : "☆"}</button></div>`;
-   })
-   .join("")}</div>`;
+ <div class="lots">${lotCards(items, population)}</div>`;
   const box = panel.querySelector<HTMLElement>(".lots")!;
   if (!items.length) box.textContent = sc.empty;
   if (!typing) box.scrollTop = oldScroll;
@@ -953,11 +973,7 @@ const coop = online(
 );
 
 let zoning: number | undefined;
-let brush: Brush = "paint",
-  brushSize = 1,
-  stroke: Point[] | undefined,
-  strokeStart: Point | undefined,
-  hover: Point | undefined;
+let hover: Point | undefined;
 const patches = zoneOverlay(scene),
   estateMap = zoneOverlay(scene);
 let claiming = false,
@@ -999,17 +1015,13 @@ function paintEstates() {
   dirty = true;
 }
 const me = () => (coop.active ? coop.uid || "local" : "local");
-const zoneTools = zoneShelf(
-  (use, kind, size) => {
-    zoning = use;
-    brush = kind;
-    brushSize = size;
-    updateMoveButton(true);
-    el("move").setAttribute("aria-pressed", "false");
-    paintZones();
-  },
-  ["catalog", "quick-shops", "industry"].map(el),
-);
+const zoneTools = zoneShelf((use) => {
+  zoning = use;
+  hover = undefined;
+  updateMoveButton(use !== undefined);
+  el("move").setAttribute("aria-pressed", String(use === undefined));
+  paintZones();
+}, specialLots);
 function openZoning(use?: number) {
   choose("move");
   selectMap("off");
@@ -1021,6 +1033,7 @@ el("zoning").onclick = () =>
   zoneTools.visible ? zoneTools.hide() : openZoning();
 /** Repaint the coloured cells and the palette after any change. */
 function paintZones() {
+  if (zoneTools.visible) zoneTools.paint(city, report, me());
   paintEstates();
   const on = zoning !== undefined || (tool === "road" && !!city.zones?.length);
   if (!on) {
@@ -1043,7 +1056,6 @@ function paintZones() {
     const taken = new Set((city.zones ?? []).map(key));
     for (const p of frontier(city, zoneDepth(zoning)))
       if (!taken.has(key(p)) && mayZone(p)) cells.push({ ...p, color: "#ffffff", alpha: 0.13 });
-    zoneTools.paint(city, report, me());
   }
   patches.show(cells, ground(city));
   previewZone();
@@ -1055,149 +1067,16 @@ const myZones = (use: number) =>
   (city.zones ?? []).filter(
     (z) => z.use === use && (!z.owner || z.owner === me()),
   );
-/** Splits a stroke into building sites and cells that would stay empty. */
-function zonePlan(cells: Point[], use: number) {
-  const wanted = new Map(
-    cells
-      .filter((p) => zoneable(city, p) && mayZone(p))
-      .map((p) => [key(p), { x: p.x, z: p.z }]),
-  );
-  const fresh = new Set(wanted.keys());
-  for (const z of myZones(use)) wanted.set(key(z), { x: z.x, z: z.z });
-  for (const z of city.zones ?? [])
-    if (z.owner && z.owner !== me()) wanted.delete(key(z));
-  const { lots, waste } = pack(city, [...wanted.values()], use);
-  return {
-    lots: lots.filter((l) => squares({ ...l, plot: l }).some((q) => fresh.has(key(q)))),
-    waste: waste.filter((p) => fresh.has(key(p))),
-  };
-}
-function brushed(at: Point): Point[] {
-  // The smallest brush stamps one whole building site facing a street.
-  if (brushSize === 1 && zoning !== undefined && zoning >= 0 && smallest(zoning).area > 1) {
-    const free = (q: Point) => zoneable(city, q) && mayZone(q);
-    for (const k of smallest(zoning).kinds)
-      for (let r = 0; r < 4; r++)
-        for (let x = -r; x <= r; x++)
-          for (let z = -r; z <= r; z++) {
-            if (Math.max(Math.abs(x), Math.abs(z)) !== r) continue;
-            const p = { x: at.x + x, z: at.z + z };
-            for (const [turn, [dx, dz]] of fronts.entries()) {
-              if (city.board[p.x + dx + "," + (p.z + dz)]?.kind !== "road") continue;
-              const plot = candidates(p, k, turn).find((l) => {
-                const s = squares({ ...p, plot: l });
-                return s.every(free) && s.some((q) => key(q) === key(at));
-              });
-              if (plot) return squares({ ...p, plot });
-            }
-          }
-    const [w, d] = sizes[smallest(zoning).kinds[0]];
-    return squares({ ...at, plot: { x: at.x, z: at.z, w, d } });
-  }
-  const r = brushSize - 1,
-    out: Point[] = [];
-  for (let x = -r; x <= r; x++)
-    for (let z = -r; z <= r; z++) out.push({ x: at.x + x, z: at.z + z });
-  return out;
-}
-function zoneSelection(at: Point): Point[] {
-  if (brush === "fill") return fillFrom(city, at, zoneDepth(zoning!));
-  if (brush === "area" && strokeStart) {
-    const out: Point[] = [],
-      [x0, x1] = [Math.min(at.x, strokeStart.x), Math.max(at.x, strokeStart.x)],
-      [z0, z1] = [Math.min(at.z, strokeStart.z), Math.max(at.z, strokeStart.z)];
-    for (let x = x0; x <= Math.min(x1, x0 + 60); x++)
-      for (let z = z0; z <= Math.min(z1, z0 + 60); z++) out.push({ x, z });
-    return out;
-  }
-  return stroke ?? (brush === "area" ? [at] : brushed(at));
-}
 function previewZone() {
-  if (zoning === undefined || !hover) {
-    patches.preview([], ground(city));
-  } else if (zoning === -1)
-    patches.preview(
-      zoneSelection(hover).map((p) => ({ ...p, color: "#ff5a4a", alpha: 0.6 })),
-      ground(city),
-    );
-  else {
-    const { lots, waste } = zonePlan(zoneSelection(hover), zoning);
-    patches.preview(
-      [
-        ...lots.map((l) => ({ ...l, color: zoneKinds[zoning!].color, alpha: 0.66 })),
-        ...waste.map((p) => ({ ...p, color: idleColor, alpha: 0.5 })),
-      ],
-      ground(city),
-    );
-  }
+  const valid = hover && zoneable(city, hover) && mayZone(hover);
+  patches.preview(zoning === undefined || !hover ? [] : [{
+    ...hover, color: zoning < 0 || !valid ? "#ff5a4a" : zoneKinds[zoning].color, alpha: 0.66,
+  }], ground(city));
   dirty = true;
 }
-/** Returns true when the zoning brush handled this pointer event. */
-function zonePointer(e: PointerEvent, phase: "down" | "move" | "up") {
-  if (zoning === undefined || neighborhoods.drawing) return false;
-  if (phase === "down") {
-    if (e.button || pointers.size > 1) {
-      stroke = strokeStart = undefined;
-      previewZone();
-      return false;
-    }
-    hover = pick(e) ?? undefined;
-    if (!hover) return false;
-    strokeStart = hover;
-    stroke = brush === "paint" ? brushed(hover) : undefined;
-    previewZone();
-    return true;
-  }
-  const at = pick(e);
-  if (phase === "move") {
-    if (pointers.size > 1 || (e.buttons && !strokeStart)) return false;
-    if (at && (!hover || key(at) !== key(hover))) {
-      if (stroke && hover) {
-        // Join fast mouse moves so the brush leaves no gaps.
-        const n = Math.max(Math.abs(at.x - hover.x), Math.abs(at.z - hover.z)),
-          seen = new Set(stroke.map(key));
-        for (let i = 1; i <= n; i++)
-          for (const p of brushed({
-            x: Math.round(hover.x + ((at.x - hover.x) * i) / n),
-            z: Math.round(hover.z + ((at.z - hover.z) * i) / n),
-          }))
-            if (!seen.has(key(p))) {
-              seen.add(key(p));
-              stroke.push(p);
-            }
-      }
-      hover = at;
-      previewZone();
-    }
-    return true;
-  }
-  if (!strokeStart) return false;
-  const cells = zoneSelection(at ?? hover ?? strokeStart);
-  stroke = strokeStart = undefined;
-  if (e.pointerType !== "mouse") hover = undefined;
-  commitZone(cells);
-  return true;
-}
-function commitZone(cells: Point[]) {
+function commitZone(at: Point) {
   const use = zoning!;
-  if (use >= 0) {
-    const { lots, waste } = zonePlan(cells, use);
-    if (!lots.length) {
-      play("error");
-      zoneTools.say(
-        cells.some(mayZone)
-          ? zoneKinds[use].name + " için yol kenarında en az " + least(use) + " boş kare gerekli"
-          : "Burası senin alanın değil",
-      );
-      previewZone();
-      return;
-    }
-    cells = lots.flatMap((l) => squares({ ...l, plot: l }));
-    zoneTools.say(
-      lots.length + " bina yeri" + (waste.length ? " · " + waste.length + " kare boşta kaldığı için boyanmadı" : ""),
-    );
-  }
-  const next = applyZones(city, cells, use, coop.active ? me() : undefined);
+  const next = applyZones(city, [at], use, coop.active ? me() : undefined);
   if (next === city) {
     play("error");
     previewZone();
@@ -1205,17 +1084,7 @@ function commitZone(cells: Point[]) {
   }
   play("road");
   if (coop.active) {
-    const before = new Map((city.zones ?? []).map((z) => [key(z), z.use]));
-    const wanted = cells.filter((p) =>
-      use === -1
-        ? before.has(key(p))
-        : zoneable(city, p) && before.get(key(p)) !== use,
-    );
-    for (let i = 0; i < wanted.length; i += zoneBatch)
-      void coop.zone(
-        use,
-        wanted.slice(i, i + zoneBatch).flatMap((p) => [p.x, p.z]),
-      );
+    void coop.zone(use, [at.x, at.z]);
     previewZone();
     return;
   }
@@ -1823,7 +1692,7 @@ function toolPanelOpen() {
   return panel.open && (mode === "catalog" || mode === "decor");
 }
 function openPanel(which: typeof mode) {
-  if (zoning !== undefined) choose("move");
+  if (zoning !== undefined || zoneTools.visible) choose("move");
   if (panel.open) panel.close();
   mode = which;
   if (
@@ -2272,7 +2141,7 @@ function choose(k: Tool | "move") {
   if (toolPanelOpen()) panel.close();
   if (k !== "road") shelf.hide();
   zoning = undefined;
-  stroke = strokeStart = hover = undefined;
+  hover = undefined;
   document.body.classList.remove("zoning");
   zoneTools.hide();
   if (neighborhoods.active) neighborhoods.stop();
@@ -3167,10 +3036,6 @@ canvas.onpointerdown = (e) => {
     tap = null;
     return;
   }
-  if (zonePointer(e, "down")) {
-    tap = null;
-    return;
-  }
   if (pointers.size > 1) {
     neighborhoods.cancel();
     document.body.classList.remove("surveying");
@@ -3197,7 +3062,11 @@ canvas.onpointermove = (e) => {
   }
   if (coop.active && coop.ready() && pointers.size < 2 && !(e.buttons & 2))
     coop.signal(pick(e), tool);
-  if (zonePointer(e, "move")) return;
+  if (zoning !== undefined && !e.buttons && e.pointerType === "mouse") {
+    hover = pick(e) ?? undefined;
+    previewZone();
+    return;
+  }
   const prev = pointers.get(e.pointerId);
   if (!prev) {
     if (!batch && tool !== "move" && e.pointerType === "mouse" && !e.buttons)
@@ -3228,7 +3097,7 @@ canvas.onpointermove = (e) => {
 };
 canvas.onpointercancel = (e) => {
   if (walker.active) return;
-  stroke = strokeStart = undefined;
+  hover = undefined;
   neighborhoods.cancel();
   anchor = draft = null;
   refresh();
@@ -3257,7 +3126,9 @@ canvas.onpointerup = (e) => {
     paintEstates();
     return;
   }
-  if (zonePointer(e, "up")) {
+  if (zoning !== undefined) {
+    const at = tap && tap.distanceTo(point(e)) < 6 ? pick(e) : null;
+    if (at) commitZone(at);
     tap = null;
     return;
   }
@@ -3396,7 +3267,7 @@ function pick(e: PointerEvent) {
   const x = Math.round(v.x),
     z = Math.round(v.z);
   return tile(x, z, ground(city))
-    ? !neighborhoods.drawing && (tool === "move" || tool === "remove")
+    ? !neighborhoods.drawing && zoning === undefined && (tool === "move" || tool === "remove")
       ? plotAnchor(city.board, { x, z })
       : { x, z }
     : null;
