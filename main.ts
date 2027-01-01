@@ -73,7 +73,7 @@ import { landscapeText as garden } from "./tr";
 import { decorCost, landCost, type Decor, type Sculpt } from "./config";
 import { paintable, coastal } from "./city";
 import { districts } from "./regions";
-import { viewport, presets, type Quality } from "./graphics";
+import { frameGate, viewport, presets, type Quality } from "./graphics";
 import { graphicsText as gfx } from "./tr";
 import { checkpoint, writeCurrent } from "./archive";
 import { backups } from "./tr";
@@ -321,7 +321,6 @@ const heat = thematic(scene);
 // Only interface flourishes follow this preference. Traffic and weather are
 // the simulation itself; freezing them makes the city look broken.
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-let lastLife = 0;
 const { focus, clearLots, setGrid, setSeason } = landscape(scene, handheld);
 const marker = new T.Mesh(
   new T.BoxGeometry(1, 0.045, 1),
@@ -1230,7 +1229,7 @@ function selectMap(k: View) {
     choose("move");
   }
   hud();
-  draw();
+  dirty = true;
 }
 // Remote cursors change many times a minute. Refresh only their own labels.
 function paintMarks() {
@@ -2813,7 +2812,7 @@ const haze = new T.Fog(0xa6dedb, 5, 17);
 function resize() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, presets[quality].ratio));
   renderer.setSize(innerWidth, innerHeight);
-  draw();
+  dirty = true;
 }
 window.onresize = resize;
 resize();
@@ -2897,11 +2896,12 @@ window.onkeydown = (e) => {
     spin();
 };
 window.onkeyup = (e) => keys.delete(e.code);
+const due = frameGate(handheld);
 let last = performance.now();
 function frame(now: number) {
+  requestAnimationFrame(frame);
+  if (!due(now)) return;
   if (walker.active) {
-    requestAnimationFrame(frame);
-    if (now - last < presets[quality].interval) return;
     last = now;
     walker.step(now, keys);
     const { x, z } = walker.pos;
@@ -2961,20 +2961,12 @@ function frame(now: number) {
     !incidents.modal.open &&
     !coop.panel.open &&
     !dialog.open &&
-    !namesUI.modal.open &&
-    now - lastLife > presets[quality].interval;
+    !namesUI.modal.open;
   if (cityLayer.progress(now, quality, false)) {
     dirty = true;
     renderer.shadowMap.needsUpdate = true;
   }
-  if (animate) {
-    updateAir(now);
-    lastLife = now;
-  }
-  if (dirty && !animate && now - lastLife >= presets[quality].interval) {
-    updateAir(now);
-    lastLife = now;
-  }
+  if (animate || dirty) updateAir(now);
   if (dirty) draw();
   else if (animate) render();
   if (
@@ -2986,7 +2978,6 @@ function frame(now: number) {
     meter.textContent = gfx.idle;
     measureStart = 0;
   }
-  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 canvas.oncontextmenu = (e) => e.preventDefault();
@@ -3356,7 +3347,7 @@ function setPhoto(on: boolean) {
   document.body.classList.toggle("photo", on);
   parcel.group.visible = !on;
   setGrid(!on && tool !== "move" && !continuous() && !building(tool));
-  draw();
+  dirty = true;
 }
 el("leavePhoto").onclick = () => setPhoto(false);
 el("snap").onclick = () => {
@@ -3459,7 +3450,7 @@ function showViews() {
         const { x, z, angle, scale } = saved!;
         state = { ...start, x, z, angle, scale };
         choose("move");
-        draw();
+        dirty = true;
         saveGame();
       };
     el("save" + i).onclick = () => {

@@ -1856,3 +1856,18 @@ test("Üst geçit kısa çizgiyi gösterir, beş karede alt yola izin verir", ()
     assert.equal(decks(restore(portable({city:d,title:"Kısa",camera:start})).city.board).size,x-5);
   }
 });
+
+import { frameGate } from "./graphics.ts";
+test("Ekran yenileme hızından bağımsız mobil 30 ve masaüstü 60 FPS", () => {
+  for (const mobile of [true, false]) {
+    for (const hz of [60, 90, 120, 144, 165, 240]) {
+      const due = frameGate(mobile);
+      let frames = 0;
+      for (let i = 0; i < hz * 10; i++)
+        if (due(Math.round(i * 10000 / hz) / 10)) frames++;
+      assert.equal(frames, mobile ? 300 : 600);
+      assert.ok(due(60000));
+      assert.ok(!due(60001));
+    }
+  }
+});

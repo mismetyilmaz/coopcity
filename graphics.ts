@@ -1,8 +1,8 @@
 export const presets = {
-  low: { ratio: 0.85, shadow: 0, lod: 1.15, interval: 32 },
-  medium: { ratio: 1.25, shadow: 2048, lod: 0.85, interval: 15 },
-  high: { ratio: 1.75, shadow: 3072, lod: 0.68, interval: 15 },
-  ultra: { ratio: 2, shadow: 4096, lod: 0.66, interval: 12 },
+  low: { ratio: 0.85, shadow: 0, lod: 1.15 },
+  medium: { ratio: 1.25, shadow: 2048, lod: 0.85 },
+  high: { ratio: 1.75, shadow: 3072, lod: 0.68 },
+  ultra: { ratio: 2, shadow: 4096, lod: 0.66 },
 };
 export type Quality = keyof typeof presets;
 export const regionSize = 8;
@@ -42,4 +42,15 @@ export function viewport(
     return result;
   }
   return { includes, regions };
+}
+
+// Keep the fractional remainder on high-refresh screens, but never replay missed frames.
+export function frameGate(handheld: boolean) {
+  const period = 1000 / (handheld ? 30 : 60);
+  let next = -Infinity;
+  return (now: number) => {
+    if (now + 0.25 < next) return false;
+    next = (now - next >= period ? now : next) + period;
+    return true;
+  };
 }
