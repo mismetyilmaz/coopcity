@@ -1,7 +1,7 @@
 import type { Box } from "./streets.ts";
 import type { Shape } from "./landmarks.ts";
 import { surface, type Cuts } from "./world.ts";
-import type { Government } from "./government.ts";
+import { landfillLimit, type Government } from "./government.ts";
 export function municipalModel(k: "hall" | "dump" | "yard", b: Box, s: Shape) {
   const cream = "#fff1cc",
     teal = "#216661",
@@ -109,6 +109,7 @@ export function municipalModel(k: "hall" | "dump" | "yard", b: Box, s: Shape) {
     b(-1.246 + 0.22 * i, 0.152, 0, 0.139, 0.018, 0.04, cream);
 }
 export function trucks(g: Government, time: number, cuts: Cuts, box: Box) {
+  if ((g.stored ?? 0) >= landfillLimit) return;
   const start = g.site === "north" ? -52 : -40,
     end = g.site === "south" ? 52 : 40;
   // Both traffic directions follow the outside of the island.

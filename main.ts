@@ -35,7 +35,7 @@ import {
 import { loadDistrict, glass } from "./district";
 import { simulationClock } from "./simulation";
 import { walking } from "./walking";
-import { hall, sites } from "./government";
+import { hall, sites, pendingWaste, landfillLimit } from "./government";
 import { town } from "./tr";
 import { paths } from "./specialty";
 import { specialText } from "./tr";
@@ -1304,16 +1304,13 @@ function hud() {
   paintZones();
   neighborhoods.refresh();
   if (city.gov) {
-    label(
-      hall,
-      city.gov.waste ? town.title + " · Atık " + city.gov.waste : town.title,
-      1.58,
-      true,
-    );
-    labels.at(-1)!.node.title = city.gov.waste
-      ? ix.trash + " · " + city.gov.waste
-      : town.title;
-    if (city.gov.site) label(sites[city.gov.site], town.landfill, 1.3, true);
+    label(hall, town.title, 1.58, true);
+    labels.at(-1)!.node.title = town.title;
+    if (city.gov.site) {
+      const percent = Math.floor(100 * (city.gov.stored ?? 0) / landfillLimit);
+      label(sites[city.gov.site], town.landfill + " · %" + percent, 1.3, true);
+      labels.at(-1)!.node.title = town.landfill;
+    }
   }
   for (const d of city.pacts ?? [])
     if (d.active && d.at && (d.from === coop.uid || d.to === coop.uid)) {
@@ -1391,14 +1388,34 @@ function hud() {
         node.title = maps[view] + " · " + ui[p.kind] + " · " + info.text;
       }
   } else {
-    for (const p of Object.values(city.board))
-      if (building(p.kind) && report.utilities?.warning(p)) {
-        label(p, "Atık " + report.utilities.stock[key(p)], 1.7, true);
-        labels.at(-1)!.node.className = "waste offline";
-      } else if (!p.incident && building(p.kind) && !report.active.has(key(p)))
+    const pending = pendingWaste(city);
+    const markedWaste = new Set<string>();
+    for (const p of Object.values(city.board)) {
+      if (!building(p.kind)) continue;
+      const id = key(p);
+      const units = city.gov ? pending[id] : report.utilities?.stock[id];
+      if (units && (home(p.kind) || shop(p.kind) || plant(p.kind) || service(p.kind))) {
+        markedWaste.add(id);
+        const node = document.createElement("button");
+        node.className = "wastePin";
+        node.type = "button";
+        node.dataset.lot = id;
+        node.title = ui[p.kind] + " · " + town.bin + " · " + units + " " + town.unit;
+        node.setAttribute("aria-label", node.title + " · " + town.binAction);
+        node.innerHTML = `<i aria-hidden="true"></i><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg><b>!</b>`;
+        node.onclick = () => {
+          if (city.gov && coop.active) coop.government(true);
+          else el("network").click();
+        };
+        pins.append(node);
+        const pos = center(p);
+        const floors = home(p.kind) ? houseStyles[p.kind as keyof typeof houseStyles][0] + p.level - 1 : 2;
+        labels.push({node,point:pos,height:surface(pos.x,pos.z,ground(city)) + 0.78 + 0.335 * floors});
+      } else if (!p.incident && !report.active.has(id))
         label(p, "!", p.kind === "flats" ? 1.4 + p.level * 0.335 : 1.25);
-
+    }
     for (const [p, h] of report.houses) {
+      if (markedWaste.has(key(p))) continue;
       const status = mood(h.happy);
       const floors =
         houseStyles[p.kind as keyof typeof houseStyles][0] + p.level - 1;
@@ -1446,8 +1463,6 @@ function hud() {
       }
     }
   }
-  wasteAlert.hidden = !city.gov?.waste;
-  wasteAlert.textContent = "Atık stoku · " + (city.gov?.waste ?? 0) + " ↗";
   const b = report;
   stats.innerHTML = `<b class="calendar"><i id="skyBadge">☼</i> Gün ${city.day}</b><b class="folk">${symbol("people")}<span>Nüfus</span>${b.people.toLocaleString("tr-TR")}</b><b class="joy">${symbol("happy")}<span>Mutluluk</span>%${b.happiness}</b><b class="net ${b.net < 0 ? "loss" : "gain"}">${symbol("net")}<span>Günlük net</span>${signed(b.net)}</b>`;
   const tier = rank(city.peak),
@@ -1743,12 +1758,6 @@ document.addEventListener(
   },
   { capture: true },
 );
-const wasteAlert = document.createElement("button");
-wasteAlert.id = "wasteAlert";
-wasteAlert.hidden = true;
-wasteAlert.onclick = () => coop.government();
-document.body.append(wasteAlert);
-
 const greenRoads = layer(scene, true, true);
 let suggested: Piece | undefined,
   shown: Piece | undefined,
@@ -2723,6 +2732,7 @@ function draw() {
   } else editTools.remove();
   render();
   const placed: { x: number; y: number; w: number }[] = [];
+  const bins = new Set<string>();
   for (const { node, point, height } of labels) {
     if (
       node.dataset.calm === "true" ||
@@ -2759,6 +2769,14 @@ function draw() {
     }
     const px = ((1 + v.x) * innerWidth) / 2,
       py = ((1 - v.y) * innerHeight) / 2;
+    if (node.classList.contains("wastePin")) {
+      const cell = Math.floor(px / 36) + "," + Math.floor(py / 36);
+      node.hidden = tool !== "move" || zoning !== undefined || claiming ||
+        px < 0 || py < 0 || px > innerWidth || py > innerHeight + 36 || bins.has(cell);
+      if (node.hidden) continue;
+      bins.add(cell);
+      node.classList.toggle("odor", unit >= 34 && bins.size <= (handheld ? 12 : 30));
+    }
     if (node.classList.contains("mood")) {
       node.hidden =
         px < -20 || py < -20 || px > innerWidth + 20 || py > innerHeight + 40;

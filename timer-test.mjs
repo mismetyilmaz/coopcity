@@ -36,8 +36,8 @@ try {
   );
   await p.goto(process.env.CITY_URL || "http://127.0.0.1:4181");
   await p.tap("#continue");
-  await p.waitForSelector("#wasteAlert");
-  assert.equal(await p.locator("#pins .waste").count(), 0);
+  await p.waitForSelector("#pins .wastePin");
+  assert.equal(await p.locator("#wasteAlert").count(), 0);
   await p.tap('#simulation [data-rate="0"]');
   const stopped = await p.innerText("#simulation time");
   await p.waitForTimeout(1400);

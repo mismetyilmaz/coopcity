@@ -6,6 +6,7 @@ import {
   sites,
   costs,
   sanitation,
+  landfillLimit,
   wastePenalty,
   type GovAction,
 } from "./government";
@@ -157,6 +158,7 @@ export function municipalPanel(
     r.players[uid].cash < 50,
   );
   const waste = card("♻️ " + t.waste);
+  waste.id = "wasteManagement";
   const grid = el(waste, "div");
   grid.className = "wasteStats";
   for (const [k, v] of [
@@ -173,11 +175,49 @@ export function municipalPanel(
   if (!mayor) el(waste, "p", t.president);
   if (g.site) {
     const at = sites[g.site];
+    const percent = Math.floor((100 * s.stored) / landfillLimit);
+    const meter = el(waste, "section");
+    meter.className = "siteMeter";
+    meter.dataset.state = !s.free ? "full" : percent >= 80 ? "high" : "normal";
+    el(meter, "b", t.stored + " · %" + percent);
+    const bar = el(meter, "progress");
+    bar.setAttribute("aria-label", t.stored);
+    bar.max = landfillLimit;
+    bar.value = s.stored;
+    el(
+      meter,
+      "small",
+      s.stored +
+        " / " +
+        landfillLimit +
+        " " +
+        t.unit +
+        " · " +
+        t.available +
+        " " +
+        s.free,
+    );
+    if (!s.free) {
+      el(meter, "strong", t.fullSite);
+      el(meter, "p", t.replaceHint);
+      const site = g.site === "north" ? "south" : "north";
+      if (mayor)
+        action(
+          meter,
+          t.replaceSite + " · " + t[site] + " · " + coin(costs.landfill),
+          "dump-" + site,
+          { type: "gov", op: "landfill", site },
+          balance < costs.landfill,
+        );
+    } else {
+      el(meter, "small", t.nextLoad + " " + s.collected + " " + t.unit);
+      if (percent >= 80) el(meter, "strong", t.nearing);
+    }
     button(waste, t[g.site] + " · " + t.landfill + " ↗", "visitDump", () =>
       focus(at),
     );
     el(waste, "p", t.truck + " · " + g.trucks + " / 20");
-    if (mayor && g.trucks < 20)
+    if (mayor && s.free > 0 && g.trucks < 20)
       action(
         waste,
         t.buy + " · " + coin(costs.truck),

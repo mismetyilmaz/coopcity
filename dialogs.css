@@ -290,7 +290,6 @@ body#city
     #notice,
     #awayReport,
     #incidentResult,
-    #wasteAlert,
     #prizeToast:not([hidden]):not(:empty)
   ),
 body#city #coop :is(#feedback, .govConfirm, article[data-state="pending"]) {

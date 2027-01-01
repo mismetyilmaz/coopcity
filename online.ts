@@ -665,13 +665,13 @@ export function online(
       paint();
       input("message").focus();
     },
-    government() {
+    government(waste = false) {
       if (room) {
         tab(false);
         panel.showModal();
         paint();
         get("government").setAttribute("open", "");
-        get("government").scrollIntoView({ block: "start" });
+        get(waste ? "wasteManagement" : "government").scrollIntoView({ block: "start" });
       }
     },
     openFund() {

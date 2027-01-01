@@ -7,6 +7,7 @@ import { population } from "./families.ts";
 
 export const hall = { x: 10, z: 0 };
 export const sites = { north: { x: 12, z: -52 }, south: { x: 12, z: 52 } };
+export const landfillLimit = 1200;
 export const costs = { landfill: 500, truck: 180, gardens: 250, recycle: 200 };
 export type Site = keyof typeof sites;
 export type Policy = "gardens" | "recycle";
@@ -20,6 +21,8 @@ export type Government = {
   site?: Site;
   trucks: number;
   waste: number;
+  stored?: number;
+  pending?: Record<string, number>;
   serial: number;
   motion?: {
     id: number;
@@ -95,32 +98,91 @@ function result(g: Government, c: City) {
   g.until = c.day + 14;
   log(g, c.day, "won", 0, g.mayor);
 }
-export function sanitation(c: City) {
-  const g = c.gov!,
-    live = connected(c.board);
+// Allocate whole units without changing the city-wide production total.
+function distribute(total: number, weights: Record<string, number>) {
+  const sum = Object.values(weights).reduce((a, b) => a + b, 0);
+  const amounts: Record<string, number> = {};
+  let cumulative = 0,
+    assigned = 0;
+  for (const id of Object.keys(weights).sort()) {
+    cumulative += weights[id];
+    const target = Math.round((total * cumulative) / sum);
+    if (target > assigned) amounts[id] = target - assigned;
+    assigned = target;
+  }
+  return amounts;
+}
+function sources(c: City) {
+  const live = connected(c.board);
+  const weights: Record<string, number> = {};
   let people = 0,
     loads = 0;
   for (const p of Object.values(c.board)) {
     if (!live.has(key(p)) || p.incident?.kind === "blaze") continue;
-    people += population(p);
-    loads += plant(p.kind) ? 4 : shop(p.kind) ? 2 : service(p.kind) ? 1 : 0;
+    const residents = population(p);
+    const load = plant(p.kind) ? 4 : shop(p.kind) ? 2 : service(p.kind) ? 1 : 0;
+    people += residents;
+    loads += load;
+    if (residents || load) weights[key(p)] = residents + 4 * load;
   }
+  return { people, loads, weights };
+}
+export function pendingWaste(c: City) {
+  const g = c.gov;
+  if (!g?.waste) return {};
+  return g.pending ?? distribute(g.waste, sources(c).weights);
+}
+export function sanitation(c: City) {
+  const g = c.gov!,
+    { people, loads, weights } = sources(c);
   const generated = Math.ceil(
     (people / 4 + loads) * ((g.programs.recycle ?? 0) > c.day ? 0.6 : 1),
   );
-  const capacity = g.trucks * 24;
+  const stored = g.stored ?? 0;
+  const free = g.site ? Math.max(0, landfillLimit - stored) : 0;
+  const capacity = Math.min(free, g.trucks * 24);
+  const collected = Math.min(capacity, g.waste + generated);
   return {
     generated,
+    stored,
+    free,
+    collected,
+    weights,
     capacity,
     grant: Math.ceil(people / 4),
     remaining: Math.max(0, g.waste + generated - capacity),
   };
 }
-export function dailyGovernment(c: City, next: City) {
+export function dailyGovernment(c: City, next: City, legacyWaste = false) {
   if (!c.gov) return next;
   const g = structuredClone(c.gov),
     s = sanitation(c);
   g.waste = s.remaining;
+  if (!legacyWaste || g.stored !== undefined) {
+    g.stored = s.stored + s.collected;
+    // Keep uncollected loads at their address. Reassign orphaned stock after demolition.
+    const queue: Record<string, number> = {};
+    let units = c.gov.waste + s.generated;
+    for (const [id, n] of Object.entries(c.gov.pending ?? {})) {
+      if (!s.weights[id]) continue;
+      queue[id] = n;
+      units -= n;
+    }
+    for (const [id, n] of Object.entries(distribute(units, s.weights)))
+      queue[id] = (queue[id] ?? 0) + n;
+    let left = s.collected;
+    for (const id of Object.keys(queue).sort(
+      (a, b) => queue[b] - queue[a] || (a < b ? -1 : a > b ? 1 : 0),
+    )) {
+      if (!left) break;
+      const n = Math.min(queue[id], left);
+      left -= n;
+      queue[id] -= n;
+      if (!queue[id]) delete queue[id];
+    }
+    g.pending = queue;
+    if (s.free > 0 && g.stored === landfillLimit) log(g, next.day, "fullSite");
+  }
   if (s.grant) log(g, next.day, "grant", s.grant);
   for (const k of ["gardens", "recycle"] as const)
     if ((g.programs[k] ?? Infinity) <= next.day) delete g.programs[k];
@@ -180,7 +242,9 @@ export function govern(r: Room, id: string, a: GovAction) {
     log(g, day, "give", a.amount, id);
   } else if (a.op === "landfill") {
     check(
-      g.mayor === id && !g.site && (a.site === "north" || a.site === "south"),
+      g.mayor === id &&
+        (a.site === "north" || a.site === "south") &&
+        (!g.site || (g.site !== a.site && g.stored === landfillLimit)),
     );
     const site = sites[a.site],
       board = { ...c.board };
@@ -202,11 +266,24 @@ export function govern(r: Room, id: string, a: GovAction) {
         };
       }
     spend("landfill");
+    if (g.site) {
+      const old = sites[g.site];
+      for (let i = -1; i <= 1; i++)
+        for (let j = -1; j <= 1; j++) {
+          const id = key({ x: old.x + i, z: old.z + j });
+          check(board[id]?.town === (i || j ? "yard" : "dump"));
+          delete board[id];
+        }
+      log(g, day, "retired", 0, id);
+      g.stored = 0;
+    }
     g.site = a.site;
     c = {
       ...c,
       board,
-      cuts: [...c.cuts, site, { x: 10, z: site.z }],
+      cuts: c.cuts.some((p) => key(p) === key(site))
+        ? c.cuts
+        : [...c.cuts, site, { x: 10, z: site.z }],
       sides: { ...c.sides!, [a.site]: Math.max(55, c.sides![a.site]) },
     };
   } else if (a.op === "truck") {

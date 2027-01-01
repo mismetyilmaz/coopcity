@@ -614,7 +614,7 @@ Tüm oyuncular sayfayı yenilemeli. Yeni Firebase kuralı gerekmez. RTDB ve Auth
 
 - Mahalle sahipleri seçim başına bir oy kullanır. Salt çoğunluk seçimi erken bitirir. Üç gün sonunda en çok oyu alan aday 14 gün başkan olur. Oy çıkmazsa seçim uzar.
 - Belediye kasası 900 ile başlar. Nüfusa göre günlük destek ve gönüllü katkı alır. Meclis yedi günlük yeşil alan desteğini (+6 mutluluk) veya geri dönüşümü (%40 daha az yeni atık) oylayabilir.
-- Başkan kuzey veya güneyde tek bir atık sahası kurar (500). Her kamyon (180) günde 24 birim toplar. Filo en çok 20 araçtır. Bulvardaki araçlar görseldir. Toplama kapasitesi şehir genelinde hesaplanır. Birikmiş her 10 birim atık yukarı yuvarlanarak mutluluğu bir puan düşürür. Kayıp 15 puanla sınırlıdır.
+- Başkan kuzey veya güneyde 1.200 birim kapasiteli bir atık sahası kurar (500). Her kamyon (180) günde 24 birim toplar. Filo en çok 20 araçtır. Bulvardaki araçlar görseldir. Toplama en çok atık biriken adreslerden başlar. Haritadaki çöp kutusuna dokunarak Belediye → Atık yönetimi bölümünü açabilirsin. Saha %80 dolduğunda bu bölümde uyarı çıkar. Dolunca kamyonlar durur. Başkan 500 altın karşılığında diğer bölgede yeni saha kurduğunda eski saha boşaltılıp kaldırılır. Filo ve henüz toplanmayan sokak atıkları korunur. Eski kayıtlardaki sahalar güncellemeden sonra sıfır dolulukla başlar. Birikmiş her 10 birim atık yukarı yuvarlanarak mutluluğu bir puan düşürür. Kayıp 15 puanla sınırlıdır.
 
 Arayüz testi için Firebase Auth ve Realtime Database emülatörlerini çalıştır. Derlemeden sonra ayrı terminalde `python3 -m http.server 4181 --directory dist` ve ardından `node government-test.mjs` kullan.
 

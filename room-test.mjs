@@ -1380,3 +1380,52 @@ test("6.7 · önceki şehir kaydı bir kez yükselir",()=>{
  assert(!r.city.gov)
  assert.equal(civic67(next.city),next.city)
 })
+
+import {landfillLimit, pendingWaste, dailyGovernment} from "./government.ts";
+test("Dolu saha toplamayı durdurur, değişim filo ve bekleyen çöpleri korur",()=>{
+ const r=city67();elect67(r);
+ act67(r,"a","give",{amount:600});
+ act67(r,"a","landfill",{site:"north"});
+ act67(r,"a","truck",{count:0});
+ r.city.gov.stored=landfillLimit-2;
+ const load=waste67(r.city).generated;
+ assert.equal(waste67(r.city).capacity,2);
+ run65(r,1);
+ assert.equal(r.city.gov.stored,landfillLimit);
+ assert.equal(r.city.gov.waste,load-2);
+ assert.equal(waste67(r.city).capacity,0);
+ run65(r,1);
+ const debt=2*load-2, cash=r.city.gov.balance;
+ assert.equal(r.city.gov.waste,debt);
+ assert.equal(Object.values(pendingWaste(r.city)).reduce((a,b)=>a+b,0),debt);
+ assert.throws(()=>act67(r,"b","landfill",{site:"south"}));
+ assert.throws(()=>act67(r,"a","landfill",{site:"north"}));
+ const poor=structuredClone(r); poor.city.gov.balance=499;
+ assert.throws(()=>act67(poor,"a","landfill",{site:"south"}));
+ assert.equal(poor.city.board["12,-52"].town,"dump");
+ act67(r,"a","landfill",{site:"south"});
+ assert.equal(r.city.gov.balance,cash-500);
+ assert.equal(r.city.gov.trucks,1);
+ assert.equal(r.city.gov.stored,0);
+ assert.equal(r.city.gov.waste,debt);
+ assert.equal(r.city.board["12,52"].town,"dump");
+ for(let i=11;i<=13;i++)for(let j=-53;j<=-51;j++)assert.equal(r.city.board[i+","+j],undefined);
+ assert.throws(()=>act67(r,"a","landfill",{site:"north"}));
+ run65(r,1);
+ assert.equal(r.city.gov.stored,Math.min(debt+load,24));
+ assert.equal(r.city.gov.waste,Math.max(0,debt+load-24));
+});
+test("Eski günler sahayı geriye dönük doldurmaz, yeni günde adresler temizlenir",()=>{
+ const r=city67();elect67(r);
+ run65(r,1);
+ assert(pendingWaste(r.city)["9,-7"]>0);
+ assert(pendingWaste(r.city)["11,-7"]>0);
+ act67(r,"a","landfill",{site:"north"});
+ act67(r,"a","truck",{count:0});
+ delete r.city.gov.stored;
+ const old=dailyGovernment(r.city,{...r.city,day:r.city.day+1},true);
+ assert.equal(old.gov.stored,undefined);
+ run65(r,1);
+ assert(r.city.gov.stored>0);
+ assert.deepEqual(pendingWaste(r.city),{});
+});

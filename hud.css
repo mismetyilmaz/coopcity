@@ -14,19 +14,6 @@ body {
   font-family: Coin, "Segoe UI", system-ui, sans-serif;
   font-weight: 600;
 }
-body #wasteAlert {
-  position: fixed;
-  top: 96px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: #ffcd71;
-  color: #392511;
-  padding: 0 14px;
-  z-index: 2;
-}
-body #wasteAlert[hidden] {
-  display: none;
-}
 body dialog {
   border-radius: 12px;
   box-shadow: 0 14px 48px #091a2b66;
@@ -46,22 +33,6 @@ body #panel .goal {
   background: #dcecf6;
   color: #21475f;
 }
-@media (max-width: 979px), (max-height: 599px) {
-  body #wasteAlert {
-    top: 136px;
-  }
-}
-@media (max-width: 700px), (max-height: 500px) {
-  body #wasteAlert {
-    font-size: 12px;
-    min-height: 32px;
-  }
-}
-@media (max-height: 500px) {
-  body #wasteAlert {
-    top: 74px;
-  }
-}
 body :is(em, small, .dailyLog) {
   font-family: Coin, "Segoe UI", system-ui, sans-serif;
 }
@@ -79,11 +50,6 @@ body #picker button {
 body #picker button[aria-pressed="true"] {
   color: white;
   background: #126689;
-}
-@media (min-width: 701px) and (max-width: 860px) and (min-height: 501px) {
-  body #wasteAlert {
-    top: 142px;
-  }
 }
 body #coop.lobby {
   border-radius: 14px;
@@ -171,11 +137,6 @@ body #pins .gate {
 #skyBadge {
   font: 19px "Segoe UI Symbol";
   color: #ffc066;
-}
-@media (max-width: 700px), (max-height: 500px) {
-  body #wasteAlert {
-    top: 135px;
-  }
 }
 body #skyBadge {
   background: none;

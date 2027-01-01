@@ -37,8 +37,8 @@ function upgraded(room: Room) {
 }
 export function step(before: Room | undefined, e: Event) {
   const { action, title, seq, v: raw, seed } = JSON.parse(e.body);
-  // 29 and 30 only set up a new town. Everything else equals 28.
-  const ledger = raw === 29 || raw === 30 ? 28 : raw;
+  // Municipal orders from v31 count collected waste. Do not fill sites retroactively.
+  const ledger = raw === 29 || raw === 30 || raw === 31 ? 28 : raw;
   const wire = ledger === 28 || ledger === 27 ? 26 : ledger;
   const protocol =
     wire === 26 ||
@@ -155,7 +155,7 @@ export function step(before: Room | undefined, e: Event) {
     r.city = initialize(r.city);
     r.rev++;
   }
-  const changed = apply(r, e.uid, action, e.time, seq);
+  const changed = apply(r, e.uid, action, e.time, seq, raw !== 31);
   // Keep the original allocation when replaying historical joins.
   if (
     e.join &&
@@ -251,7 +251,7 @@ export function channel(db: Database, uid: string, code: string) {
           action,
           title,
           seq,
-          v: n === 0 ? 30 : 28,
+          v: n === 0 ? 30 : room?.city.gov ? 31 : 28,
           seed:
             n === 0
               ? crypto.getRandomValues(new Uint32Array(1))[0] || 1

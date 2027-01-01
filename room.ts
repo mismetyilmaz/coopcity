@@ -392,6 +392,7 @@ export function apply(
   a: Action,
   now: number,
   seq?: number,
+  legacyWaste = false,
 ) {
   check(a && typeof a.type === "string");
   if (a.type === "join") {
@@ -456,7 +457,7 @@ export function apply(
         },
       };
     r.city = settle(
-      { ...dailyGovernment(r.city, advance(r.city)), cash: 0 },
+      { ...dailyGovernment(r.city, advance(r.city), legacyWaste), cash: 0 },
       Object.keys(r.players),
       false,
     );

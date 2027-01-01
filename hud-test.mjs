@@ -99,9 +99,9 @@ try {
     );
     await p.reload();
     await p.click("#continue");
-    assert.equal(await p.isVisible("#wasteAlert"), waste > 0);
-    assert.equal(await p.locator("#pins .mood").count(), 1);
-    assert.equal(await p.locator("#pins .waste").count(), 0);
+    assert.equal(await p.isVisible("#wasteAlert"), false);
+    assert.equal(await p.locator("#pins .mood").count(), waste ? 0 : 1);
+    assert.equal(await p.locator("#pins .wastePin").count(), waste ? 1 : 0);
     assert.ok(!(await p.innerText("#pins")).includes("🗑"));
     await p.click("#layers");
     await p.click("#map-happy");
