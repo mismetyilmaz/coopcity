@@ -373,6 +373,7 @@ export function streetLife(scene: T.Scene) {
     }),
     320,
   );
+  // Edge samples reach just past the quad, so clamp before taking a power.
   // Fade headlights with distance instead of painting solid bars on the road.
   beams.material.onBeforeCompile = (s) => {
     s.vertexShader =
@@ -385,7 +386,7 @@ export function streetLife(scene: T.Scene) {
       "varying vec2 beamUV;\n" +
       s.fragmentShader.replace(
         "#include <opaque_fragment>",
-        "float side=abs(beamUV.y-.5)*2./(.35+.65*beamUV.x);\n diffuseColor.a*=pow(1.-beamUV.x,1.4)*pow(max(0.,1.-side),1.3);\n#include <opaque_fragment>",
+        "float side=abs(beamUV.y-.5)*2./(.35+.65*beamUV.x);\n diffuseColor.a*=pow(clamp(1.-beamUV.x,0.,1.),1.4)*pow(max(0.,1.-side),1.3);\n#include <opaque_fragment>",
       );
   };
   for (const mesh of [covers, beams]) {

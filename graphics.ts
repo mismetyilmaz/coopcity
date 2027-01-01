@@ -48,9 +48,34 @@ export function viewport(
 export function frameGate(handheld: boolean) {
   const period = 1000 / (handheld ? 30 : 60);
   let next = -Infinity;
-  return (now: number) => {
-    if (now + 0.25 < next) return false;
-    next = (now - next >= period ? now : next) + period;
+  // A higher rest means fewer frames while nobody touches the map.
+  return (now: number, rest = 1) => {
+    const wait = period * (handheld ? Math.max(1, rest / 2) : rest);
+    if (now + 0.25 < next && next - now <= wait) return false;
+    next = (now - next >= wait ? now : Math.min(next, now)) + wait;
     return true;
   };
+}
+
+export const paces = ["save", "auto", "full"] as const;
+export type Pace = (typeof paces)[number];
+/** How many screen frames one drawn frame may last. */
+export function restFor(pace: Pace, idle: number, focused: boolean) {
+  if (!focused) return 3;
+  if (pace === "save") return 2;
+  return pace === "auto" && idle > 2500 ? 2 : 1;
+}
+
+export const scales = [1, 0.86, 0.74, 0.62];
+// Milliseconds of graphics time a frame may take before detail is traded away.
+export const budgets: Record<Quality, number> = { low: 99, medium: 9, high: 10.5, ultra: 12.5 };
+/** Pick the next resolution step from the measured graphics time. */
+export function nextScale(step: number, ms: number, budget: number) {
+  if (ms > budget * 1.12 && step < scales.length - 1) return step + 1;
+  if (step > 0) {
+    // Only go back up when the larger picture would still fit.
+    const growth = (scales[step - 1] / scales[step]) ** 2;
+    if (ms * growth < budget * 0.9) return step - 1;
+  }
+  return step;
 }

@@ -10,7 +10,7 @@ import {
 } from "./survey.ts";
 import { blockMaterial } from "./blocks";
 import { cityBudget } from "./economy";
-import { ripples } from "./surfaces";
+import { waterClock } from "./water";
 import {
   restoreZones,
   applyZones,
@@ -73,7 +73,7 @@ import { landscapeText as garden } from "./tr";
 import { decorCost, landCost, type Decor, type Sculpt } from "./config";
 import { paintable, coastal } from "./city";
 import { districts } from "./regions";
-import { frameGate, viewport, presets, type Quality } from "./graphics";
+import { frameGate, paces, restFor, viewport, presets, type Pace, type Quality } from "./graphics";
 import { graphicsText as gfx } from "./tr";
 import { checkpoint, writeCurrent } from "./archive";
 import { backups } from "./tr";
@@ -148,11 +148,15 @@ import { commandCenter, symbol, updateMoveButton } from "./command";
 import "./metropolis.css";
 import "./skin.css";
 import "./dialogs.css";
+import "./finish.css";
 import { moodCard } from "./mood-card";
 import { horizon } from "./horizon";
 import {daylight} from "./daylight";
 commandCenter();
 const handheld = matchMedia("(pointer:coarse)").matches;
+let pace: Pace = "auto",
+  resting = 1,
+  touched = performance.now();
 let quality: Quality = handheld ? "low" : "medium";
 try {
   const saved = localStorage.getItem("quality");
@@ -223,7 +227,7 @@ function placeSun() {
   renderer.shadowMap.needsUpdate = true;
 }
 function reachSun(radius: number) {
-  const next = Math.min(36, Math.max(8, Math.ceil(radius * 1.12 + 2)));
+  const next = Math.min(36, Math.max(8, 2 * Math.ceil((radius * 1.12 + 2) / 2)));
   if (next === sunReach) return;
   sunReach = next;
   const c = sun.shadow.camera;
@@ -262,7 +266,7 @@ function updateAir(now: number) {
   );
   const c = climate(city.day, city.seed ?? 0, phase, look);
   const rain = c.weather === "rain";
-  ripples.offset.set((now * 0.000021) % 1, (now * 0.000035) % 1);
+  waterClock.value = (now / 1000) % 10000;
   if (setSeason(c.season)) dirty = true;
   const badge = el("skyBadge");
   if (badge) {
@@ -1516,6 +1520,7 @@ function celebrate(old: City, next: City, id: string) {
       key(event.at),
       event.success ? clash.ok : clash.fail,
     ].join(" · ");
+    prizeToast.classList.remove("rank");
     prizeToast.hidden = false;
     clearTimeout(hidePrize);
     hidePrize = window.setTimeout(() => (prizeToast.hidden = true), 5000);
@@ -1535,6 +1540,7 @@ function celebrate(old: City, next: City, id: string) {
     .filter(Boolean)
     .join(" · ");
   prizeToast.textContent = text;
+  prizeToast.classList.toggle("rank", up);
   prizeToast.hidden = false;
   if (up || coins) play("expand");
   if (!reduced.matches)
@@ -2428,7 +2434,7 @@ let measureStart = 0,
   frames = 0;
 function render() {
   heat(view, city, report, life.flow);
-  drawDaylight(scene,walker.active?walker.camera:camera,quality);
+  drawDaylight(scene,walker.active?walker.camera:camera,quality,resting,+(pace==="save"));
   if (draft?.stroke || draft?.path || sketch.childNodes.length) sketchPath();
   if (meter.hidden) return;
   const now = performance.now();
@@ -2641,7 +2647,7 @@ function draw() {
     changed
   ) {
     placeSun();
-  } else if (Math.hypot(sun.target.position.x - x, sun.target.position.z - z) > 0.6)
+  } else if (Math.hypot(sun.target.position.x - x, sun.target.position.z - z) > 1.5)
     placeSun();
   reachSun(radius);
   camera.updateMatrixWorld();
@@ -2831,6 +2837,9 @@ document.querySelectorAll("nav button,aside button,#settingsControls button").fo
   }),
 );
 const keys = new Set<string>();
+const drive = new T.Vector2(),
+  glide = new T.Vector2();
+let flicked = 0;
 window.onkeydown = (e) => {
   if (walker.active) {
     if (e.code === "Escape") walker.exit();
@@ -2897,10 +2906,22 @@ window.onkeydown = (e) => {
 };
 window.onkeyup = (e) => keys.delete(e.code);
 const due = frameGate(handheld);
+try {
+  const saved = localStorage.getItem("pace") as Pace;
+  if (paces.includes(saved)) pace = saved;
+} catch {}
+for (const e of ["pointerdown", "pointermove", "wheel", "keydown", "touchmove"])
+  addEventListener(e, () => (touched = performance.now()), { passive: true, capture: true });
+let focused = true;
+addEventListener("blur", () => (focused = false));
+addEventListener("focus", () => (focused = true));
 let last = performance.now();
 function frame(now: number) {
   requestAnimationFrame(frame);
-  if (!due(now)) return;
+  const moving = dirty || keys.size || drive.lengthSq() || glide.lengthSq() || destination || walker.active || Math.abs(wheel) > 0.0001 || (photo && orbit);
+  const rest = restFor(pace, moving ? 0 : now - touched, focused);
+  if (!due(now, rest)) return;
+  resting = rest;
   if (walker.active) {
     last = now;
     walker.step(now, keys);
@@ -2943,8 +2964,18 @@ function frame(now: number) {
   const step = (Math.min(0.05, (now - last) / 1000) * 480) / unit;
   last = now;
   if (photo && orbit) send({ type: "rotate", value: dt * 0.105 });
-  const dx = +keys.has("KeyD") - +keys.has("KeyA"),
-    dz = +keys.has("KeyS") - +keys.has("KeyW");
+  // Keys ease in and out. A flicked map glides to a stop.
+  const ease = 1 - Math.exp(-14 * dt);
+  for (const [axis, more, less] of [["x", "KeyD", "KeyA"], ["y", "KeyS", "KeyW"]] as const) {
+    drive[axis] += (+keys.has(more) - +keys.has(less) - drive[axis]) * ease;
+    if (Math.abs(drive[axis]) < 0.01) drive[axis] = 0;
+  }
+  const dx = drive.x,
+    dz = drive.y;
+  if (glide.lengthSq() > 0.0004 && !pointers.size) {
+    send({ type: "pan", dx: glide.x * dt, dz: glide.y * dt });
+    glide.multiplyScalar(Math.exp(-5.5 * dt));
+  } else if (!pointers.size) glide.set(0, 0);
   if (
     (dx || dz) &&
     !parcel.modal.open &&
@@ -3056,6 +3087,8 @@ canvas.onpointerdown = (e) => {
   if (walker.active) return;
   canvas.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId, point(e));
+  glide.set(0, 0);
+  flicked = e.timeStamp;
   resetPair();
   if (neighborhoods.drawing && !e.button && pointers.size === 1) {
     neighborhoods.down(pick(e));
@@ -3114,12 +3147,14 @@ canvas.onpointermove = (e) => {
   } else if (e.buttons & 2) {
     pitch = T.MathUtils.clamp(pitch + (p.y - prev.y) * 0.004, lowest, 1.49);
     send({ type: "rotate", value: (p.x - prev.x) * 0.008 });
-  } else
-    send({
-      type: "pan",
-      dx: (prev.x - p.x) / unit,
-      dz: (prev.y - p.y) / unit / Math.max(0.36, Math.sin(pitch)),
-    });
+  } else {
+    const dx = (prev.x - p.x) / unit,
+      dz = (prev.y - p.y) / unit / Math.max(0.36, Math.sin(pitch)),
+      gap = Math.max(4, e.timeStamp - flicked);
+    flicked = e.timeStamp;
+    send({ type: "pan", dx, dz });
+    glide.lerp(new T.Vector2(dx, dz).multiplyScalar(gap < 80 ? 1000 / gap : 0), 0.35).clampLength(0, 30);
+  }
 };
 canvas.onpointercancel = (e) => {
   if (walker.active) return;
@@ -3133,6 +3168,8 @@ canvas.onpointercancel = (e) => {
   tap = null;
 };
 canvas.onpointerup = (e) => {
+  // A pause before letting go means the spot was chosen on purpose.
+  if (reduced.matches || e.timeStamp - flicked > 60 || pointers.size > 1) glide.set(0, 0);
   if (pairFrame) {
     cancelAnimationFrame(pairFrame);
     movePair();
@@ -3361,23 +3398,28 @@ el("snap").onclick = () => {
     setTimeout(() => URL.revokeObjectURL(a.href), 30000);
   });
 };
+const paceText: Record<Pace, [string, string]> = {
+  save: ["Tasarruf", "30 kare, biraz daha düşük çözünürlük. En serin ve sessiz seçenek."],
+  auto: ["Dengeli", "Oynarken 60 kare. Haritaya dokunmadığında 30 kareye iner."],
+  full: ["Tam hız", "Her zaman 60 kare. Ekran kartını en çok bu yorar."],
+};
 function showViews() {
   const key =
     "views5-" +
     (coop.active
       ? new URL(location.href).searchParams.get("city")
       : "solo-" + city.seed);
-  views.innerHTML = `<div class="heading">${sc.camera}<button id="closeViews">×</button></div><button id="walk">${ix.walk}</button><button id="photo">${sc.photo}</button><div class="lensTools"><button id="orbit">Sinematik tur</button><button id="lowView">Sokak açısı</button><button id="planView">Plan görünümü</button></div><small>${navigator.maxTouchPoints ? tiltHelp : "Q / E · Eğim &nbsp; WASD · Hareket &nbsp; Sağ sürükle · Döndür"}</small>`;
+  views.innerHTML = `<div class="heading">${sc.camera}<button id="closeViews" aria-label="Kapat">×</button></div><h4>Gezinti</h4><div class="pairTools"><button id="walk">${ix.walk}</button><button id="photo">${sc.photo}</button></div><div class="lensTools"><button id="orbit">Sinematik tur</button><button id="lowView">Sokak açısı</button><button id="planView">Plan görünümü</button></div><small>${navigator.maxTouchPoints ? tiltHelp : "Q / E · Eğim &nbsp; WASD · Hareket &nbsp; Sağ sürükle · Döndür"}</small>`;
   views.querySelector(".heading")!.after(settingsControls);
   settingsControls.hidden = false;
   views.scrollTop = 0;
   views.insertAdjacentHTML(
     "beforeend",
-    `<fieldset id="quality"><legend>${gfx.title}</legend>${(Object.keys(presets) as Quality[]).map((k) => `<button id="quality-${k}" aria-pressed="${k === quality}">${gfx[k]}</button>`).join("")}</fieldset><button id="monitor" aria-pressed="${!meter.hidden}">${gfx.monitor}</button>`,
+    `<fieldset id="quality"><legend>${gfx.title}</legend>${(Object.keys(presets) as Quality[]).map((k) => `<button id="quality-${k}" aria-pressed="${k === quality}">${gfx[k]}</button>`).join("")}</fieldset><fieldset id="pace"><legend>Ekran kartı</legend>${paces.map((k) => `<button id="pace-${k}" aria-pressed="${k === pace}">${paceText[k][0]}</button>`).join("")}<small id="paceHint">${paceText[pace][1]}</small></fieldset><button id="monitor" aria-pressed="${!meter.hidden}">${gfx.monitor}</button>`,
   );
   views.insertAdjacentHTML(
     "beforeend",
-    `<fieldset id="skyOptions"><legend>${skies.title}</legend>${looks.map((k, i) => `<button id="sky-${k}" aria-pressed="${look === k}">${["📅", "🌧️", "☀️", "🍂", "❄️", "🌙"][i]} ${skies[k]}</button>`).join("")}<small>${skies.hint}</small></fieldset>`,
+    `<fieldset id="skyOptions"><legend>${skies.title}</legend>${looks.map((k) => `<button id="sky-${k}" aria-pressed="${look === k}"><i class="sky" data-sky="${k}"></i>${skies[k]}</button>`).join("")}<small>${skies.hint}</small></fieldset>`,
   );
   for (const k of looks)
     el("sky-" + k).onclick = () => {
@@ -3409,6 +3451,17 @@ function showViews() {
       for (const btn of views.querySelectorAll("#quality button"))
         btn.setAttribute("aria-pressed", String(btn.id === "quality-" + k));
       resize();
+    };
+  for (const k of paces)
+    el("pace-" + k).onclick = () => {
+      pace = k;
+      try {
+        localStorage.setItem("pace", k);
+      } catch {}
+      el("paceHint").textContent = paceText[k][1];
+      for (const btn of views.querySelectorAll("#pace button"))
+        btn.setAttribute("aria-pressed", String(btn.id === "pace-" + k));
+      dirty = true;
     };
   el("closeViews").onclick = () => views.close();
   el("orbit").onclick = () => {

@@ -56,7 +56,12 @@ export function developGround(board:Board){
      const u=a*pose.scale,v=b*pose.scale;
      ctx.save();ctx.translate(origin.x,origin.z);ctx.rotate(-pose.angle);
      ctx.translate(0,pose.offset);
-     ctx.fillStyle="#00df00";ctx.fillRect(-u*.68,-v*.68,u*1.36,v*1.36);
+     // Tended ground fades into the meadow instead of ending at a line.
+     for(let i=7;i>=0;i--){
+        const grow=.07*i;
+        ctx.fillStyle="rgb(0,"+Math.round(223*(1-i/8))+",0)";
+        ctx.beginPath();ctx.roundRect(-u*.66-grow,-v*.66-grow,u*1.32+2*grow,v*1.32+2*grow,.12+grow);ctx.fill();
+     }
      const front=Math.max(v*.55,pose.clearance+.07);
      ctx.fillStyle=yard?"#00ff24":"#fc0013";
      ctx.fillRect(-u*.685,-v*.646,1.37*u,front+v*.646);

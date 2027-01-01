@@ -7,6 +7,7 @@ import { hash, surface, type Cuts } from "./world.ts";
 import { roads } from "./config.ts";
 import { links } from "./streets.ts";
 import { onAsphalt, sampleEdge, smoothPoint } from "./alignment.ts";
+import { fleet } from "./boats.ts";
 import { streetSeed } from "./blocks.ts";
 
 import { key } from "./network.ts";
@@ -51,7 +52,7 @@ export function atmosphere(scene: T.Scene) {
       "varying vec2 lampUV;\n" +
       s.fragmentShader.replace(
         "#include <opaque_fragment>",
-        "diffuseColor.a*=pow(max(0.,1.-length(lampUV-.5)*2.),2.);\n#include <opaque_fragment>",
+        "float glow=clamp(1.-length(lampUV-.5)*2.,0.,1.);\n diffuseColor.a*=glow*glow;\n#include <opaque_fragment>",
       );
   };
   for (const m of [solid, flakes, bulbs, halos]) {
@@ -59,6 +60,7 @@ export function atmosphere(scene: T.Scene) {
     m.frustumCulled = false;
     m.count = 0;
   }
+  const ferries = fleet(scene);
   const temp = new T.Matrix4(),
     tint = new T.Color(),
     scale = new T.Vector3(),
@@ -324,6 +326,7 @@ export function atmosphere(scene: T.Scene) {
           );
         }
       }
+    ferries.hide();
     for (let i = 0; i < (low ? 1 : 2); i++) {
       const base = t * 0.51 + i * 15 + 2;
       const z = base + 30 * Math.round((at.z - base) / 30);
@@ -334,32 +337,7 @@ export function atmosphere(scene: T.Scene) {
         board[key({ x: Math.round(p.x), z: Math.round(z) })]?.kind === "bridge"
       )
         continue;
-      const boat = (
-        dx: number,
-        y: number,
-        w: number,
-        h: number,
-        d: number,
-        color: string,
-      ) =>
-        box(
-          p.x + dx * Math.cos(p.yaw),
-          y - 0.12 + 0.014 * Math.sin(2 * t),
-          z - dx * Math.sin(p.yaw),
-          w,
-          h,
-          d,
-          color,
-          p.yaw,
-        );
-      boat(0, 0.051, 0.84, 0.144, 0.344, i ? "#235981" : "#c55139");
-      boat(0.425, 0.068, 0.105, 0.113, 0.206, "#f3c27b");
-      boat(0, 0.145, 0.804, 0.048, 0.362, "#fff6d4");
-      boat(-0.058, 0.235, 0.438, 0.153, 0.27, "#37697d");
-      boat(-0.058, 0.331, 0.494, 0.047, 0.302, "#ffecba");
-      boat(-0.189, 0.43, 0.064, 0.184, 0.067, "#bb4434");
-      for (let j = 0; j < 4; j++)
-        boat(-0.52 - j * 0.15, 0.02, 0.08, 0.018, 0.312 + j * 0.117, "#c3f1e8");
+      ferries.place(i, p.x, z, p.yaw, t, night);
     }
     for (const m of [solid, flakes, bulbs, halos]) {
       m.instanceMatrix.needsUpdate = true;

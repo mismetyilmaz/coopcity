@@ -672,3 +672,10 @@ Derleme sonrası 4181 numaralı yerel sunucuda `node walk-test.mjs`, `node timer
 - Kareler arasındaki şeritler ve boş kareler ortak alandır. Buraya yalnızca yol ve kamu binası yapılır, parası ortak bütçeden çıkar. Ortak bütçe 30.000 ile başlar, her gün oyuncuların kazancının %10'u kadar artar ve bağış alır. Ortak yapıyı yapan oyuncu veya şehrin kurucusu kaldırabilir.
 - Eski odalar, yeni sürümle ilk girişte `estate/start` olayıyla bu düzene geçer. Her kare orada en çok yapısı olan oyuncuya verilir.
 - İmar yalnızca bina sığan yerlere boyanır. Boşta kalacak kareler çizerken kırmızı görünür.
+
+### 7.2 · Daha serin ekran kartı, yeni su ve menü
+
+- Ayarlar → **Ekran kartı**: Tasarruf (30 kare), Dengeli (oynarken 60, haritaya dokunulmadığında 30) ve Tam hız (60). Pencere arka plandayken 20 kareye iner.
+- Gökyüzü en son ve yalnızca göründüğü yerde çizilir (`horizon.ts`). Temas gölgesi dörtte bir pikselde hesaplanır (`daylight.ts`). Yakın çamların yaprakları seyreltilip büyütülür (`thin.ts`).
+- Kart zorlanırsa çözünürlük küçük adımlarla düşer, rahatlayınca geri çıkar (`gpu-meter.ts`, `nextScale`).
+- Nehir (`water.ts`) ve gemiler (`boats.ts`) yeniden yapıldı. Ana menü ve ayarların stilleri `finish.css` içinde.

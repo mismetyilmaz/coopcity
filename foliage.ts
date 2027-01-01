@@ -152,11 +152,15 @@ canopyMat.onBeforeCompile = (shader) => {
   normal=normalize(vNormal);`,
     )
     .replace(
+      "#include <lights_physical_fragment>",
+      "#include <lights_physical_fragment>\n // Leaves seen edge-on must not turn white.\n material.specularF90=.08;",
+    )
+    .replace(
       "#include <opaque_fragment>",
       `// Leaves pass a little warm light when the sun is behind them.
   #if NUM_DIR_LIGHTS > 0
   float through=pow(max(0.,dot(normalize(vViewPosition),-directionalLights[0].direction)),3.);
-  outgoingLight+=diffuseColor.rgb*directionalLights[0].color*vec3(.30,.34,.06)*(.10+through*.5);
+  outgoingLight+=diffuseColor.rgb*directionalLights[0].color*vec3(.30,.34,.06)*(.09+through*.2);
   #endif
   #include <opaque_fragment>`,
     );

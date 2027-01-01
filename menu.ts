@@ -217,6 +217,7 @@ export function menu(
     } else if (where === "home" || where === "new") {
       if (where === "home") {
         head.textContent = m.tag;
+        panel.classList.toggle("returning", !!save);
         add("newCity", "＋  " + m.newCity, () => show("new"));
         add(
           "continue",
@@ -343,6 +344,7 @@ export function menu(
       back();
     };
     if (!panel.open) panel.showModal();
+    if (where === "home" && save) panel.querySelector<HTMLElement>("#continue")?.focus();
   }
   function back() {
     if (busy()) return;

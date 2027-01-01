@@ -1,6 +1,7 @@
 import * as T from "three";
 
-/** Sky, clouds and two mountain ranges, drawn behind everything in one call. */
+/** Sky, clouds and two mountain ranges, drawn in one call behind everything.
+ *  It comes last, at the far plane, so only uncovered pixels pay for it. */
 export function horizon(scene: T.Scene, sunWay: T.Vector3) {
   const uniforms = {
     haze: { value: new T.Color() },
@@ -10,12 +11,12 @@ export function horizon(scene: T.Scene, sunWay: T.Vector3) {
   };
   const material = new T.ShaderMaterial({
     side: T.BackSide,
-    depthTest: false,
+    depthFunc: T.LessEqualDepth,
     depthWrite: false,
     fog: false,
     uniforms,
     vertexShader: `varying vec3 way;
-void main(){way=position;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);}`,
+void main(){way=position;gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*position,1.)).xyww;}`,
     fragmentShader: `uniform vec3 haze,sunWay;uniform float night,drift;varying vec3 way;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float soft(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
@@ -49,7 +50,7 @@ void main(){
   });
   const dome = new T.Mesh(new T.SphereGeometry(5, 32, 20), material);
   dome.frustumCulled = false;
-  dome.renderOrder = -1000;
+  dome.renderOrder = 1000;
   scene.add(dome);
   return (now: number, night: number) => {
     uniforms.haze.value.copy(scene.background as T.Color);

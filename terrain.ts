@@ -1,7 +1,7 @@
 import {landExtent,landMask} from "./groundcover.ts";
 import { photoMap, textureSet, firParts } from "./district";
 import { canopy, trunk, canopyMat, bark, linden, spruce } from "./foliage";
-import { ripples } from "./surfaces";
+import { water as flow } from "./water";
 import * as T from "three";
 import { elevation, surface, waterDistance, hash, type Cuts } from "./world";
 // Bake of the full-resolution fir carries fine needles omitted by mesh simplification.
@@ -19,6 +19,10 @@ const firCards = new T.MeshLambertMaterial({
 });
 if (firCards.map) firCards.map.colorSpace = T.SRGBColorSpace;
 const branches = new T.PlaneGeometry(1.27, 1);
+// Soil has one roughness. Its packed map would cost three reads per pixel.
+function matte(set: ReturnType<typeof textureSet>) {
+  return { map: set.map, normalMap: set.normalMap, normalScale: set.normalScale };
+}
 const size = 16,
   half = size / 2;
 function texture() {
@@ -62,7 +66,7 @@ function chunk(
         ? {}
         : compact
           ? { map }
-          : textureSet("aerial_grass_rock", 3)),
+          : matte(textureSet("aerial_grass_rock", 3))),
       vertexColors: true,
       roughness: 1,
     }),
@@ -106,13 +110,17 @@ function chunk(
           float slab=dot(texture2D(courtMap,site*.704).rgb,vec3(.3,.6,.1));
           vec2 seam=abs(fract(site*4.)-.5);
           vec3 paving=vec3(.30,.292,.272)*(.62+slab*1.5)*(1.-.2*smoothstep(.465,.49,max(seam.x,seam.y)));
-          vec3 lawn=mix(grass,paving,coverage.r);
+          // The meadow tint of the vertices must not colour the slabs.
+          paving*=dot(vColor.rgb,vec3(.333))/max(vColor.rgb,vec3(.05))*.8;
+          vec3 lawn=mix(grass*.84,paving,coverage.r);
           diffuseColor.rgb *= mix(lawn,texture2D(beach,vMapUv*2.).rgb,mixSand*(1.-coverage.r));
           diffuseColor.rgb *= 1.-.55*coverage.b;`,
         ).replace("#include <lights_physical_fragment>","#include <lights_physical_fragment>\n // Grass and asphalt do not mirror the sky at low angles.\n material.specularF90=.1;");
     };
   }
   earth.receiveShadow = true;
+  // Ground comes after the buildings that hide much of it.
+  earth.renderOrder = 500;
   scene.add(earth);
   const river = new T.PlaneGeometry(
     size,
@@ -122,33 +130,36 @@ function chunk(
   )
     .rotateX(-Math.PI / 2)
     .translate(cx, 0, cz);
-  const wc = [];
+  const wc = [],
+    deep: number[] = [];
   let wet = false;
   for (let i = 0; i < river.attributes.position.count; i++) {
     const x = river.attributes.position.getX(i),
       z = river.attributes.position.getZ(i);
     const mix = Math.min(1, waterDistance(x, z, cuts) * 0.68);
     if (mix < 1) wet = true;
+    deep.push(-0.12 - elevation(x, z, cuts));
     const col = new T.Color("#16343d")
       .lerp(new T.Color("#5d8178"), mix ** 3)
       .multiplyScalar(0.97 + 0.05 * Math.sin(x * 7 + z * 16));
     wc.push(col.r, col.g, col.b);
   }
   river.setAttribute("color", new T.Float32BufferAttribute(wc, 3));
+  river.setAttribute("deep", new T.Float32BufferAttribute(deep, 1));
   const water = new T.Mesh(
     river,
-    new T.MeshStandardMaterial({
-      vertexColors: true,
-      roughness: 0.09,
-      metalness: 0.12,
-      envMapIntensity: 1.25,
-      bumpMap: compact ? null : ripples,
-      bumpScale: 0.031,
-      map: compact ? null : ripples,
-    }),
+    compact
+      ? new T.MeshStandardMaterial({
+          vertexColors: true,
+          roughness: 0.09,
+          metalness: 0.12,
+          envMapIntensity: 1.25,
+        })
+      : flow(),
   );
   water.position.y = -0.12;
   water.receiveShadow = true;
+  water.renderOrder = 501;
   if (wet) scene.add(water);
   const grid = new T.LineSegments(
     new T.BufferGeometry(),
@@ -443,7 +454,7 @@ function chunk(
         g.dispose();
       for (const m of [
         earth.material,
-        water.material,
+        ...(compact ? [water.material] : []),
         grid.material,
         mat,
         stone,

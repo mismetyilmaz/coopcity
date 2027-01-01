@@ -1877,7 +1877,7 @@ body#city #propertyCard .metrics b { font-size: 16px; }
 .fact p, .fact .citizen small {
   display: block;
   text-align: left;
-  font: 12px/1.5 system-ui, sans-serif;
+  font: 12px/1.5 Coin, system-ui, sans-serif;
   color: #b7cad9;
   margin: 1px 0 5px;
 }
@@ -2089,7 +2089,7 @@ body#city #pins .wastePin b {
   width: 17px;
   height: 17px;
   border-radius: 100%;
-  font: bold 14px/17px system-ui;
+  font: bold 14px/17px Coin, system-ui;
   background: #ffce68;
   color: #352004;
 }

@@ -2,6 +2,7 @@ import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
 const base = "./district/";
+import { thin } from "./thin.ts";
 type Part = T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;
 const modules = new Map<string, Part[]>();
 export const firParts = () => modules.get("BlackFir");
@@ -23,12 +24,20 @@ export async function loadDistrict(scene: T.Scene, refresh: () => void) {
       unit.traverse((object) => {
         if (!(object instanceof T.Mesh)) return;
         const part = object as Part;
+        // The scans ask for the physical model. Its extra lobes cost a lot and
+        // cannot be seen from a city camera.
+        if (part.material instanceof T.MeshPhysicalMaterial)
+          part.material = new T.MeshStandardMaterial().copy(part.material);
         part.geometry
           .applyMatrix4(part.matrixWorld)
           .translate(-center.x, -center.y, -center.z)
           .scale(1 / size.x, 1 / size.y, 1 / size.z);
         if (id === "fir") {
           part.material.side = T.DoubleSide;
+          if (part.material.name.includes("twig"))
+            part.geometry = thin(part.geometry, 0.12).geometry;
+          else if (part.material.name.includes("trunk"))
+            part.geometry = thin(part.geometry, 0.3).geometry;
           part.material.roughness = 0.92;
         } else if (
           part.material.transparent ||
