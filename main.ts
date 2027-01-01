@@ -104,7 +104,7 @@ import { land } from "./land";
 import { sound } from "./sound";
 import { threshold, bounds, inside } from "./city";
 import { landText } from "./tr";
-import {offices, offerBand} from "./radial";
+import {officeLots, offerBand} from "./radial";
 import {circularText as ringText} from "./tr";
 import { entry, connected, fixed } from "./network";
 import {
@@ -895,7 +895,7 @@ const coop = online(
       state = {
         ...arrival,
         ...(mine
-          ? next.radial ? center(offices[mine.slot!]) : { x: middle(mine).x < 10 ? 5 : 15, z: middle(mine).z + 0.5 }
+          ? next.radial ? center(officeLots(next.capacity)[mine.slot!]) : { x: middle(mine).x < 10 ? 5 : 15, z: middle(mine).z + 0.5 }
           : { x: 10, z: 0 }),
         angle: 0,
         scale: innerWidth < innerHeight ? 0.65 : 0.78,
@@ -1316,7 +1316,7 @@ function hud() {
   if(city.radial){
     const mine=city.wards?.find(w=>w.owner===coop.uid);
     if(mine?.slot!==undefined){
-      const office=offices[mine.slot];
+      const office=officeLots(city.capacity)[mine.slot];
       if((coop.dues.office??0)<config.collectionMinimum)label(office,ringText.office,1.55,true);
       for(const [source,amount] of Object.entries(coop.dues)){
         if(amount<config.collectionMinimum)continue;
@@ -3279,7 +3279,7 @@ canvas.onpointerup = (e) => {
   if (selected) {
     send({ type: "select", ...selected });
     if(city.board[key(selected)]?.town==="office"){
-      const w=city.wards?.find(w=>w.slot!==undefined&&key(offices[w.slot])===key(selected));
+      const w=city.wards?.find(w=>w.slot!==undefined&&key(officeLots(city.capacity)[w.slot])===key(selected));
       if(w)coop.note(w.name+" · "+ringText.office+(w.owner===coop.uid?" · "+ringText.waiting+" "+(coop.dues.office??0)+" 🪙":""));
       return;
     }

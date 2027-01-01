@@ -109,7 +109,7 @@ export function step(before: Room | undefined, e: Event) {
       action.boulevard === true
     )
       first.city =
-        raw === 32 || raw === 33 ? radial(first.city) : boulevard(first.city);
+        raw === 32 || raw === 33 ? radial(first.city,raw===33?action.capacity:8) : boulevard(first.city);
     if (wire === 26 || wire === 25) {
       first.protectLinks = true;
       if (first.city.boulevard) first.city.localRates = {};
@@ -330,7 +330,7 @@ export function channel(db: Database, uid: string, code: string) {
   }
   return {
     clock,
-    async enter(name: string, title?: string, boulevard = false) {
+    async enter(name: string, title?: string, boulevard = false,capacity?:number) {
       onValue(
         ref(db, ".info/serverTimeOffset"),
         (s) => {
@@ -340,7 +340,7 @@ export function channel(db: Database, uid: string, code: string) {
       );
       await refresh();
       if ((title !== undefined) === !!room) throw Error("code");
-      await append({ type: "join", name, boulevard }, title);
+      await append({ type: "join", name, boulevard,capacity }, title);
       if (!room?.players[uid]) throw Error("member");
     },
     send: append,

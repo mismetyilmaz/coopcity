@@ -235,6 +235,19 @@ export function trucks(g: Government, time: number, cuts: Cuts, box: Box) {
     end = g.site === "south" ? 52 : 40;
   // Both traffic directions follow the outside of the island.
   const point = (a: number) => {
+    // Without a north-south axis, visit each spoke via the roundabout.
+    const count = cuts[0]?.capacity ?? 8;
+    if (cuts[0]?.hub && count % 4 !== 0) {
+      const step = (2 * Math.PI) / count;
+      const phase = a % 2;
+      const angle = step * (Math.floor(a / 2) + Math.max(0, phase - 1.8) / 0.2);
+      const radius = 3 + 40 * Math.min(phase, Math.max(0, 1.8 - phase));
+      const lane = 0.19 * Math.max(-1, Math.min(1, (0.9 - phase) * 20)) * Math.min(1, (radius - 3) * 2);
+      return {
+        x: 10 + radius * Math.cos(angle) - lane * Math.sin(angle),
+        z: radius * Math.sin(angle) + lane * Math.cos(angle),
+      };
+    }
     const z = start + (end - start) * Math.abs((a % 2) - 1);
     const r = Math.abs(z),
       offset = cuts[0]?.hub

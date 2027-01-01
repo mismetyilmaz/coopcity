@@ -71,7 +71,7 @@ export type Action =
   | { type: "pricing"; at: Point; price: Rate }
   | { type: "grow"; tier: number; price: number }
   | { type: "settle"; slot: number; name: string }
-  | { type: "join"; boulevard?: boolean; name: string }
+  | { type: "join"; boulevard?: boolean; capacity?:number; name: string }
   | EstateAction
   | { type: "zone"; use: number; cells: number[] }
   | { type: "develop" }
@@ -433,7 +433,7 @@ export function apply(
     if (!Object.hasOwn(r.players, uid)) {
       check(
         Object.keys(r.players).length <
-          (r.city.radial ? 8 : config.playerLimit),
+          (r.city.radial ? (r.city.capacity??8) : config.playerLimit),
         "full",
       );
       const n = name(a.name);

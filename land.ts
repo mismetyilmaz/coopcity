@@ -128,7 +128,7 @@ export function land(
         b,
         w && w.id,
         rear?.tier,
-        c.radial,
+        c.radial,c.capacity,
         c.wards?.map((w) => [w.slot, w.tier]),
       ]);
     if (previous === id) return;
@@ -138,9 +138,10 @@ export function land(
         mesh.geometry.dispose();
     group.clear();
     if (c.radial) {
-      for (let i = 0; i < 8; i++) {
+      const count=c.capacity??8, step=2*Math.PI/count;
+      for (let i = 0; i < count; i++) {
         const ward = c.wards?.find((item) => item.slot === i);
-        const angle = (i * Math.PI) / 4,
+        const angle = i*step,
           r = radiusAt(ward?.tier ?? 0) + 0.5;
         const mine = !!ward && ward === w;
         function arc(
@@ -154,8 +155,8 @@ export function land(
             outer,
             40,
             1,
-            -angle - Math.PI / 4,
-            Math.PI / 4,
+            -angle - step,
+            step,
           );
           const mesh = new T.Mesh(shape.rotateX(-Math.PI / 2), m);
           mesh.position.set(10, 0.04, 0);
@@ -166,7 +167,7 @@ export function land(
         arc(r - 0.065, r + 0.065, cream, 4);
         if (!mine && w) arc(3.45, r, fog, 2);
         if (mine) {
-          for (const a of [angle, angle + Math.PI / 4]) {
+          for (const a of [angle, angle + step]) {
             const mid = (3.45 + r) / 2;
             rect(
               10 + mid * Math.cos(a),

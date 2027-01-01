@@ -164,6 +164,7 @@ export type City = {
   contributors?: string[];
   boulevard?: boolean;
   radial?: boolean;
+  capacity?: number;
   attempts?: import("./incidents.ts").Attempt[];
   nextAttempt?: Record<string, number>;
   competition?: Record<string, { visits: number; star: boolean }>;

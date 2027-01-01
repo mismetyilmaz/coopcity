@@ -1577,3 +1577,35 @@ test("Sekiz muhtarlık kavşağın yanındaki iki kareye oturur", () => {
   }
   assert.equal(taken.size,16);
 });
+
+import {officeLots} from "./radial.ts";
+function sizedRoom(capacity){
+ return step(undefined,{n:0,uid:"a",join:true,time:0,body:JSON.stringify({v:33,seed:17,seq:1,action:{type:"join",name:"Ada",boulevard:true,capacity},title:"Çember"})})
+}
+for(let n=2;n<=8;n++)test(n+" kişilik şehirde sınırlar, muhtarlıklar, genişleme ve kapasite",()=>{
+ const r=sizedRoom(n),ids=new Set();
+ assert.equal(r.city.capacity,n);
+ assert.equal(links67(r.city.board).size,Object.keys(r.city.board).length-1);
+ assert.throws(()=>send(r,"a",{type:"settle",slot:n,name:"Ada"}));
+ for(const [i,p] of officeLots(n).entries()){
+   const u=i?"m"+i:"a";
+   if(i)apply(r,u,{type:"join",name:u},1);
+   send(r,u,{type:"settle",slot:i,name:u});
+   assert.equal(r.city.board[p.x+","+p.z].town,"office");
+   const d=rearOffer(r.city,u);
+   send(r,u,{type:"grow",tier:0,price:d.price});
+   for(const id of r.city.wards[i].cells){
+     const [x,z]=id.split(",").map(Number);
+     assert.equal(sector({x,z},n),i);
+     assert.ok(!ids.has(id));ids.add(id);
+     assert.ok(!r.city.board[id]?.spoke);
+   }
+ }
+ assert.ok(valid67(r.city.board));
+ const save=read61(copy61({title:"Ada",city:view(r,"a"),camera:camera61}));
+ assert.equal(save.city.capacity,n);
+ assert.throws(()=>apply(r,"extra",{type:"join",name:"Extra"},2));
+});
+test("Geçersiz dairesel kapasite reddedilir",()=>{
+ for(const n of [1,9,3.5,"4",null])assert.throws(()=>sizedRoom(n));
+});

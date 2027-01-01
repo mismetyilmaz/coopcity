@@ -392,7 +392,7 @@ export const onlineText = {
   leave: "Ana menüye dön",
   build: "Ortak Fon kur",
   connect: "Ortak Fon binasını dış yola bağla.",
-  hint: "Dairesel şehir 8, klasik şehir 10 oyuncu · Bu tarayıcıdaki misafir kimliğinle tekrar katılabilirsin.",
+  hint: "Dairesel şehir 2–8, klasik şehir 10 oyuncu · Bu tarayıcıdaki misafir kimliğinle tekrar katılabilirsin.",
   fund: "Ortak Fon",
   partner: "Alıcı seç",
   you: "(sen)",
@@ -943,7 +943,8 @@ export const skies = {
 };
 
 export const avenue = {
-  mode: "✓ Dairesel şehir · 8 oyuncu",
+  mode: "✓ Dairesel şehir",
+  capacity:"Oyuncu ve mahalle sayısı",
   classic: "Klasik · Ortak arazi",
   hint: "Dairesel şehirde mahalle seçip merkezden dışarı büyürsün. Ortak arazi için dokun.",
   title: "Mahalleni seç",

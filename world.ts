@@ -2,6 +2,7 @@ export const limit = 20;
 export const riverX = (z: number) => 3 * Math.sin(z * 0.32 + 0.5) - 4;
 export type Stamp = {
   hub?: boolean;
+  capacity?: number;
   x: number;
   z: number;
   sculpt?: import("./config.ts").Sculpt;
@@ -65,10 +66,14 @@ export function waterDistance(x: number, z: number, cuts: Cuts) {
   if (cuts[0]?.hub) {
     const u = Math.abs(x - 10),
       v = Math.abs(z);
+    const count=cuts[0].capacity??8,step=2*Math.PI/count,angle=Math.atan2(z,x-10);
+    const distance=count===8?Math.min(u,v,Math.abs(u-v)*.707):Math.min(
+      Math.hypot(u,v)*Math.abs(Math.sin(angle-Math.round(angle/step)*step)),
+      Math.hypot(x-12,v-52));
     d = Math.max(
       d,
       23 - Math.hypot(u, v),
-      3.6 - Math.min(u, v, Math.abs(u - v) * 0.707),
+      3.6 - distance,
     );
   }
   for (const p of cuts)

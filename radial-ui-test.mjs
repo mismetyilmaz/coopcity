@@ -32,8 +32,8 @@ const s = await createServer({
             `
  import {step as beginRing} from "./rtdb";
  import {apply as doAction,view as myCity} from "./room";
- window.demoRing=()=>{
- const r=beginRing(undefined,{n:0,uid:"a",join:true,time:0,body:JSON.stringify({v:33,seed:17,seq:1,action:{type:"join",name:"Ada",boulevard:true},title:"Çember"})});
+ window.demoRing=(capacity=8)=>{
+ const r=beginRing(undefined,{n:0,uid:"a",join:true,time:0,body:JSON.stringify({v:33,seed:17,seq:1,action:{type:"join",name:"Ada",boulevard:true,capacity},title:"Çember"})});
  const command=(a,u="a")=>doAction(r,u,a,r.clock+1,(r.players[u]?.seq??0)+1);
  window.installRing(r,command);
  window.fillRing=()=>{
@@ -74,10 +74,27 @@ try {
     p.setDefaultTimeout(45000);
     await p.addInitScript(() => (localStorage.quality = "low"));
     await p.goto(s.resolvedUrls.local[0]);
+    await p.click("#multiplayer");
+    await p.click("#hostCity");
+    for(const n of [2,3,4,6,7,8,5]){
+      await p.locator("#roomSize button").nth(n-2).click();
+      assert.equal(await p.locator("#roomSize [aria-pressed=true]").innerText(),String(n));
+    }
+    if(process.env.QA_PATH)await p.screenshot({path:process.env.QA_PATH+"/kurulum"+width+".png"});
+    await p.click("#boulevard");
+    assert.ok(await p.locator("#roomSize").isHidden());
+    await p.reload();
+    await p.waitForSelector("#newCity");
     await p.evaluate(() => {
       newCity.click();
       soloTitle.value = "Ada";
       startCity.click();
+      demoRing(5);
+    });
+    assert.equal(await p.locator(".cityWheel button").count(),5);
+    if(process.env.QA_PATH)await p.screenshot({path:process.env.QA_PATH+"/dilim"+width+".png"});
+    await p.evaluate(()=>{
+      document.getElementById("coop").close();
       demoRing();
     });
     const click = async (q) => (width === 390 ? p.tap(q) : p.click(q));

@@ -47,7 +47,7 @@ export function menu(
     name: string,
     title: string,
     key: string,
-    boulevard: boolean,
+    boulevard: boolean,capacity?:number,
   ) => void,
   busy: () => boolean,
 ) {
@@ -311,14 +311,32 @@ export function menu(
       const nick = field("nick", m.nickname);
       nick.value = localStorage.getItem("cityNick") || "";
       const town = create ? field("townTitle", t.title) : undefined;
-      let boulevard = create;
+      let boulevard = create, capacity=8;
       if (create) {
+        const size=document.createElement("fieldset");
+        size.id="roomSize";
+        const label=document.createElement("legend");
+        label.textContent=avenue.capacity;
+        size.append(label);
+        for(let n=2;n<=8;n++){
+          const choice=document.createElement("button");
+          choice.type="button";
+          choice.textContent=String(n);
+          choice.setAttribute("aria-pressed",String(n===capacity));
+          choice.onclick=()=>{
+            capacity=n;
+            size.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b===choice)));
+          };
+          size.append(choice);
+        }
         const toggle = add("boulevard", avenue.mode, () => {
           boulevard = !boulevard;
+          size.hidden=!boulevard;
           toggle.textContent = boulevard ? avenue.mode : avenue.classic;
           toggle.setAttribute("aria-pressed", String(boulevard));
         });
         toggle.setAttribute("aria-pressed","true");
+        form.append(size);
         hint(avenue.hint);
       }
       const key =
@@ -331,7 +349,7 @@ export function menu(
           code ||
             key?.value.trim().split("city=").pop()?.split(/[&#]/)[0] ||
             "",
-          boulevard,
+          boulevard,boulevard?capacity:undefined,
         ),
       );
     }

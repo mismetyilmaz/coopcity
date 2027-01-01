@@ -17,7 +17,7 @@ import { onlineText as t, ui } from "./tr";
 import { config } from "./config";
 import { view, funded, type Room, type Command, type Action } from "./room";
 import type { City, Point } from "./city";
-import {offices} from "./radial";
+import {officeLots} from "./radial";
 import {circularText as ctRing} from "./tr";
 import { lots, rearOffer } from "./boulevard";
 import { avenue, rearText } from "./tr";
@@ -124,7 +124,7 @@ export function online(
     name: string,
     title: string,
     key: string,
-    boulevard: boolean,
+    boulevard: boolean,capacity?:number,
   ) {
     if (busy) return;
     if (!name || (create && !title)) return note(t.errors.name);
@@ -133,7 +133,7 @@ export function online(
     note(t.pending);
     try {
       client ??= await (await import("./firebase-client")).connect();
-      code = await client.enter(create ? "" : key, title, name, boulevard);
+      code = await client.enter(create ? "" : key, title, name, boulevard,capacity);
       uid = client.uid;
       localStorage.setItem("cityNick", name);
 
@@ -447,7 +447,7 @@ export function online(
     const box = get("boulevardMap");
     if (!r.city.boulevard) return;
     const ring=r.city.radial;
-    const slots=ring?offices.map(a=>({a})):lots;
+    const slots=ring?officeLots(r.city.capacity).map(a=>({a})):lots;
     const mine = r.city.wards?.find((w) => w.owner === uid);
     if (mine) {
       const d = rearOffer(r.city, uid);
@@ -490,6 +490,7 @@ export function online(
       if(ring){
         box.querySelector("p")!.textContent=ctRing.guide;
         const wheel=box.querySelector<HTMLElement>(".lotGrid")!;
+        wheel.style.setProperty("--slice",360/slots.length+"deg");
         wheel.className="lotGrid cityWheel";
         wheel.innerHTML="<b>"+ctRing.hall+"</b>";
       }
@@ -497,7 +498,7 @@ export function online(
         const b = document.createElement("button");
         b.id = "slot" + i;
         if(ring){
-          const a=(i+.5)*Math.PI/4;
+          const a=(i+.5)*Math.PI*2/slots.length;
           b.style.left=(50+36*Math.cos(a))+"%";
           b.style.top=(50+36*Math.sin(a))+"%";
         }
@@ -531,7 +532,7 @@ export function online(
       b.disabled = !!w;
       b.textContent =
         w?.name ??
-        (ring?ctRing.sectors[i]:(i % 2 ? avenue.east : avenue.west) + " " + (1 + Math.floor(i / 2)));
+        (ring?ctRing.sectors[Math.floor((i+.5)*8/slots.length)]:(i % 2 ? avenue.east : avenue.west) + " " + (1 + Math.floor(i / 2)));
       b.title=b.textContent;
       if (w && b.classList.contains("picked"))
         (get("lotJoin") as HTMLButtonElement).disabled = true;

@@ -167,10 +167,11 @@ export function restore(raw: string): Save {
       x: p.x,
       z: p.z,
       ...(c.radial === true && p.hub && p.x === 10 && p.z === 0
-        ? { hub: true }
+        ? { hub: true, capacity: Number.isInteger(p.capacity) && p.capacity!>=2 && p.capacity!<=8 ? p.capacity : 8 }
         : {}),
     };
   });
+  if(city.cuts[0]?.hub)city.capacity=city.cuts[0].capacity;
   const used = new Set<string>();
   city.board = {};
   for (const [id, p] of Object.entries(c.board as Record<string, Piece>)) {

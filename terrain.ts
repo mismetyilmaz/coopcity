@@ -315,7 +315,7 @@ function chunk(
         seed = 1 + Math.floor(hash(i, j, cuts.seed ?? 1267) * 2147483645);
         const hidden =
           occupied.has(i + "," + j) || (cuts[0]?.hub
-            ? Math.hypot(i-10,j)<6.7 || Math.abs(Math.abs(i-10)-Math.abs(j))<=1
+            ? Math.hypot(i-10,j)<6.7 || ((cuts[0].capacity??8)===8 && Math.abs(Math.abs(i-10)-Math.abs(j))<=1)
             : (i >= 13 && i <= 15 && j === 1));
         const x = i + rand() * 0.43 - 0.215,
           z = j + rand() * 0.43 - 0.215,

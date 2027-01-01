@@ -47,7 +47,7 @@ export async function connect() {
       roomCode: string,
       title: string,
       name: string,
-      boulevard = false,
+      boulevard = false,capacity?:number,
     ) {
       code =
         roomCode ||
@@ -55,7 +55,7 @@ export async function connect() {
           b.toString(16).padStart(2, "0"),
         ).join("");
       session = channel(db, uid, code);
-      await session.enter(name, roomCode ? undefined : title, boulevard);
+      await session.enter(name, roomCode ? undefined : title, boulevard,capacity);
       return code;
     },
     send: (action: Action) => session.send(action),
