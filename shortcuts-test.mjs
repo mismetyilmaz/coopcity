@@ -51,12 +51,14 @@ try {
   ]) {
     await p.setViewportSize({ width, height });
     const press = (id) => (width === 1380 ? click(id) : p.tap("#" + id));
+    await press("zoning");
     await press("catalog");
     await p.fill("#findLot", "saglik");
     await press("star-clinic");
     await press("stars");
     await p.screenshot({ path: "quick" + width + ".png" });
     await press("lot-clinic");
+    await press("zoning");
     await press("catalog");
     await press("recent");
     assert.equal(await p.locator("#lot-clinic").count(), 1);

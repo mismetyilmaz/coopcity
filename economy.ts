@@ -33,12 +33,55 @@ function surroundings(board: Board) {
 import { trade } from "./trade.ts";
 import { served } from "./reach.ts";
 import { center } from "./plots.ts";
-import { connected, key } from "./network.ts";
+import { connected, fixed, key } from "./network.ts";
 import { config as c, shop, home, service, type Rate } from "./config.ts";
 import type { Board, Piece, City } from "./city.ts";
 export function mood(happy: number) {
   return c.homeIncome.find((t) => happy >= t.min)!;
 }
+export type MoodParts = {
+  steady: import("./config.ts").Steady;
+  legacy: boolean;
+  bonus: number;
+  missing: number;
+  rate: number;
+  shops: number;
+  beauty: number;
+  extra: number;
+  waste: number;
+  work: number;
+  utilities: number;
+  noise: number;
+};
+/** Starting point before services, taxes and neighbours count. */
+export const moodBase = (m: MoodParts) =>
+  m.steady ? (m.steady === 2 ? 42 : 38) : m.legacy ? 60 : c.baseMood;
+export const moodServices = (m: MoodParts) =>
+  m.steady
+    ? Math.round(m.bonus * 0.85)
+    : m.legacy
+      ? m.bonus
+      : Math.round(c.moodPerBonus * m.bonus);
+/** Every missing kind of service lowers the highest reachable happiness. */
+export const moodLimit = (m: MoodParts) =>
+  100 - m.missing * 8 - (m.steady ? m.waste : 0);
+export const moodScore = (m: MoodParts) =>
+  Math.max(
+    0,
+    Math.min(
+      moodLimit(m),
+      moodBase(m) +
+        moodServices(m) +
+        m.rate +
+        m.shops +
+        m.beauty +
+        m.extra -
+        m.waste +
+        m.work -
+        m.utilities -
+        m.noise,
+    ),
+  );
 export function budget(
   board: Board,
   rate: Rate,
@@ -54,7 +97,7 @@ export function budget(
   pacts?: City["pacts"],
   specialties?: City["specialties"],
   gov?: City["gov"],
-  steady = false,
+  steady: import("./config.ts").Steady = false,
   grid?: City["grid"],
 ) {
   const active = connected(board);
@@ -113,7 +156,21 @@ export function budget(
   );
   const stores = districts ? all.filter((p) => shop(p.kind)) : [];
   const utilities = grid ? utilityReport(board, active, grid) : undefined;
+  // Economy 2: streets cost upkeep, so growth is no longer free of charge.
+  const streets =
+    steady === 2
+      ? Math.round(
+          Object.values(board).filter(
+            (p) =>
+              (p.kind === "road" || p.kind === "bridge") &&
+              !fixed(p) &&
+              !p.town &&
+              (!owner || p.owner === owner),
+          ).length * c.streetUpkeep,
+        )
+      : 0;
   const fees =
+    streets +
     (utilities?.fee ?? 0) +
     nearby
       .filter((p) => !owner || p.owner === owner)
@@ -130,6 +187,7 @@ export function budget(
       beauty: number;
       bonus: number;
       happy: number;
+      parts: MoodParts;
       tax: number;
       residents: number;
     }
@@ -189,33 +247,29 @@ export function budget(
     const work = Math.round(share * workforce.mood);
     const gaps = steady ? needs(covered) : undefined;
     const missing = gaps ? gaps.public.length + gaps.shops.length : 0;
-    const happy = Math.max(
-      0,
-      Math.min(
-        100 - missing * 8 - (steady && gov ? wastePenalty(gov) : 0),
-        (steady
-          ? 38 + Math.round(bonus * 0.85)
-          : legacy
-            ? 60 + bonus
-            : c.baseMood + Math.round(c.moodPerBonus * bonus)) +
-          c.rates[rate].mood +
-          shopMood +
-          bonusDecor +
-          (gov ? (gov.programs.gardens ? 6 : 0) - wastePenalty(gov) : 0) +
-          strength(p, "green") * 4 +
-          work -
-          (utilities?.penalty(p) ?? 0) -
-          (parties.some((q) => affected(p, q)) ? noiseLoss : 0),
-      ),
-    );
+    const parts: MoodParts = {
+      steady,
+      legacy,
+      bonus,
+      missing,
+      rate: c.rates[rate].mood,
+      shops: shopMood,
+      beauty: bonusDecor,
+      extra: (gov?.programs.gardens ? 6 : 0) + strength(p, "green") * 4,
+      waste: gov ? wastePenalty(gov) : 0,
+      work,
+      utilities: utilities?.penalty(p) ?? 0,
+      noise: parties.some((q) => affected(p, q)) ? noiseLoss : 0,
+    };
+    const happy = moodScore(parts);
     const def = c.homes[p.kind],
       factor = c.levels[p.level - 1];
     const tax =
       def.tax *
       (1 + share * 0.1 * strength(p, "science")) *
       (1 + share * workforce.income) *
-      factor *
-      (1 + bonus / 100) *
+      (steady === 2 ? 1 + (factor - 1) * 0.6 : factor) *
+      (1 + bonus / (steady === 2 ? 220 : 100)) *
       c.rates[rate].factor *
       (adjust ? mood(happy).share : 1);
     const residents = Math.round(def.people * factor);
@@ -229,6 +283,7 @@ export function budget(
       shopMood,
       bonus,
       happy,
+      parts,
       tax,
       residents,
     });
@@ -240,6 +295,7 @@ export function budget(
     houses,
     people,
     fees,
+    streets,
     gross: Math.round(total),
     support,
     credit,
@@ -316,20 +372,27 @@ export function advance(city: City): City {
   };
 }
 // Each need is met by any one of the alternatives within its own radius.
-export function needs(covered: Set<string>) {
-  const missing = <K extends string>(groups: K[][]) =>
-    groups.filter((g) => !g.some((k) => covered.has(k))).map((g) => g[0]);
-  return {
-    public: missing<keyof typeof c.services>([
+export const needGroups: {
+  public: (keyof typeof c.services)[][];
+  shops: (keyof typeof c.shops)[][];
+} = {
+    public: [
       ["park", "garden", "sports", "pool", "plaza", "commons", "stadium"],
       ["school", "nursery", "middle", "high", "university", "library"],
       ["clinic", "hospital", "dental", "ambulance"],
       ["fire", "police", "guard", "rescue"],
-    ]),
-    shops: missing<keyof typeof c.shops>([
+    ],
+    shops: [
       ["market", "mall"],
       ["cafe", "bakery", "restaurant", "ice", "pizza", "patisserie", "burger"],
       ["pharmacy"],
-    ]),
+    ],
+};
+export function needs(covered: Set<string>) {
+  const missing = <K extends string>(groups: K[][]) =>
+    groups.filter((g) => !g.some((k) => covered.has(k))).map((g) => g[0]);
+  return {
+    public: missing(needGroups.public),
+    shops: missing(needGroups.shops),
   };
 }

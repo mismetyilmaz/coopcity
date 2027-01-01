@@ -17,68 +17,58 @@ const symbols: Record<string, string> = {
 export function symbol(k: string) {
   return `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="${symbols[k]}"/></svg>`;
 }
-// Projected volumes for the construction palette. Each glyph has lit and shaded faces.
-function tower(
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  front: string,
-  side: string,
-  windows = true,
-) {
-  let faces = `<path fill="${front}" d="M${x} ${y}l${w} ${w * 0.42}v${-h}l${-w} ${-w * 0.42}Z"/><path fill="${side}" d="M${x + w} ${y + w * 0.42}l${w} ${-w * 0.42}v${-h}l${-w} ${w * 0.42}Z"/><path fill="#f4fcff" d="M${x} ${y - h}l${w} ${-w * 0.42} ${w} ${w * 0.42} ${-w} ${w * 0.42}Z"/>`;
-  if (windows)
-    for (let i = 4; i < h - 1; i += 5)
-      faces += `<path d="M${x + 2} ${y - h + i + 1}l${w - 4} ${(w - 4) * 0.42}m4 0l${w - 4} -${(w - 4) * 0.42}" stroke="#18324b" opacity=".74" stroke-width="2.6" stroke-dasharray="3 1"/>`;
-  return faces;
-}
+// One icon family: a tinted body, white highlights and dark cut-outs.
+const dark = 'fill="#101b26"';
 const drawings: Record<string, string> = {
-  move: '<path fill="#b4d4eb" d="M11 6 46 29 29 31 20 46Z"/><path fill="#fff" d="M11 6 29 31 20 46Z"/><path d="M28 29l10 16" stroke="#9bbed7" stroke-width="6"/>',
-  road: '<path fill="#819db4" d="M5 42 26 5 39 8 47 46 22 51Z"/><path fill="#354a60" d="M9 42 28 7 37 9 43 44 22 48Z"/><path stroke="#e7f1f5" stroke-width="2.4" d="M10 41 28 7M37 9l5 35"/><path stroke="#ffcf69" stroke-dasharray="7 4" stroke-width="3" d="M26 46 32 8"/>',
-  catalog:
-    tower(17, 39, 15, 26, "#78e6b2", "#328f73") +
-    tower(3, 42, 11, 14, "#c2fad0", "#50b686") +
-    '<path fill="#2b745d" d="M2 28 13 17 26 28 15 33Z"/><path fill="#93e7ac" d="m2 28 11-11 13 11Z"/>',
-  "quick-shops":
-    tower(5, 38, 11, 21, "#a8deff", "#5289c0") +
-    tower(18, 40, 14, 32, "#67c6ff", "#3878bf") +
-    tower(6, 44, 9, 9, "#8ac8fc", "#5591d3"),
-  industry:
-    tower(27, 32, 6, 24, "#f6e3be", "#b78a61", false) +
-    '<path stroke="#c45736" stroke-width="4" d="m27 13 6 3 6-3m-12 8 6 3 6-3"/>' +
-    tower(4, 39, 16, 12, "#ffd36c", "#b68136") +
-    tower(18, 40, 13, 16, "#ffb64e", "#bc6c32"),
-  "quick-public":
-    '<path fill="#a092ed" d="M3 41h46v6H3zM5 20 26 6l21 14v4H5z"/><path fill="#ece9ff" d="m3 20 23-16 23 16ZM7 23h38v3H7zm0 15h38v4H7z"/><path stroke="#cfc6ff" stroke-width="5" d="M11 25v14m10-14v14m10-14v14m10-14v14"/><circle cx="26" cy="14" r="3" fill="#7465bc"/>',
-  transit:
-    '<path fill="#bfeff7" d="M10 35 4 49h6l2-5h28l3 5h6l-9-14ZM14 37h23l2 4H13Z" fill-rule="evenodd"/><rect x="9" y="5" width="34" height="34" rx="9" fill="#23b6cc"/><rect x="12" y="10" width="28" height="16" rx="5" fill="#0b384a"/><path fill="#a7f4fa" d="M13 12h19L13 24Z"/><path stroke="white" stroke-width="4" d="M14 32h6m12 0h6M19 6h14"/>',
-  decor:
-    '<path stroke="#a99272" stroke-width="4" d="M15 47V31m19 14V25"/><path fill="#55b885" d="m3 34 12-24 13 24Z"/><path fill="#b4e287" d="m15 10-1 24H3Z"/><path fill="#83c957" d="M19 37 34 3l15 34Z"/><path fill="#d5ee94" d="M34 3v34H19Z"/>',
-  remove:
-    '<path stroke="#afc3d6" stroke-width="9" stroke-linecap="round" d="M8 40h25"/><path stroke="#273649" stroke-width="4" stroke-dasharray="4 2" d="M7 40h27"/><path fill="#ffb957" d="M4 34V20h9l4-11h16l3 25Z"/><path fill="#24405a" d="m19 13-3 10h15l-2-10Z"/><path fill="#f28b3f" d="m34 36 7-10 5 14 5 3v3H38Z"/>',
-  undo: '<path d="M23 9 4 24l19 14V28q16-3 22 14 4-24-22-24Z" fill="#c7ddec"/>',
+  zoning: '<path fill="#6fdc6a" d="M3 10.5 15 4.5v11L3 21.5z"/><path fill="#55b8ff" d="M17 4.5l12 6v11l-12-6z"/><path fill="#ffc94a" d="M16 17.5l12 6L16 29.5 4 23.5z"/>',
+  move: '<path fill="#fff" d="M8 3.5 26 17.2l-8 1.4 4.3 8.5-3.9 1.9-4.2-8.6L8 26Z"/>',
+  road: '<path class="t" d="M11.5 4h9L28 28H4Z"/><path stroke="#fff" stroke-width="2" stroke-dasharray="4.6 3.2" d="M16 5.5V28"/>',
+  catalog: `<path class="t" d="M6.5 14h19v14h-19z"/><path fill="#fff" d="M16 3.5 2.8 15h4.4L16 7.4 24.8 15h4.400Z"/><path ${dark} d="M13.3 19h5.400v9h-5.400z"/>`,
+  "quick-shops": `<path class="t" d="M4.5 13h23v15h-23z"/><path fill="#fff" d="M6 4.500h20l3 8.500H3Z"/><path class="t" d="M10.5 4.500h3.700L13.5 13H8.300ZM17.8 4.500h3.700l2.2 8.500h-5.200Z"/><path ${dark} d="M8 17h9v7H8zM20 17h4.600v11H20z"/>`,
+  industry: `<path fill="#fff" d="M22 4h4.500l1 11h-6.500Z"/><path class="t" d="M3 28V14l8 5v-5l8 5v-5l10 5.500V28Z"/><path ${dark} d="M7 22h4v3H7zM14 22h4v3h-4zM21 22h4v3h-4z"/>`,
+  "quick-public": '<path fill="#fff" d="M16 3 3 10v2.800h26V10Z"/><path class="t" d="M6 14.500h4v9H6zM14 14.500h4v9h-4zM22 14.500h4v9h-4zM3 25h26v3.500H3z"/>',
+  transit: `<path class="t" d="M6 7q0-4 4-4h12q4 0 4 4v18H6Z"/><path ${dark} d="M9 7.500h14V16H9zM8.5 25h4.200v4H8.500zM19.3 25h4.200v4h-4.200z"/><path fill="#fff" d="M9 19h4v2.800H9zM19 19h4v2.800h-4z"/>`,
+  decor: '<path fill="#c9a77c" d="M14.7 19h2.600v10h-2.600z"/><path class="t" d="M16 2.500a7 7 0 0 1 6.6 5.1 6.3 6.3 0 0 1-1.3 12.300H10.700A6.3 6.3 0 0 1 9.4 7.6 7 7 0 0 1 16 2.5"/><path fill="#fff" opacity=".55" d="M15 5.200a4.8 4.8 0 0 0-4.3 4.3 4 4 0 0 0-3.3 3.2 5 5 0 0 1 3.6-5 6 6 0 0 1 4-2.5"/>',
+  remove: `<path class="t" d="M7 17V8h8l3.5 7H23v4H5Z"/><path ${dark} d="M9 10h5l2 5H9z"/><path fill="#fff" d="M25 11h3q-1.5 8 1 15h-4.500q-1.5-7 .5-15"/><path fill="#fff" fill-rule="evenodd" d="M6.5 20.500h13a4 4 0 0 1 0 8h-13a4 4 0 0 1 0-8m.5 2.500a1.5 1.5 0 1 0 .01 0m6 0a1.5 1.5 0 1 0 .01 0m6 0a1.5 1.5 0 1 0 .01 0"/>`,
+  undo: '<path fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M11.5 6 5 12.500l6.5 6.500M6 12.500h12.500a7 7 0 0 1 0 14H12"/>',
 };
 const tools = [
   ["move", "Seç", "1"],
   ["road", "Yollar", "2"],
-  ["catalog", "Konut", "3"],
-  ["quick-shops", "Ticaret", "4"],
-  ["industry", "Sanayi", "9"],
+  ["zoning", "İmar", "3"],
+  ["catalog", "Ev", ""],
+  ["quick-shops", "Dükkân", "4"],
+  ["industry", "Üretim", "9"],
   ["quick-public", "Hizmet", "5"],
   ["transit", "Ulaşım", "0"],
   ["decor", "Peyzaj", "6"],
   ["remove", "Yıkım", "7"],
   ["undo", "Geri al", "8"],
 ];
+// Tools that belong together share a tray.
+const trays = [
+  ["move", "road"],
+  ["zoning"],
+  ["quick-public", "transit", "decor"],
+  ["remove", "undo"],
+];
 export function commandCenter() {
   const control = (
     k: "help" | "chatButton" | "left" | "right" | "home" | "minus" | "plus",
   ) =>
     `<button id="${k}" title="${tr[k]}" aria-label="${tr[k]}">${symbol(k)}${k === "chatButton" ? '<b id="badge" hidden></b>' : ""}</button>`;
-  document.body.innerHTML = `<div id="command"><header id="identity">${emblem}<div><strong>${tr.title}</strong><small>${tr.region}</small></div></header><aside id="system"><button id="audio"></button>${control("chatButton")}${control("help")}</aside>
- <nav id="cameraRail">${control("home")}${control("left")}${control("right")}${control("plus")}${control("minus")}</nav>
- <section id="tools" aria-label="Şehir araçları">${tools.map(([id, title, n]) => `<button type="button" id="${id}" aria-label="${title}" title="${title} [${n}]" data-key="${n}"><svg viewBox="0 0 52 52" aria-hidden="true">${drawings[id]}</svg><span>${title}</span></button>`).join("")}</section>
+  // Hand-placed buildings live inside the zoning palette.
+  const tool = (key: string) => {
+    const [id, title, n] = tools.find((t) => t[0] === key)!;
+    return `<button type="button" id="${id}" aria-label="${title}" title="${title}${n ? " [" + n + "]" : ""}" data-key="${n}"><svg viewBox="0 0 32 32" aria-hidden="true">${drawings[id]}</svg><span>${title}</span></button>`;
+  };
+  document.body.id = "city";
+  document.body.innerHTML = `<div id="command"><header id="identity">${emblem}<div><strong>${tr.title}</strong><span id="tier"></span><i id="growth"><i></i></i></div></header>
+ <aside id="system"><button id="audio"></button>${control("chatButton")}${control("help")}</aside>
+ <nav id="infoRail" aria-label="Şehir bilgileri"></nav>
+ <nav id="cameraRail" aria-label="Kamera">${control("home")}${control("left")}${control("right")}${control("plus")}${control("minus")}</nav>
+ <section id="tools" aria-label="Şehir araçları">${trays.map((t) => `<div class="tray">${t.map(tool).join("")}</div>`).join("")}<div id="specialTools" hidden>${["catalog", "quick-shops", "industry"].map(tool).join("")}</div></section>
+ <div id="statusBar"><div id="purse" title="Şehir kasası"><span>Kasa</span><small>${tr.region}</small></div></div>
  <div id="actions"><input type="range" id="curvature" min="-62" max="62" aria-label="Viraj eğriliği" hidden><button id="multi" hidden></button><button id="turn">↻ ${ui.turn}</button><button id="cancel">${ui.cancel}</button><button id="ok">${ui.ok}</button></div></div>
  <output></output><dialog>${tr.help}<p>${navigator.maxTouchPoints ? tr.mobile : tr.desktop}</p><button>${tr.close}</button></dialog>`;
 }

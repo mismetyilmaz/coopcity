@@ -53,6 +53,7 @@ try {
     const at = (x, y) =>
       mobile ? p.touchscreen.tap(x, y) : p.mouse.click(x, y);
 
+    await press("zoning");
     await press("catalog");
     await press("quick-public");
     await p.screenshot({ path: "/tmp/catalog" + width + ".png" });

@@ -26,6 +26,7 @@ try {
   );
   await p.keyboard.press("Space");
   await p.keyboard.press("3");
+  await p.click("#catalog");
   assert.equal(await p.getAttribute("#density-0", "aria-pressed"), "true");
   assert.ok(await p.isVisible("#lot-house .model"));
   await p.click("#lot-house");
@@ -52,6 +53,7 @@ try {
   await p.waitForSelector("#stats");
   assert.equal(await p.evaluate(() => localStorage.solo45), previous);
   for (const group of ["shops", "public"]) {
+    if (group === "shops") await p.click("#zoning");
     await p.click("#quick-" + group);
     assert.equal(
       await p.getAttribute(

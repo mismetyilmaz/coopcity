@@ -11,7 +11,7 @@ import {
   type Rate,
 } from "./config.ts";
 import { capacity, population } from "./families.ts";
-import { walk, range } from "./reach.ts";
+import { walk, range, linked } from "./reach.ts";
 import { adjacent, key } from "./network.ts";
 import { occupied } from "./plots.ts";
 export type Business = {
@@ -60,6 +60,7 @@ function compute(
   const demand: Demand = new Map();
   const used = occupied(board),
     records = new Map<Piece, Business>();
+  const near = linked(board);
   const closest = new Map<
     string,
     { distance: number; store: Piece; count: number }
@@ -83,7 +84,13 @@ function compute(
     });
     if (!shop(p.kind)) continue;
     // Each household chooses one nearest store of each kind. Ties use the stable coordinate order.
-    for (const [id, distance] of walk(board, [p], range(p.kind), active)) {
+    for (const [id, distance] of walk(
+      board,
+      [p],
+      range(p.kind),
+      active,
+      near,
+    )) {
       if (board[id].kind !== "road") continue;
       for (const q of adjacent(board[id])) {
         const h = used[key(q)];

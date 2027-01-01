@@ -1,11 +1,11 @@
 import * as T from "three";
-import { joint,config, type Lot } from "./config.ts";
+import { joint, config, zonedOnly, type Lot } from "./config.ts";
 import { ui } from "./tr.ts";
 // All storefront lettering shares a single texture and draw call.
 function atlas() {
   const labels = [
     ...Object.keys(config.services).filter(k=>!joint(k)),
-    ...Object.keys(config.shops),
+    ...Object.keys(config.shops).filter((k) => !zonedOnly.has(k as Lot)),
   ] as Lot[];
   const c = document.createElement("canvas");
   c.width = 1024;
@@ -41,7 +41,7 @@ let shared: T.MeshBasicMaterial | undefined;
 export function shopSigns(scene: T.Scene) {
   const labels = [
     ...Object.keys(config.services).filter(k=>!joint(k)),
-    ...Object.keys(config.shops),
+    ...Object.keys(config.shops).filter((k) => !zonedOnly.has(k as Lot)),
   ] as Lot[];
   const mesh = new T.Mesh(new T.BufferGeometry(), (shared ??= atlas()));
   scene.add(mesh);
@@ -49,6 +49,8 @@ export function shopSigns(scene: T.Scene) {
     uv: number[] = [];
   function add(k: Lot, root: T.Matrix4, large = false) {
     const i = labels.indexOf(k);
+    // Zone-only offices carry no lettering.
+    if (i < 0) return;
     function print(
       x: number,
       y: number,

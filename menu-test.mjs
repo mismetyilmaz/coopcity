@@ -24,7 +24,7 @@ try {
   await click("newCity");
   await p.fill("#soloTitle", "Ihlamur");
   await click("startCity");
-  assert.equal(await p.innerText("header small"), "🪙 2.000");
+  assert.equal(await p.innerText("header small"), "🪙 25.000");
   assert.equal(await p.innerText("header strong"), "Ihlamur");
   await click("road");
   assert.equal(await p.locator("#curve,#square").count(), 0);

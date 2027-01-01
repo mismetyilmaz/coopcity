@@ -36,7 +36,9 @@ function upgraded(room: Room) {
       };
 }
 export function step(before: Room | undefined, e: Event) {
-  const { action, title, seq, v: ledger, seed } = JSON.parse(e.body);
+  const { action, title, seq, v: raw, seed } = JSON.parse(e.body);
+  // 29 and 30 only set up a new town. Everything else equals 28.
+  const ledger = raw === 29 || raw === 30 ? 28 : raw;
   const wire = ledger === 28 || ledger === 27 ? 26 : ledger;
   const protocol =
     wire === 26 ||
@@ -108,7 +110,9 @@ export function step(before: Room | undefined, e: Event) {
       if (first.city.boulevard) first.city.localRates = {};
     }
     if (wire === 26 && first.city.boulevard) first.city.competition = {};
-    if (ledger === 28) first.city.steady = true;
+    if (ledger === 28) first.city.steady = raw === 28 ? true : 2;
+    if (raw === 30)
+      first.players[e.uid].cash = first.city.purse = config.openingCash;
     if (ledger === 27 || ledger === 28) first.city = initialize(first.city);
     return first;
   }
@@ -169,7 +173,10 @@ function liveView(room: Room) {
   const upgradedRoom = upgraded(room);
   const current = {
     ...upgradedRoom,
-    city: initialize({ ...upgradedRoom.city, steady: true }),
+    city: initialize({
+      ...upgradedRoom.city,
+      steady: upgradedRoom.city.steady || true,
+    }),
   };
   return current.city.boulevard && !current.city.competition
     ? {
@@ -244,14 +251,15 @@ export function channel(db: Database, uid: string, code: string) {
           action,
           title,
           seq,
-          v: 28,
+          v: n === 0 ? 30 : 28,
           seed:
             n === 0
               ? crypto.getRandomValues(new Uint32Array(1))[0] || 1
               : undefined,
         }),
       };
-      if (step(room, event) === room) return;
+      const predicted = step(room, event);
+      if (predicted === room) return;
       // Persist exactly the server-offset time used for validation. RTDB's
       // provisional serverTimestamp can differ between two pending writers.
       const patch: Record<string, unknown> = { ["orders/e" + n]: event };
@@ -261,6 +269,8 @@ export function channel(db: Database, uid: string, code: string) {
       }
       pending = true;
       const expected = n;
+      // Show our validated move immediately. Roll back below if it loses the slot.
+      if (room && !join) render(liveView(predicted));
       let failure: unknown;
       try {
         await update(root, patch);
@@ -271,10 +281,13 @@ export function channel(db: Database, uid: string, code: string) {
       }
       // Only consume acknowledged writes. On a slot collision, replay the winner and validate again.
       if (!failure) {
-        replay({ ["e" + expected]: event });
+        room = predicted;
+        n = expected + 1;
+        if (join) render(liveView(room));
         watch();
         return;
       }
+      if (room && !join) render(liveView(room));
       // A rejected optimistic write may leave a cached null at this path.
       // Give the winning event time to arrive and stagger competing retries.
       await new Promise((resolve) =>

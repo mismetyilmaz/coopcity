@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { Scene } from "three";
 import { step } from "./rtdb.ts";
 import { apply } from "./room.ts";
-import { budget } from "./economy.ts";
+import { budget, cityBudget } from "./economy.ts";
 import { personalGate, residentsOf, fresh, ground } from "./city.ts";
 import { price, config } from "./config.ts";
 import { climate } from "./climate.ts";
@@ -149,4 +149,23 @@ test("6.7.2 · Ev ekleme ve gün değişimi araç ve yaya konumlarını korur", 
   assert.deepEqual(l.positions(), before);
   l.reset(board, ground(c), [], 2);
   assert.deepEqual(l.positions(), before);
+});
+
+test("ledger 29 founds an economy 2 town while older ledgers keep their prices", () => {
+  const old = step(undefined, event(28, 0)),
+    modern = step(undefined, event(29, 0));
+  assert.equal(old.city.steady, true);
+  assert.equal(modern.city.steady, 2);
+  // Later events are written as 28 and never change the founding economy.
+  assert.equal(step(modern, event(28, 1000, 1)).city.steady, 2);
+  assert.equal(step(old, event(28, 1000, 1)).city.steady, true);
+  assert.ok(price("market", false, 2) < price("market", false, true));
+});
+test("economy 2 charges upkeep for streets", () => {
+  const city = { ...fresh(21), steady: 2 };
+  const board = {};
+  for (let x = 20; x < 40; x++) board[x + ",20"] = { kind: "road", x, z: 20 };
+  const args = (steady) => cityBudget({ ...city, board, steady });
+  assert.equal(args(2).streets, 20 * config.streetUpkeep);
+  assert.equal(args(true).streets, 0);
 });

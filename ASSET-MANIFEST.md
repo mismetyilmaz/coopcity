@@ -34,3 +34,15 @@ GLB paketleme sırasında glTF Transform ve meshoptimizer kullanıldı. JPEG ve 
 
 - public/district/facades.png bu proje için OpenAI görsel üretim aracıyla oluşturulan bir cephe atlasıdır. Dört bölüm taş, tuğla, cam ve sıva yüzeyleri içerir. Bu dosya Poly Haven dış kaynak listesine dahil değildir.
 - blocks.ts bina kütlelerini ve gece pencerelerini, fleet-model.ts üç araç gövdesini, foliage.ts yakın ağaçların yaprak kümelerini tanımlar. public/catalog.webp yeni bina modellerinden tekrar çizildi.
+
+## Üçüncü görsel güncelleme
+
+| Yerel ad | Kaynak (CC0) | Kullanım ve dönüşüm |
+|---|---|---|
+| fleet.glb | [Low Poly Car 3D](https://opengameart.org/content/low-poly-car-3d), [3D Bus (ajanhallinta)](https://opengameart.org/content/3d-bus) | Kupe, minibüs, hatchback, kamyonet ve otobüs gövdeleri. Ölçek, renk kanalı ve normaller yeniden üretildi, tekerlekler proje için çizildi. |
+| clay_roof_tiles_02_diff.webp | [Clay Roof Tiles 02](https://polyhaven.com/a/clay_roof_tiles_02) | Sıcak renkli çatılar |
+| roof_slates_03_diff.webp | [Roof Slates 03](https://polyhaven.com/a/roof_slates_03) | Diğer eğimli çatılar |
+| concrete_wall_008_diff.webp | [Concrete Wall 008](https://polyhaven.com/a/concrete_wall_008) | Duvar ve cephelerde doku, leke ve kabartma |
+| leafy_grass_diff.webp | [Leafy Grass](https://polyhaven.com/a/leafy_grass) | Yakın plan çim |
+| leaf-spray.webp | [Island Tree 01](https://polyhaven.com/a/island_tree_01) | Tek yapraklardan birleştirilen dal görünümü |
+| bark_diff.webp | [Jacaranda Tree](https://polyhaven.com/a/jacaranda_tree) | Ağaç gövdesi |

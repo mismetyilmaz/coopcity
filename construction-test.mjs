@@ -59,13 +59,16 @@ try {
     }
     await p.keyboard.press("Escape");
     assert.equal(await p.isVisible("#roadShelf"), false);
+    await p.click("#zoning");
     await p.click("#catalog");
     await p.click("#density-2");
     assert.ok(await p.isVisible("#lot-flats"));
+    await p.click("#zoning");
     await p.click("#industry");
     assert.ok(await p.isVisible("#lot-dairy"));
     await p.click("#quick-public");
     assert.ok(await p.isVisible("#lot-school"));
+    await p.click("#zoning");
     await p.click("#quick-shops");
     assert.ok(await p.isVisible("#lot-market"));
     await p.click("#transit");

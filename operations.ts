@@ -1,7 +1,7 @@
 import type { City } from "./city.ts";
 import { facilities, services, type Utility } from "./infrastructure.ts";
 import type { budget } from "./economy.ts";
-import { shop, plant } from "./config.ts";
+import { demand as landDemand } from "./zoning.ts";
 export function operations(
   buy: (k: Utility) => void,
   show: (k: Utility) => void,
@@ -17,31 +17,22 @@ export function operations(
   button.id = "network";
   button.popoverTargetElement = panel;
   button.innerHTML =
-    '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M14 2 5 14h6l-1 8 9-12h-6z"/></svg>Altyapı';
+    '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M14 2 5 14h6l-1 8 9-12h-6z"/></svg><span>Altyapı</span>';
   bar.append(button);
-  const demand = ["Konut", "Ticaret", "Sanayi"].map((name, i) => {
+  const names = ["Konut", "Ticaret", "Ofis", "Sanayi"];
+  const demand = names.map((name, i) => {
     const b = document.createElement("button");
     b.onclick = () => zone(i);
     bar.append(b);
-    b.innerHTML = name + "<i></i>";
+    b.innerHTML = "<span>" + name + "</span><i></i>";
     return b;
   });
   const summary = document.createElement("span");
   bar.append(summary);
   return (city: City, b: ReturnType<typeof budget>) => {
     const g = b.utilities;
-    bar.hidden = !g;
-    if (!g) {
-      panel.hidePopover();
-      return;
-    }
     const { workers, employed, slots } = b.labor;
     const jobless = workers - employed;
-    const lots = Object.values(city.board).filter((p) =>
-      b.active.has(p.x + "," + p.z),
-    );
-    const shops = lots.filter((p) => shop(p.kind)).length,
-      plants = lots.filter((p) => plant(p.kind)).length;
     const delta = b.people - (city.grid?.previous ?? b.people);
     summary.textContent =
       "Nüfus " +
@@ -49,23 +40,18 @@ export function operations(
       delta +
       "   ·   İşsizlik %" +
       Math.round((100 * jobless) / Math.max(1, workers));
-    const scores = [
-      (slots + 8) / (workers + 8),
-      b.people / (22 * (shops + 1)),
-      (shops + jobless / 10) / (5 * (plants + 1)),
-    ];
+    // What people ask for matters in every town, with or without utilities.
+    const levels = Object.values(landDemand(city, b));
     demand.forEach((d, i) => {
-      const score = Math.min(100, Math.round(65 * scores[i]));
-      d.querySelector("i")!.style.setProperty("--score", score + "%");
-      d.title =
-        [
-          "İş kapasitesi / iş gücü",
-          "Nüfus / mağaza",
-          "Mağaza ve iş arayanlar / sanayi",
-        ][i] +
-        " · Talep tahmini %" +
-        score;
+      d.querySelector("i")!.style.setProperty("--score", levels[i] + "%");
+      d.title = names[i] + " isteği %" + levels[i] + " · " + (levels[i] >= 70 ? "çok isteniyor" : levels[i] >= 45 ? "isteniyor" : "şimdilik yeterli");
+      d.classList.toggle("high", levels[i] >= 70);
     });
+    button.hidden = !g;
+    if (!g) {
+      panel.hidePopover();
+      return;
+    }
     const alerts = services.filter((k) => g.demand[k] > g.limit[k]);
     button.classList.toggle("short", !!alerts.length);
     button.title = alerts.length
@@ -92,7 +78,7 @@ export function operations(
         f.step +
         " br · " +
         f.cost +
-        " ₺<small>Bakım +" +
+        " 🪙<small>Bakım +" +
         f.fee +
         " / gün</small></button>";
       if (g.demand[k] > g.limit[k]) row.className = "over";
@@ -111,7 +97,7 @@ export function operations(
       g.total +
       " br · Toplam bakım " +
       g.fee +
-      " ₺/gün. İki günlük üretimi aşan stok uyarı verir.";
+      " 🪙/gün. İki günlük üretimi aşan stok uyarı verir.";
     panel.append(note);
   };
 }

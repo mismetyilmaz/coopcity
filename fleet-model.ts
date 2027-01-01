@@ -1,4 +1,5 @@
 import * as T from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 // Loft successive transverse sections along the wheelbase. White vertices
@@ -240,13 +241,44 @@ function model(type: number) {
   }
   return mergeGeometries(parts);
 }
-export const shells = [model(0), model(1), model(2), model(3)];
+// 0 coupe, 1 van, 2 hatchback, 3 delivery truck, 4 pickup, 5 bus. The shapes
+// above stand in until the CC0 models arrive, and remain if they never do.
+export const shells = [0, 1, 2, 3, 0, 1].map(model);
+if (typeof document !== "undefined")
+  new GLTFLoader()
+    .loadAsync("./district/fleet.glb")
+    .then(({ scene }) => {
+      for (const [name, i] of [
+        ["coupe", 0],
+        ["van", 1],
+        ["hatch", 2],
+        ["pickup", 4],
+        ["bus", 5],
+      ] as const) {
+        const mesh = scene.getObjectByName(name) as T.Mesh | undefined;
+        if (mesh) shells[i].copy(mesh.geometry);
+      }
+      window.dispatchEvent(new Event("treesReady"));
+    })
+    .catch((e) => console.warn(e));
 export const enamel = new T.MeshStandardMaterial({
-  roughness: 0.32,
-  metalness: 0.29,
+  roughness: 0.3,
+  metalness: 0.25,
+  envMapIntensity: 1.3,
   vertexColors: true,
 });
 enamel.onBeforeCompile = (s) => {
+  // Glazing is stored as a dark blue: give it a polished, reflective finish.
+  s.fragmentShader = s.fragmentShader.replace(
+    "#include <metalnessmap_fragment>",
+    `#include <metalnessmap_fragment>
+     float pane=step(vColor.r*1.9,vColor.b)*step(vColor.b,.09);
+     roughnessFactor=mix(roughnessFactor,.07,pane);
+     metalnessFactor=mix(metalnessFactor,.55,pane);
+     float rubber=(1.-pane)*step(max(vColor.r,max(vColor.g,vColor.b)),.03);
+     roughnessFactor=mix(roughnessFactor,.85,rubber);
+     metalnessFactor*=1.-rubber;`,
+  );
   s.vertexShader = s.vertexShader.replace(
     "#include <color_vertex>",
     `#ifdef USE_INSTANCING_COLOR

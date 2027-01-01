@@ -84,7 +84,7 @@ try {
     });
     if (width === 1200) await p.keyboard.press("Escape");
     else await press("walkExit");
-    await p.waitForSelector("#catalog");
+    await p.waitForSelector("#zoning");
     console.log(width, "PASS");
   }
   assert.deepEqual(errors, []);

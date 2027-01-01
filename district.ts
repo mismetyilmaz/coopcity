@@ -120,6 +120,20 @@ export function catalog() {
   return { attach, flush };
 }
 const cache = new Map<string, T.Texture>();
+/** A single photographed colour map, without relief or roughness files. */
+export function photoMap(id: string, repeating = true) {
+  const path = base + id + ".webp";
+  if (!cache.has(path)) {
+    const map = new T.TextureLoader().load(path, () =>
+      window.dispatchEvent(new Event("treesReady")),
+    );
+    if (repeating) map.wrapS = map.wrapT = T.RepeatWrapping;
+    map.anisotropy = 8;
+    map.colorSpace = T.SRGBColorSpace;
+    cache.set(path, map);
+  }
+  return cache.get(path)!;
+}
 export function textureSet(id: string, repeat = 1) {
   function fetchMap(suffix: string) {
     const path = base + id + "_" + suffix + ".webp";

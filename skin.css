@@ -1,0 +1,1885 @@
+/* The whole HUD lives here: status strip, tool dock, shelves, cards, dialogs.
+   Earlier sheets only style the insides of the older dialogs. */
+body#city {
+  --bar: #121b25f0;
+  --bar2: #1a2632f5;
+  --edge: #ffffff17;
+  --text: #eef4f8;
+  --soft: #93a7b7;
+  --blue: #45b6f2;
+  --green: #6fdc8c;
+  --gold: #ffc65c;
+  --red: #ff7f6e;
+  --strip: 46px;
+  --dock: 66px;
+  --ink: var(--text);
+  --paper: #16212c;
+  --wash: #ffffff12;
+  --leaf: var(--blue);
+  --line: #ffffff17;
+  color: var(--text);
+  font-family: Coin, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font-weight: 500;
+  -webkit-font-smoothing: antialiased;
+}
+body#city #command :is(header, aside, nav, section, button, #statusBar, #operations, #simulation) {
+  box-sizing: border-box;
+}
+body#city :where(#command) button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  margin: 0;
+  cursor: pointer;
+  box-shadow: none;
+}
+body#city :where(#command) button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+body#city #command svg {
+  display: block;
+  flex: none;
+}
+
+/* ---- Status strip ---- */
+body#city #statusBar {
+  position: fixed;
+  z-index: 12;
+  inset: auto 0 0 0;
+  height: var(--strip);
+  display: flex;
+  align-items: stretch;
+  background: var(--bar);
+  border-top: 1px solid var(--edge);
+  box-shadow: 0 -8px 26px #0000003d;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+body#city #simulation:not([hidden]) {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 14px;
+  border-right: 1px solid var(--edge);
+}
+body#city #simulation time {
+  order: 9;
+  min-width: 54px;
+  margin-left: 10px;
+  font-size: 17px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+body#city #simulation button {
+  width: 34px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 5px;
+  color: var(--soft);
+}
+body#city #simulation button:hover {
+  background: #ffffff14;
+  color: #fff;
+}
+body#city #simulation button[aria-pressed="true"] {
+  background: var(--blue);
+  color: #07141e;
+}
+body#city #simulation button svg {
+  width: 22px;
+  height: 13px;
+}
+body#city #simulation progress {
+  position: absolute;
+  inset: auto 0 0 0;
+  width: 100%;
+  height: 2px;
+  appearance: none;
+  border: 0;
+  background: none;
+}
+body#city #simulation progress::-webkit-progress-bar {
+  background: none;
+}
+body#city #simulation progress::-webkit-progress-value {
+  background: var(--blue);
+}
+body#city #simulation progress::-moz-progress-bar {
+  background: var(--blue);
+}
+body#city #stats {
+  position: static;
+  flex: 1;
+  display: flex;
+  align-items: stretch;
+  padding: 0;
+  border-radius: 0;
+}
+body#city #stats b {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 16px;
+  font-size: 15px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  border-right: 1px solid var(--edge);
+}
+body#city #stats b:hover {
+  background: #ffffff0f;
+}
+body#city #stats b span {
+  order: 9;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--soft);
+}
+body#city #stats svg {
+  width: 19px;
+  height: 19px;
+  color: var(--soft);
+}
+body#city #stats .joy svg {
+  color: var(--green);
+}
+body#city #stats .calendar i {
+  position: static;
+  width: auto;
+  height: auto;
+  font-style: normal;
+  color: var(--gold);
+  font-size: 17px;
+}
+body#city #stats .net {
+  margin-left: auto;
+  border: 0;
+  border-left: 1px solid var(--edge);
+}
+body#city #stats .gain {
+  color: var(--green);
+}
+body#city #stats .loss {
+  color: var(--red);
+}
+body#city #stats .net svg {
+  color: inherit;
+}
+body#city #operations:not([hidden]) {
+  position: static;
+  order: 0;
+  height: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 12px;
+  background: none;
+  border-left: 1px solid var(--edge);
+}
+body#city #operations > span {
+  display: none;
+}
+body#city #operations button {
+  display: grid;
+  align-content: center;
+  gap: 5px;
+  width: 66px;
+  min-height: 0;
+  height: 38px;
+  padding: 0 6px;
+  border-radius: 5px;
+  font-size: 11px;
+  color: var(--soft);
+  text-align: left;
+}
+body#city #operations button:hover {
+  background: #ffffff14;
+  color: #fff;
+}
+body#city #operations i {
+  position: relative;
+  display: block;
+  inset: auto;
+  width: 100%;
+  height: 5px;
+  border-radius: 3px;
+  background: #ffffff1c;
+  overflow: hidden;
+}
+body#city #operations i::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--score);
+  border-radius: 3px;
+  background: var(--green);
+}
+body#city #operations button:nth-child(2) i::after {
+  background: var(--blue);
+}
+body#city #operations button:nth-child(3) i::after {
+  background: #b184ff;
+}
+body#city #operations button:nth-child(4) i::after {
+  background: var(--gold);
+}
+body#city #purse {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 20px 0 16px;
+  background: #ffffff0d;
+  border-left: 1px solid var(--edge);
+}
+body#city #purse span {
+  font-size: 12px;
+  color: var(--soft);
+}
+body#city #purse small {
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--gold);
+}
+
+/* ---- Tool dock ---- */
+body#city #tools {
+  position: fixed;
+  z-index: 11;
+  left: 50%;
+  right: auto;
+  top: auto;
+  bottom: calc(var(--strip) + 10px);
+  translate: -50% 0;
+  display: flex;
+  gap: 8px;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+body#city .tray {
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  background: var(--bar);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  box-shadow: 0 8px 26px #00000052;
+}
+body#city #tools button {
+  position: relative;
+  width: 66px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 4px;
+  padding: 0;
+  border-radius: 7px;
+  color: #c3d1dc;
+  transition: background 0.12s;
+}
+body#city #tools svg {
+  width: 29px;
+  height: 29px;
+}
+body#city #tools span {
+  font-size: 11.5px;
+  line-height: 1;
+  font-weight: 550;
+}
+body#city #tools .t {
+  fill: var(--tint);
+}
+body#city #tools {
+  --tint: #9db3c5;
+}
+body#city #catalog {
+  --tint: #62d27f;
+}
+body#city #quick-shops {
+  --tint: #4fb2fb;
+}
+body#city #industry {
+  --tint: #f7b944;
+}
+body#city #quick-public {
+  --tint: #ab93fb;
+}
+body#city #transit {
+  --tint: #35cbc6;
+}
+body#city #decor {
+  --tint: #8fd150;
+}
+body#city #remove {
+  --tint: #ff8a5c;
+}
+body#city #tools button:hover:enabled {
+  background: #ffffff17;
+  color: #fff;
+}
+body#city #tools button:is([aria-pressed="true"], [data-current="true"]) {
+  background: color-mix(in srgb, var(--tint) 30%, #1d2b38);
+  color: #fff;
+  box-shadow: inset 0 -3px var(--tint);
+}
+
+/* ---- Top corners ---- */
+body#city #identity {
+  position: fixed;
+  z-index: 12;
+  top: 12px;
+  left: 12px;
+  right: auto;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  height: 58px;
+  padding: 6px 16px 6px 8px;
+  background: var(--bar);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  box-shadow: 0 8px 26px #0000003d;
+}
+body#city #crest {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 8px;
+}
+body#city #crest svg {
+  width: 44px;
+  height: 44px;
+}
+body#city #crest::after {
+  content: attr(data-level);
+  position: absolute;
+  right: -5px;
+  bottom: -3px;
+  min-width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  background: var(--gold);
+  color: #1a1405;
+  font-size: 11px;
+  font-weight: 750;
+  line-height: 18px;
+  text-align: center;
+}
+body#city #identity > div {
+  display: grid;
+  grid-template-columns: auto auto;
+  column-gap: 14px;
+  row-gap: 1px;
+  align-items: center;
+}
+body#city #identity strong {
+  font-size: 17px;
+  line-height: 1.2;
+  font-weight: 700;
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body#city #tier {
+  grid-row: 2;
+  font-size: 12px;
+  color: var(--soft);
+}
+body#city #growth {
+  grid-row: 3;
+  grid-column: 1 / -1;
+  height: 3px;
+  margin-top: 3px;
+  border-radius: 2px;
+  background: #ffffff1c;
+  overflow: hidden;
+}
+body#city #growth i {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+}
+body#city #online {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  padding: 7px 11px;
+  border-radius: 6px;
+  background: #ffffff12;
+  font-size: 12.5px;
+}
+body#city #online:hover {
+  background: #ffffff24;
+}
+body#city #system,
+body#city #cameraRail {
+  position: fixed;
+  z-index: 12;
+  left: auto;
+  right: 12px;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  background: var(--bar);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  box-shadow: 0 8px 26px #0000003d;
+}
+body#city #system {
+  top: 12px;
+}
+body#city #cameraRail {
+  top: 50%;
+  bottom: auto;
+  translate: 0 -50%;
+  flex-direction: column;
+}
+body#city :is(#system, #cameraRail) button {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 7px;
+  color: #c3d1dc;
+}
+body#city :is(#system, #cameraRail) button:hover {
+  background: #ffffff1c;
+  color: #fff;
+}
+body#city :is(#system, #cameraRail) svg {
+  width: 20px;
+  height: 20px;
+}
+body#city #badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 16px;
+  border-radius: 8px;
+  background: var(--red);
+  color: #fff;
+  font-size: 10px;
+  line-height: 16px;
+}
+body#city #infoRail {
+  position: fixed;
+  z-index: 12;
+  top: 80px;
+  left: 12px;
+  right: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+  background: var(--bar);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  box-shadow: 0 8px 26px #0000003d;
+}
+body#city #infoRail button:not([hidden]) {
+  width: auto;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px 0 10px;
+  border-radius: 7px;
+  font-size: 13px;
+  color: #c3d1dc;
+}
+body#city #infoRail svg {
+  width: 20px;
+  height: 20px;
+}
+body#city #infoRail button:hover {
+  background: #ffffff1c;
+  color: #fff;
+}
+body#city #infoRail button[aria-pressed="true"] {
+  background: var(--blue);
+  color: #07141e;
+}
+body#city #infoRail .short {
+  color: var(--gold);
+}
+
+body#city:has(#panel:is([data-view="catalog"], [data-view="decor"])[open]) #tools #move {
+  background: none;
+  box-shadow: none;
+}
+body#city #panel .heading {
+  color: var(--text);
+}
+body#city #panel[data-view="decor"] .greenTabs {
+  padding-top: 46px;
+}
+body#city #panel[data-view="decor"] > p {
+  margin: 0;
+  padding: 9px 16px;
+  border-top: 1px solid var(--edge);
+  font-size: 12.5px;
+  color: var(--soft);
+}
+body#city .greenCards button {
+  flex: 0 0 104px;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 10px 6px;
+  border: 1px solid #ffffff12;
+  border-radius: 9px;
+  background: #ffffff0d;
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+body#city .greenCards button:hover {
+  border-color: var(--blue);
+  background: #45b6f224;
+}
+body#city .greenCards span {
+  font-size: 30px;
+  line-height: 1.2;
+}
+body#city .greenCards em {
+  font-size: 11.5px;
+  font-style: normal;
+  color: var(--gold);
+}
+
+/* ---- Messages and selection ---- */
+body#city output {
+  position: fixed;
+  z-index: 10;
+  box-sizing: border-box;
+  background: var(--bar);
+  color: var(--text);
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  box-shadow: 0 8px 26px #0000003d;
+}
+body#city output:not(.property) {
+  left: 50%;
+  right: auto;
+  top: auto;
+  transform: none;
+  translate: -50% 0;
+  bottom: calc(var(--strip) + var(--dock) + 24px);
+  width: max-content;
+  max-width: min(560px, 92vw);
+  padding: 9px 16px;
+  font-size: 13.5px;
+  text-align: center;
+  white-space: pre-line;
+  pointer-events: none;
+}
+body#city output:not(.property) :is(button, input) {
+  pointer-events: auto;
+}
+body#city output.idle {
+  display: none;
+}
+body#city:has(:is(#roadShelf, #zoneShelf):not([hidden])) output:not(.property) {
+  bottom: auto;
+  top: 84px;
+}
+body#city output.property {
+  top: 84px;
+  right: 72px;
+  bottom: auto;
+  left: auto;
+  transform: none;
+  translate: none;
+  width: 316px;
+  max-width: none;
+  max-height: calc(100vh - 240px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  display: block;
+  padding: 14px;
+  text-align: left;
+  pointer-events: auto;
+}
+body#city #actions {
+  position: fixed;
+  z-index: 13;
+  left: 50%;
+  right: auto;
+  top: auto;
+  bottom: calc(var(--strip) + var(--dock) + 72px);
+  transform: none;
+  translate: -50% 0;
+  display: flex;
+  gap: 8px;
+  padding: 0;
+  background: none;
+}
+body#city:has(:is(#roadShelf, #zoneShelf):not([hidden])) #actions {
+  bottom: calc(var(--strip) + 262px);
+}
+body#city #command #actions button:not([hidden]) {
+  min-width: 44px;
+  height: 42px;
+  padding: 0 16px;
+  border-radius: 8px;
+  background: var(--bar2);
+  border: 1px solid var(--edge);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+body#city #command #actions #ok:not([hidden]) {
+  background: var(--blue);
+  color: #07141e;
+}
+
+/* ---- Building and road shelves ---- */
+body#city :is(:is(#roadShelf, #zoneShelf):not([hidden]), #panel:is([data-view="catalog"], [data-view="decor"])[open]) {
+  position: fixed;
+  z-index: 11;
+  box-sizing: border-box;
+  inset: auto auto calc(var(--strip) + var(--dock) + 18px) 50%;
+  transform: none;
+  translate: -50% 0;
+  margin: 0;
+  width: min(1120px, 100vw - 160px);
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  display: block;
+  overflow: hidden;
+  background: var(--bar);
+  color: var(--text);
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  box-shadow: 0 16px 44px #0000006b;
+}
+body#city #panel:is([data-view="catalog"], [data-view="decor"]) .heading {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0 16px;
+  background: none;
+  border: 0;
+  font-size: 16px;
+  font-weight: 700;
+  pointer-events: none;
+}
+body#city #panel .heading button,
+body#city :is(#endRoad, #endZone),
+body#city .propertyHead button {
+  pointer-events: auto;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: #ffffff12;
+  color: var(--text);
+  font-size: 18px;
+}
+body#city #panel:is([data-view="catalog"], [data-view="decor"]) .heading button {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+}
+body#city #panel[data-view="catalog"] .quick {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  height: 46px;
+  margin: 0;
+  padding: 0 50px 0 180px;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--edge);
+}
+body#city #findLot {
+  flex: 0 1 260px;
+  height: 32px;
+  margin: 0 auto 0 0;
+  padding: 0 12px;
+  box-sizing: border-box;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  background: #0000003d;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+body#city #findLot::placeholder {
+  color: var(--soft);
+}
+body#city #panel[data-view="catalog"] .quick button {
+  height: 32px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--soft);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+body#city #panel[data-view="catalog"] .quick button:hover {
+  background: #ffffff14;
+  color: #fff;
+}
+body#city #panel[data-view="catalog"] .quick button[aria-pressed="true"] {
+  background: #ffffff24;
+  color: var(--gold);
+}
+body#city #panel[data-view="catalog"] .subs,
+body#city .greenTabs,
+body#city .roadNav {
+  display: flex;
+  gap: 2px;
+  margin: 0;
+  padding: 6px 10px 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+body#city #panel[data-view="catalog"] .subs button,
+body#city .greenTabs button,
+body#city .roadNav button {
+  flex: none;
+  width: auto;
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 600;
+}
+body#city :is(.subs, .roadNav) button:hover {
+  color: #fff;
+}
+body#city #panel[data-view="catalog"] .subs button[aria-pressed="true"],
+body#city .greenTabs button[aria-pressed="true"],
+body#city .roadNav button[aria-pressed="true"] {
+  background: #45b6f22e;
+  color: #9fdcff;
+}
+body#city #panel[data-view="catalog"] .lots,
+body#city .greenCards,
+body#city :is(.roadList, .zoneList) {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 12px 12px;
+  max-height: none;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff3d transparent;
+}
+body#city .lotCard {
+  position: relative;
+  flex: 0 0 142px;
+}
+body#city .lotCard > button:first-child {
+  width: 100%;
+  height: 158px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0 0 9px;
+  overflow: hidden;
+  border: 1px solid #ffffff12;
+  border-radius: 9px;
+  background: linear-gradient(#34475799, #1c293599 92px, #18232e);
+  color: var(--text);
+  text-align: left;
+  transition:
+    border-color 0.12s,
+    background 0.12s;
+}
+body#city .lotCard > button:first-child:hover:enabled {
+  border-color: var(--blue);
+  background: linear-gradient(#41627aa8, #22384999 92px, #1c2b38);
+}
+body#city .lotCard > button:disabled {
+  opacity: 1;
+  filter: saturate(0.25) brightness(0.72);
+}
+body#city .lotCard .model {
+  flex: none;
+  display: block;
+  width: 102px;
+  height: 85px;
+  margin: 4px auto 0;
+  background-color: transparent;
+  background-image: url("/catalog.webp");
+  background-size: 1000% auto;
+}
+body#city .lotCard button div {
+  flex: none;
+  line-height: 1.35;
+  padding: 0 10px;
+  font-size: 13.5px;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+body#city .lotCard em {
+  flex: none;
+  line-height: 1.3;
+  padding: 2px 10px 0;
+  font-size: 12px;
+  font-style: normal;
+  color: var(--gold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+body#city .lotCard em + em {
+  color: var(--soft);
+  font-size: 11.5px;
+}
+body#city .lotCard .star {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #ffffff61;
+  font-size: 16px;
+}
+body#city .lotCard .star:is(:hover, [aria-pressed="true"]) {
+  color: var(--gold);
+}
+body#city #roadShelf {
+  width: min(900px, 96vw);
+}
+body#city .roadNav {
+  padding-right: 50px;
+}
+body#city :is(#endRoad, #endZone) {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+}
+body#city :is(.roadList, .zoneList) button {
+  flex: 0 0 158px;
+  display: grid;
+  gap: 7px;
+  padding: 8px;
+  border: 1px solid #ffffff12;
+  border-radius: 9px;
+  background: #ffffff0a;
+  color: var(--text);
+  text-align: left;
+}
+body#city :is(.roadList, .zoneList) button:hover {
+  border-color: #ffffff47;
+}
+body#city :is(.roadList, .zoneList) button[aria-pressed="true"] {
+  border-color: var(--blue);
+  background: #45b6f224;
+}
+body#city :is(.roadList, .zoneList) svg {
+  width: 100%;
+  height: 64px;
+  border-radius: 6px;
+  background: #5c7a52;
+}
+body#city :is(.roadList, .zoneList) button:is([id^="lift"], [id^="path"]) svg {
+  background: #ffffff0d;
+}
+body#city :is(.roadList, .zoneList) span {
+  font-size: 13px;
+  font-weight: 650;
+}
+body#city :is(.roadList, .zoneList) small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--gold);
+}
+body#city :is(.geometryModes, .roadHint) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 46px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  border-top: 1px solid var(--edge);
+  background: #ffffff08;
+  color: var(--soft);
+  font-size: 12.5px;
+}
+body#city .geometryModes button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: #c3d1dc;
+  font-size: 13px;
+}
+body#city .geometryModes button[aria-pressed="true"] {
+  background: var(--blue);
+  color: #07141e;
+}
+body#city .geometryModes svg {
+  width: 24px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+}
+body#city .geometryModes span {
+  margin-left: auto;
+}
+
+/* ---- Zoning ---- */
+body#city #zoneShelf {
+  width: min(980px, 96vw);
+}
+body#city #zoneShelf .roadNav button {
+  position: relative;
+  padding-bottom: 3px;
+}
+body#city #zoneShelf .roadNav i {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 3px;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(var(--tone), var(--tone)) 0 / var(--score) 100% no-repeat, #ffffff1c;
+}
+#sector-homes {
+  --tone: #6fdc8c;
+}
+#sector-shops {
+  --tone: #45b6f2;
+}
+#sector-offices {
+  --tone: #b184ff;
+}
+#sector-industry {
+  --tone: #ffc65c;
+}
+body#city #zone-clear {
+  margin-left: auto;
+  color: #ffa294;
+}
+body#city #zone-clear[aria-pressed="true"] {
+  background: #ff7f6e38;
+  color: #ffc4ba;
+}
+body#city .zoneList {
+  min-height: 138px;
+  box-sizing: border-box;
+}
+body#city .zoneList button {
+  flex: 0 0 148px;
+  padding: 0 0 9px;
+  gap: 2px;
+  overflow: hidden;
+}
+body#city .zoneList svg {
+  height: 70px;
+  margin-bottom: 6px;
+  border-radius: 0;
+  fill: #ffffffe0;
+  background: linear-gradient(
+    color-mix(in srgb, var(--zone) 55%, #16212c),
+    var(--zone)
+  );
+}
+body#city .zoneList button[aria-pressed="true"] {
+  border-color: var(--zone);
+  background: color-mix(in srgb, var(--zone) 24%, transparent);
+  box-shadow: inset 0 0 0 1px var(--zone);
+}
+body#city .zoneList :is(span, small) {
+  padding: 0 10px;
+}
+body#city .zoneList small {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--soft);
+}
+body#city .zoneList .locked svg {
+  filter: saturate(0.3) brightness(0.65);
+}
+body#city .zoneList .locked small {
+  color: var(--gold);
+}
+body#city #zoneShelf :is(.zoneModes, .zoneSizes:not([hidden]), .special) {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+body#city .zoneSizes button {
+  justify-content: center;
+  min-width: 34px;
+  padding: 0;
+}
+body#city .zoneSizes:not([hidden]) {
+  padding-left: 8px;
+  border-left: 1px solid var(--edge);
+}
+body#city #zoneShelf .zoneNote {
+  margin: 0 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body#city .special b {
+  margin-right: 4px;
+  font-size: 12px;
+  font-weight: 500;
+}
+body#city .special svg {
+  width: 19px;
+  height: 19px;
+  fill: unset;
+  stroke: none;
+}
+body#city .special .t {
+  fill: #b9cbd8;
+}
+body#city.zoning #tools #zoning {
+  background: #2d4153;
+  color: #fff;
+  box-shadow: inset 0 -3px #fff;
+}
+body#city.zoning #tools #move {
+  background: none;
+  box-shadow: none;
+}
+body#city.zoning canvas {
+  cursor: crosshair;
+}
+body#city.zoning #cancel {
+  display: none;
+}
+
+/* ---- Happiness ---- */
+body#city #pins .mood:not(.metric) {
+  box-sizing: border-box;
+  min-width: 42px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: #c4483b;
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-align: center;
+  box-shadow: 0 3px 10px #00000061;
+}
+body#city #pins .mood:not(.metric)::after {
+  border-top-color: #c4483b;
+}
+body#city:has(#move[aria-pressed="true"]) #pins .mood:not(.metric) {
+  pointer-events: auto;
+  cursor: help;
+}
+body#city #moodCard {
+  position: fixed;
+  z-index: 40;
+  box-sizing: border-box;
+  width: 318px;
+  max-width: calc(100vw - 16px);
+  padding: 13px;
+  background: #121b25fa;
+  color: var(--text);
+  border: 1px solid #ffffff24;
+  border-radius: 11px;
+  box-shadow: 0 18px 50px #00000080;
+  font-size: 13px;
+  --state: var(--green);
+}
+body#city #moodCard.fair {
+  --state: var(--gold);
+}
+body#city #moodCard.poor {
+  --state: var(--red);
+}
+.moodHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.moodHead > i {
+  font-size: 25px;
+  font-style: normal;
+}
+.moodHead div {
+  display: grid;
+}
+.moodHead b {
+  font-size: 15px;
+}
+.moodHead span {
+  font-size: 12px;
+  color: var(--soft);
+}
+.moodHead strong {
+  margin-left: auto;
+  font-size: 24px;
+  font-weight: 750;
+  color: var(--state);
+}
+.moodBar {
+  position: relative;
+  height: 6px;
+  margin: 10px 0 6px;
+  border-radius: 3px;
+  background: #ffffff1c;
+}
+.moodBar i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--state);
+}
+.moodBar u {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 12px;
+  background: #fff;
+}
+#moodCard p {
+  margin: 0 0 6px;
+  font-size: 12.5px;
+  color: var(--soft);
+}
+#moodCard p b {
+  color: var(--text);
+}
+#moodCard dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px 18px;
+  margin: 8px 0 0;
+}
+#moodCard dl div {
+  display: flex;
+  justify-content: space-between;
+  padding: 2px 0;
+}
+#moodCard dt {
+  color: var(--soft);
+}
+#moodCard dd {
+  margin: 0;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+#moodCard .plus dd {
+  color: var(--green);
+}
+#moodCard .minus dd {
+  color: var(--red);
+}
+#moodCard h4 {
+  margin: 11px 0 5px;
+  font-size: 13px;
+  font-weight: 700;
+}
+body#city #moodCard button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin: 0 0 4px;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 7px;
+  background: #ffffff0f;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+body#city #moodCard button:hover:enabled {
+  background: #45b6f238;
+}
+body#city #moodCard button:disabled {
+  cursor: default;
+}
+#moodCard em {
+  flex: none;
+  min-width: 34px;
+  font-style: normal;
+  font-size: 15px;
+  font-weight: 750;
+  color: var(--green);
+}
+#moodCard button span {
+  display: grid;
+  gap: 1px;
+}
+#moodCard small {
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--soft);
+}
+
+/* ---- Dialogs share the same surface ---- */
+body#city dialog:not([data-view="catalog"], [data-view="decor"]),
+body#city :is(#utilities, #zoneMenu, #picker):popover-open {
+  background: #16212cfa;
+  color: var(--text);
+  border: 1px solid #ffffff24;
+  border-radius: 12px;
+  box-shadow: 0 24px 70px #00000080;
+}
+body#city dialog::backdrop {
+  background: #0a121a73;
+}
+body#city #panel:not([data-view="catalog"], [data-view="decor"]) .heading {
+  background: #16212c;
+  border-bottom: 1px solid var(--edge);
+  font-size: 18px;
+  font-weight: 700;
+}
+body#city #starter {
+  background: var(--bar);
+  border: 1px solid var(--edge);
+  border-radius: 11px;
+  top: 222px;
+  left: 12px;
+}
+body#city #legend:not([hidden]) {
+  top: 84px;
+  left: 50%;
+  transform: none;
+  translate: -50% 0;
+  bottom: auto;
+  right: auto;
+}
+body#city #wasteAlert {
+  top: 14px;
+}
+
+/* ---- Narrow windows ---- */
+@media (max-width: 1340px) {
+  body#city #stats b span,
+  body#city #purse span {
+    display: none;
+  }
+}
+@media (max-width: 980px) {
+  body#city #operations:not([hidden]) {
+    padding: 0 4px;
+    gap: 0;
+  }
+  body#city #operations button {
+    width: 54px;
+    padding: 0 4px;
+  }
+  body#city #tools button {
+    width: 54px;
+  }
+  body#city #tools {
+    gap: 5px;
+  }
+}
+/* Phone held upright: figures on top, tools under the thumb. */
+@media (max-width: 760px) {
+  body#city {
+    --strip: 0px;
+    --dock: 64px;
+  }
+  body#city #statusBar {
+    inset: 58px 0 auto 0;
+    height: 38px;
+    border: 0;
+    border-block: 1px solid var(--edge);
+    box-shadow: none;
+    overflow: visible;
+  }
+  body#city #stats b {
+    flex: 1 1 auto;
+    justify-content: center;
+    gap: 5px;
+    padding: 0 4px;
+    font-size: 13px;
+  }
+  body#city #stats svg {
+    width: 16px;
+    height: 16px;
+  }
+  body#city #purse {
+    padding: 0 10px;
+  }
+  body#city #purse small {
+    font-size: 14px;
+  }
+  body#city #identity {
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 58px;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  body#city #identity strong {
+    max-width: 92px;
+    font-size: 15px;
+  }
+  body#city #system {
+    top: 5px;
+    right: 4px;
+    background: none;
+    border: 0;
+    box-shadow: none;
+  }
+  body#city #infoRail {
+    top: 132px;
+    left: 8px;
+  }
+  body#city #infoRail button:not([hidden]) {
+    padding: 0 9px;
+  }
+  body#city #infoRail span {
+    display: none;
+  }
+  body#city #cameraRail {
+    top: 132px;
+    right: 8px;
+    translate: none;
+  }
+  body#city #cameraRail :is(#plus, #minus) {
+    display: none;
+  }
+  body#city #simulation:not([hidden]) {
+    position: fixed;
+    left: 8px;
+    bottom: calc(var(--dock) + 16px);
+    height: 42px;
+    padding: 0 8px;
+    background: var(--bar);
+    border: 1px solid var(--edge);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  body#city #simulation time {
+    min-width: 46px;
+    margin-left: 4px;
+    font-size: 15px;
+  }
+  body#city #tools {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    translate: none;
+    gap: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    background: var(--bar);
+    border-top: 1px solid var(--edge);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  body#city .tray {
+    flex: none;
+    background: none;
+    border: 0;
+    border-right: 1px solid var(--edge);
+    border-radius: 0;
+    box-shadow: none;
+  }
+  body#city #tools button {
+    width: 60px;
+    height: 56px;
+  }
+  body#city:has(:is(#roadShelf, #zoneShelf):not([hidden]), #panel:is([data-view="catalog"], [data-view="decor"])[open]) #simulation {
+    display: none;
+  }
+  body#city :is(:is(#roadShelf, #zoneShelf):not([hidden]), #panel:is([data-view="catalog"], [data-view="decor"])[open]) {
+    width: calc(100vw - 12px);
+    bottom: calc(var(--dock) + 8px);
+  }
+  body#city #panel[data-view="catalog"] .quick {
+    padding: 0 48px 0 12px;
+  }
+  body#city #panel:is([data-view="catalog"], [data-view="decor"]) .heading {
+    font-size: 0;
+  }
+  body#city #panel[data-view="catalog"] .quick button {
+    font-size: 0;
+    min-width: 34px;
+    padding: 0;
+  }
+  body#city #panel[data-view="catalog"] .quick button::first-letter {
+    font-size: 15px;
+  }
+  body#city #unlocked {
+    display: none;
+  }
+  body#city .geometryModes span,
+  body#city .special b {
+    display: none;
+  }
+  body#city #zoneShelf .geometryModes {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  body#city #zoneShelf .geometryModes button {
+    flex: none;
+    white-space: nowrap;
+  }
+  body#city output:not(.property) {
+    bottom: calc(var(--dock) + 68px);
+  }
+  body#city:has(:is(#roadShelf, #zoneShelf):not([hidden])) output:not(.property) {
+    top: 104px;
+    max-width: 62vw;
+  }
+  body#city output.property {
+    top: auto;
+    left: 8px;
+    right: 8px;
+    bottom: calc(var(--dock) + 68px);
+    width: auto;
+    max-height: 38vh;
+  }
+  body#city #actions {
+    bottom: calc(var(--dock) + 116px);
+  }
+  body#city:has(:is(#roadShelf, #zoneShelf):not([hidden])) #actions {
+    bottom: calc(var(--dock) + 232px);
+  }
+  body#city #starter {
+    top: 108px;
+    left: 58px;
+    right: 58px;
+    width: auto;
+  }
+}
+/* Phone held sideways. */
+@media (max-height: 520px) and (min-width: 561px) {
+  body#city {
+    --strip: 36px;
+    --dock: 50px;
+  }
+  body#city #statusBar {
+    inset: auto 0 0 0;
+    height: var(--strip);
+  }
+  body#city #tools {
+    left: 50%;
+    right: auto;
+    translate: -50% 0;
+    bottom: calc(var(--strip) + 5px);
+    gap: 4px;
+    overflow: visible;
+    background: none;
+    border: 0;
+  }
+  body#city .tray {
+    background: var(--bar);
+    border: 1px solid var(--edge);
+    border-radius: 9px;
+  }
+  body#city #tools button {
+    width: 46px;
+    height: 40px;
+  }
+  body#city #tools button span {
+    display: none;
+  }
+  body#city #tools svg {
+    width: 25px;
+    height: 25px;
+  }
+  body#city #simulation:not([hidden]) {
+    position: relative;
+    left: auto;
+    bottom: auto;
+    height: auto;
+    background: none;
+    border: 0;
+    border-right: 1px solid var(--edge);
+    border-radius: 0;
+  }
+  body#city #identity {
+    top: 6px;
+    left: 6px;
+    right: auto;
+    height: 48px;
+    border-radius: 9px;
+  }
+  body#city #system {
+    top: 6px;
+    right: 6px;
+    background: var(--bar);
+  }
+  body#city #infoRail {
+    top: 60px;
+    left: 6px;
+  }
+  body#city #infoRail button:not([hidden]) {
+    height: 34px;
+    padding: 0 9px;
+  }
+  body#city #infoRail span {
+    display: none;
+  }
+  body#city #cameraRail {
+    top: 58px;
+    right: 6px;
+    translate: none;
+  }
+  body#city #cameraRail button {
+    height: 32px;
+  }
+  body#city #cameraRail :is(#left, #right) {
+    display: none;
+  }
+  body#city .lotCard > button:first-child {
+    height: 104px;
+  }
+  body#city .lotCard .model {
+    width: 46px;
+    height: 46px;
+  }
+  body#city :is(.roadList, .zoneList) svg {
+    height: 30px;
+  }
+  body#city output.property {
+    top: 60px;
+    right: 56px;
+    bottom: auto;
+    left: auto;
+    width: 280px;
+    max-height: calc(100vh - 160px);
+  }
+  body#city #starter {
+    top: 60px;
+    left: 60px;
+    right: auto;
+  }
+}
+/* Cards size themselves; the base sheet gives every button one fixed height. */
+body#city :is(.roadList, .zoneList, .greenCards, #moodCard) button {
+  height: auto;
+  min-height: 0;
+  line-height: 1.3;
+}
+body#city #moodCard .moodHead > i {
+  position: static;
+  width: auto;
+  height: auto;
+  line-height: 1;
+  background: none;
+  border: 0;
+}
+body#city :is(.roadNav, .special, .zoneModes) {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+body#city #zoneShelf .roadNav i {
+  width: auto;
+}
+/* Zoning palette on phones. */
+body#city :is(.roadList, .zoneList) button span {
+  display: block;
+}
+body#city #identity #tier {
+  display: block;
+}
+@media (max-width: 760px) {
+  body#city #zoneShelf .geometryModes {
+    flex-wrap: wrap;
+    row-gap: 0;
+    overflow: visible;
+    padding: 4px 8px;
+  }
+  body#city #zoneShelf .geometryModes button {
+    height: 40px;
+    padding: 0 10px;
+  }
+  body#city #zoneShelf .special {
+    margin-left: auto;
+  }
+  body#city .zoneList {
+    min-height: 0;
+  }
+  body#city .zoneList button {
+    flex-basis: 124px;
+  }
+  body#city .zoneList svg {
+    height: 52px;
+  }
+}
+@media (max-height: 520px) and (min-width: 561px) {
+  body#city .zoneList {
+    min-height: 0;
+    padding-block: 5px;
+  }
+  body#city .zoneList svg {
+    height: 30px;
+    margin-bottom: 3px;
+  }
+  body#city .zoneList button {
+    flex-basis: 128px;
+    padding-bottom: 5px;
+  }
+  body#city #zoneShelf .geometryModes {
+    min-height: 38px;
+  }
+  body#city #zoneShelf .zoneNote {
+    display: none;
+  }
+  body#city #zoneShelf .special {
+    margin-left: auto;
+  }
+  body#city:has(:is(#roadShelf, #zoneShelf):not([hidden]), #panel:is([data-view="catalog"], [data-view="decor"])[open]) :is(#infoRail, #cameraRail) {
+    display: none;
+  }
+  /* A chosen card folds the list away so the map can be touched. */
+  body#city.picked :is(.roadList, .zoneList, .greenCards) {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  body#city #cameraRail :is(#plus, #minus) {
+    display: grid;
+  }
+  body#city:has(#panel[data-view="catalog"][open]) #cameraRail {
+    display: none;
+  }
+}
+/* Landscape phones: keep the middle of the map free for touching. */
+@media (max-height: 520px) and (min-width: 561px) {
+  body#city output:not(.property),
+  body#city:has(:is(#roadShelf, #zoneShelf):not([hidden])) output:not(.property) {
+    top: 8px;
+    bottom: auto;
+    max-width: calc(100vw - 460px);
+  }
+  body#city #actions,
+  body#city:has(:is(#roadShelf, #zoneShelf):not([hidden])) #actions {
+    left: auto;
+    right: 6px;
+    bottom: calc(var(--strip) + var(--dock) + 8px);
+    translate: none;
+  }
+  body#city:has(:is(#roadShelf, #zoneShelf):not([hidden]), #panel:is([data-view="catalog"], [data-view="decor"])[open]) #actions {
+    bottom: auto;
+    top: 52px;
+  }
+  body#city #actions button {
+    height: 34px;
+  }
+}
+/* ---- Member land in shared towns ---- */
+body#city #claimBar {
+  position: fixed;
+  z-index: 12;
+  left: 50%;
+  bottom: calc(var(--strip) + 18px);
+  transform: none;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  max-width: calc(100vw - 16px);
+  padding: 12px 14px;
+  background: var(--bar);
+  color: var(--text);
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  box-shadow: 0 16px 44px #0000006b;
+}
+body#city #claimBar[hidden] {
+  display: none;
+}
+body#city #claimBar div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+body#city #claimBar span {
+  display: block;
+  color: var(--soft);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+body#city #claimBar button {
+  flex: none;
+  height: 40px;
+  padding: 0 14px;
+}
+body#city #claimYes:not(:disabled) {
+  background: #2f9e5f;
+  color: #fff;
+}
+body#city.claiming :is(#tools, #infoRail) {
+  display: none;
+}
+body#city.claiming canvas {
+  cursor: pointer;
+}
+#estateBox article {
+  margin-bottom: 14px;
+}
+#estateBox .trustRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+#estateBox .trustRow span {
+  flex: 1;
+}
+body#city .zoneList button {
+  position: relative;
+}
+body#city .zoneList em {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: #0b141dc4;
+  color: #fff;
+  font-size: 11px;
+  font-style: normal;
+}
+@media (max-width: 760px) {
+  body#city #claimBar {
+    flex-wrap: wrap;
+    width: calc(100vw - 16px);
+    bottom: 12px;
+  }
+  body#city #claimBar div {
+    flex-basis: 100%;
+  }
+  body#city #claimYes {
+    flex: 1;
+  }
+}
+/* ---- Demand bars stay visible on every screen ---- */
+body#city #operations button.high {
+  color: #fff;
+}
+@media (max-width: 760px) {
+  body#city #operations:not([hidden]) {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    bottom: auto;
+    height: 26px;
+    padding: 0 8px;
+    gap: 6px;
+    background: var(--bar);
+    border: 0;
+    border-bottom: 1px solid var(--edge);
+  }
+  body#city #operations button {
+    flex: 1;
+    width: auto;
+    height: 24px;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+  }
+}
+@media (max-height: 520px) and (min-width: 561px) {
+  body#city #operations:not([hidden]) {
+    position: absolute;
+    right: 6px;
+    left: auto;
+    top: auto;
+    bottom: calc(100% + 5px);
+    width: 184px;
+    height: 40px;
+    box-sizing: border-box;
+    padding: 0 4px;
+    gap: 0;
+    background: var(--bar);
+    border: 1px solid var(--edge);
+    border-radius: 9px;
+  }
+  body#city #operations button {
+    display: grid;
+    grid-template-columns: none;
+    flex: 1;
+    width: auto;
+    height: 34px;
+    padding: 0 3px;
+    font-size: 10px;
+  }
+}
+body#city #coop details {
+  background: #ffffff0f;
+  color: var(--text);
+  border: 1px solid var(--edge);
+}
+body#city #coop details :is(summary, h3, p) {
+  color: var(--text);
+}
+#estateBox article > button {
+  margin: 0 8px 6px 0;
+}
+body#city #coop input,
+body#city #coop select {
+  background: #0c151e;
+  color: var(--text);
+  border: 1px solid var(--edge);
+}
+@media (max-width: 760px), (max-height: 520px) {
+  body#city #operations button span {
+    display: inline;
+  }
+}
+@media (max-width: 760px) {
+  body#city #legend:not([hidden]) {
+    top: 132px;
+  }
+}
+@media (max-height: 520px) and (min-width: 561px) {
+  body#city #statusBar {
+    overflow: visible;
+  }
+}
+@media (max-height: 520px) and (min-width: 561px) {
+  body#city #operations button {
+    min-width: 0;
+  }
+}

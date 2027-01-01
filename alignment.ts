@@ -224,6 +224,11 @@ export function roadside(board: Board) {
     if (p.trace) {
       for (const n of adjacent(p))
         if (distance(p.trace, n) < 1.16) clear.push(key(n));
+      for (const dx of [-1, 1])
+        for (const dz of [-1, 1]) {
+          const n = { x: p.x + dx, z: p.z + dz };
+          if (distance(p.trace, n) < 1.02) clear.push(key(n));
+        }
     }
   return clear;
 }
@@ -238,4 +243,35 @@ export function smoothPoint(a: Point, b: Point, c: Point, t: number) {
     dx: dx / len,
     dz: dz / len,
   };
+}
+/** True where a kerb tree or lamp of one street would stand on another. */
+export function onAsphalt(board: Board, at: Point) {
+  const cx = Math.round(at.x),
+    cz = Math.round(at.z);
+  for (let x = cx - 1; x <= cx + 1; x++)
+    for (let z = cz - 1; z <= cz + 1; z++) {
+      const p = board[x + "," + z];
+      if (p?.kind !== "road") continue;
+      const a = position(p),
+        half = roads[p.road ?? "street"].width / 2 - 0.02;
+      if (distance(a, at) < half) return true;
+      for (const id of p.ports ?? []) {
+        const q = board[id];
+        if (q?.kind !== "road") continue;
+        const b = position(q),
+          dx = b.x - a.x,
+          dz = b.z - a.z,
+          t = Math.max(
+            0,
+            Math.min(
+              1,
+              ((at.x - a.x) * dx + (at.z - a.z) * dz) /
+                (dx * dx + dz * dz || 1),
+            ),
+          );
+        if (distance({ x: a.x + dx * t, z: a.z + dz * t }, at) < half)
+          return true;
+      }
+    }
+  return false;
 }

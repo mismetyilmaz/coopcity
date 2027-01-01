@@ -1,4 +1,5 @@
 import { allowed } from "./boulevard.ts";
+import { landlord } from "./estate.ts";
 import { decks } from "./viaduct.ts";
 import type { Room, Command } from "./room.ts";
 import { ground, inside, key, plan, type Point, type City } from "./city.ts";
@@ -121,6 +122,7 @@ export function council(r: Room, uid: string, a: CivicAction) {
         c.notes.push({ uid, at, text });
       }
     } else if (a.op === "claim") {
+      ok(!r.city.estates, "owner");
       ok(
         !c.plots[id] &&
           !occupied(r.city.board)[id] &&
@@ -144,6 +146,7 @@ export function council(r: Room, uid: string, a: CivicAction) {
           amount(a.amount),
       );
       ok(!c.deals.some((d) => d.state === "open" && key(d.at) === id));
+      if (r.city.estates) ok(a.mode === "access", "owner");
       if (a.mode === "land")
         ok(c.plots[id] === uid && !occupied(r.city.board)[id], "owner");
       else {
@@ -181,6 +184,8 @@ export function council(r: Room, uid: string, a: CivicAction) {
         ),
       );
       if (r.city.boulevard) ok(allowed(r.city, uid, result.cells), "owner");
+      if (r.city.estates)
+        ok(result.cells.every((q) => !landlord(r.city, q)), "estateForeign");
       ok(!result.error && result.cells.every((t) => !c.plots[key(t)]));
       c.projects.push({
         id: ++c.serial,
@@ -330,7 +335,7 @@ export function guard(r: Room, uid: string, next: City, cmd: Command) {
         );
     }
   for (const [id, p] of Object.entries(r.city.board))
-    if (p.shared || p.contracts?.length)
+    if ((p.shared && p.by === undefined) || p.contracts?.length)
       ok(
         next.board[id]?.kind === p.kind &&
           next.board[id]?.contracts === p.contracts &&

@@ -1,3 +1,4 @@
+import { validPath } from "./survey.ts";
 import { negotiate, expires, guardDeals, type PactAction } from "./pacts.ts";
 import { incidentCommand, type IncidentAction } from "./incidents.ts";
 import { connected } from "./network.ts";
@@ -10,6 +11,7 @@ import { config, building, shop, type Rate } from "./config.ts";
 import {
   batchLimit,
   execute,
+  plan,
   initial,
   key,
   type City,
@@ -36,6 +38,18 @@ import {
   guardSpecialties,
   type SpecialtyAction,
 } from "./specialty.ts";
+import { applyZones, develop, restoreZones, zoneBatch, zoneKinds } from "./zoning.ts";
+import {
+  clearable,
+  commonUpkeep,
+  estate,
+  estateRules,
+  landFor,
+  type EstateAction,
+} from "./estate.ts";
+import { squares } from "./plots.ts";
+import { service } from "./config.ts";
+import { ui } from "./tr.ts";
 import { govern, dailyGovernment, type GovAction } from "./government.ts";
 export type Action =
   | GovAction
@@ -47,6 +61,9 @@ export type Action =
   | { type: "grow"; tier: number; price: number }
   | { type: "settle"; slot: number; name: string }
   | { type: "join"; boulevard?: boolean; name: string }
+  | EstateAction
+  | { type: "zone"; use: number; cells: number[] }
+  | { type: "develop" }
   | { type: "tick" }
   | { type: "chat"; text: string }
   | { type: "pay"; to: string; amount: number }
@@ -103,6 +120,10 @@ function point(p: Point) {
   );
   return { x: p.x, z: p.z };
 }
+function checkPath(path: unknown) {
+  check(validPath(path), "rejected");
+  return path;
+}
 function play(r: Room, uid: string, cmd: Command) {
   const c = view(r, uid);
   if (c.localRates) c.rate = c.localRates[uid] ?? c.rate;
@@ -145,7 +166,11 @@ function play(r: Room, uid: string, cmd: Command) {
       }
       const at = anchor(c.board, point(cmd.at)),
         p = c.board[key(at)];
-      check(p?.owner === uid, "owner");
+      check(
+        p?.owner === uid ||
+          (cmd.type === "remove" && p && clearable(c, uid, p)),
+        c.estates ? "estateForeign" : "owner",
+      );
       action =
         cmd.type === "rename"
           ? { type: "rename", at, name: cmd.name, axis: cmd.axis }
@@ -187,6 +212,10 @@ function play(r: Room, uid: string, cmd: Command) {
         turn: cmd.turn,
         lift: cmd.type === "road" ? cmd.lift : undefined,
         alignment: cmd.type === "road" ? cmd.alignment : undefined,
+        // Rooms written before freehand streets never contain a path.
+        ...(cmd.type === "road" && cmd.path !== undefined
+          ? { path: checkPath(cmd.path) }
+          : {}),
         widen: cmd.type === "road" && cmd.widen === true,
         road: cmd.road,
         zFirst: !!cmd.zFirst,
@@ -201,20 +230,77 @@ function play(r: Room, uid: string, cmd: Command) {
         4096,
       "rejected",
     );
+  if (c.estates && "turn" in action && action.type !== "remove") {
+    const error = plan(c, action, uid).error;
+    check(!error.startsWith("estate"), error);
+  }
   const next = execute(c, action, uid);
   check(Number.isSafeInteger(next.cash) && next.cash >= 0, "funds");
   check(next !== c, "rejected");
   if (action.type !== "undo") {
     for (const [id, p] of Object.entries(next.board)) {
-      if (!c.board[id]) next.board[id] = { ...p, owner: uid };
+      if (!c.board[id] && p.by === undefined)
+        next.board[id] = { ...p, owner: uid };
     }
     for (const [id, p] of Object.entries(c.board)) {
-      if (!next.board[id]) check(p.owner === uid, "owner");
-      if (p.owner !== uid && next.board[id] !== p) {
+      if (!next.board[id]) check(p.owner === uid || clearable(c, uid, p), "owner");
+      // Widening a common street is common work, not a foreign edit.
+      const common =
+        p.by !== undefined && action.type === "road" && next.estates !== c.estates;
+      if (
+        next.board[id] &&
+        p.owner !== uid &&
+        next.board[id] !== p &&
+        !common
+      ) {
         const ports = next.board[id]?.ports;
         next.board[id] =
           p.ports && ports && ports !== p.ports ? { ...p, ports } : p;
       }
+    }
+  }
+  if (c.estates) {
+    if (action.type === "ward")
+      for (const w of next.wards ?? [])
+        if (w.owner === uid && !c.wards?.includes(w))
+          for (const id of w.cells) {
+            const [x, z] = id.split(",").map(Number);
+            check(landFor(c, uid, { x, z }) === "own", "estateForeign");
+          }
+    const touched = new Set<string>();
+    for (const [id, p] of Object.entries(next.board)) {
+      if (c.board[id]) continue;
+      if (p.by !== undefined) touched.add(id);
+      // Undo must not bring a building back onto land that changed hands.
+      else if (action.type === "undo")
+        check(
+          squares(p).every((q) => landFor(c, uid, q) !== "foreign"),
+          "estateForeign",
+        );
+    }
+    for (const [id, p] of Object.entries(c.board)) {
+      if (next.board[id] || p.owner === uid) continue;
+      touched.add(id);
+      if (p.owner && r.players[p.owner])
+        r.players[p.owner].cash += Math.floor((p.paid ?? 0) * config.refund);
+    }
+    if (next.estates !== c.estates || touched.size) {
+      // Common work and clearing a guest's building cannot be undone.
+      const ids = new Set(next.last?.ids ?? []);
+      next.history = next.history?.filter(
+        (h) => h !== next.last && !h.ids?.some((id) => ids.has(id)),
+      );
+      next.last = undefined;
+      const spent = c.estates.purse - next.estates!.purse;
+      if (spent > 0)
+        r.log.push({
+          uid,
+          text:
+            "Ortak bütçe: " +
+            (service(action.type) ? ui[action.type] : "ana yol") +
+            " · " +
+            spent,
+        });
     }
   }
   if (r.protectLinks && c.board !== next.board) {
@@ -222,6 +308,8 @@ function play(r: Room, uid: string, cmd: Command) {
       after = connected(next.board);
     for (const id of before) {
       const p = c.board[id];
+      // A building that was rightfully taken down needs no street.
+      if (!next.board[id]) continue;
       if (building(p.kind) && (p.shared || p.owner !== uid))
         check(after.has(id), "lastLink");
     }
@@ -243,6 +331,58 @@ function play(r: Room, uid: string, cmd: Command) {
   r.players[uid].cash = next.cash;
   // Ownership replaces pieces after planning. Drop caches keyed by the draft board.
   r.city = expires({ ...next, board: { ...next.board }, cash: 0 });
+  if (r.city.zones) r.city.zones = restoreZones(r.city, r.city.zones);
+  r.rev++;
+}
+// Members zone their own land. Buildings on it belong to them.
+function zone(r: Room, uid: string, use: number, cells: unknown) {
+  check(Number.isInteger(use) && (use === -1 || zoneKinds[use]));
+  check(
+    Array.isArray(cells) &&
+      cells.length > 0 &&
+      cells.length % 2 === 0 &&
+      cells.length <= 2 * zoneBatch &&
+      cells.every((n) => Number.isSafeInteger(n)),
+  );
+  const points: Point[] = [];
+  for (let i = 0; i < cells.length; i += 2) {
+    const p = { x: cells[i], z: cells[i + 1] },
+      holder = r.council?.plots[key(p)];
+    if (holder && holder !== uid) continue;
+    if (r.city.boulevard && !allowed(r.city, uid, [p])) continue;
+    if (r.city.estates && use !== -1 && landFor(r.city, uid, p) !== "own")
+      continue;
+    points.push(p);
+  }
+  const next = applyZones(r.city, points, use, uid);
+  check(next !== r.city, "rejected");
+  r.city = next;
+  r.rev++;
+}
+function raise(r: Room, uid: string, now: number) {
+  check(now - (r.city.raised?.[uid] ?? 0) >= 3000, "rejected");
+  const city = view(r, uid);
+  const next = develop(city, {
+    owner: uid,
+    count: 3,
+    permit: (after, cmd) => {
+      try {
+        guardDeals(city, after);
+        guard(r, uid, after, cmd);
+        return true;
+      } catch {
+        return false;
+      }
+    },
+  });
+  check(next !== city, "rejected");
+  r.city = expires({
+    ...r.city,
+    board: next.board,
+    peak: next.peak,
+    zones: next.zones,
+    raised: { ...r.city.raised, [uid]: now },
+  });
   r.rev++;
 }
 // Replay authenticated events with their recorded timestamps.
@@ -266,7 +406,9 @@ export function apply(
       );
       r.players[uid] = {
         name: n,
-        cash: r.city.legacy ? config.legacyCash : config.cash,
+        cash: r.city.legacy
+          ? config.legacyCash
+          : (r.city.purse ?? config.cash),
         seq: 0,
       };
     }
@@ -278,11 +420,9 @@ export function apply(
   const step =
     (r.city.steady ? config.daySeconds : config.oldDaySeconds) * 1000;
   if (now - r.clock >= step) {
-    for (const [id, p] of Object.entries(r.players))
-      p.cash = Math.max(
-        0,
-        p.cash +
-          budget(
+    let income = 0;
+    for (const [id, p] of Object.entries(r.players)) {
+      const net = budget(
             r.city.board,
             r.city.rate,
             id,
@@ -298,8 +438,23 @@ export function apply(
             r.city.specialties,
             r.city.gov,
             r.city.steady,
-          ).net,
-      );
+          ).net;
+      p.cash = Math.max(0, p.cash + net);
+      income += Math.max(0, net);
+    }
+    if (r.city.estates)
+      r.city = {
+        ...r.city,
+        estates: {
+          ...r.city.estates,
+          purse: Math.max(
+            0,
+            r.city.estates.purse +
+              Math.round(income * estateRules.share) -
+              commonUpkeep(r.city),
+          ),
+        },
+      };
     r.city = settle(
       { ...dailyGovernment(r.city, advance(r.city)), cash: 0 },
       Object.keys(r.players),
@@ -370,7 +525,10 @@ export function apply(
     me.cash -= a.amount;
     r.players[a.to].cash += a.amount;
     r.log.push({ uid, text: "", to: a.to, amount: a.amount });
-  } else if (a.type === "play") play(r, uid, a.cmd);
+  } else if (a.type === "estate") estate(r, uid, a);
+  else if (a.type === "zone") zone(r, uid, a.use, a.cells);
+  else if (a.type === "develop") raise(r, uid, now);
+  else if (a.type === "play") play(r, uid, a.cmd);
   else throw Error("invalid");
   me.seq++;
   r.log = r.log.slice(-50);

@@ -41,7 +41,7 @@ export function remember(code: string, title: string) {
 }
 export function menu(
   panel: HTMLDialogElement,
-  solo: (title: string, save?: Save) => void,
+  solo: (title: string, save?: Save, sandbox?: boolean) => void,
   enter: (
     create: boolean,
     name: string,
@@ -259,6 +259,11 @@ export function menu(
       } else {
         head.textContent = m.newCity;
         const town = field("soloTitle", t.title);
+        const free = document.createElement("label");
+        free.className = "sandboxChoice";
+        free.innerHTML =
+          '<input id="sandbox" type="checkbox"><span><b>Deneme şehri</b><small>1.000.000 para, tüm yapılar açık, geniş arazi</small></span>';
+        town.after(free);
         hint(save ? save.title + " · " + m.replace : m.save);
         submit("startCity", save ? m.confirm : m.start, () => {
           const name = normalizeName(town.value);
@@ -270,7 +275,7 @@ export function menu(
           if (!protect()) return;
           playing = true;
           close(name);
-          solo(name);
+          solo(name, undefined, free.querySelector("input")!.checked);
         });
         town.oninput = () => town.setCustomValidity("");
       }

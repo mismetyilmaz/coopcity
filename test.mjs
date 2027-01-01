@@ -84,7 +84,7 @@ test("Köprü yalnızca su üzerinde ve iki kıyı arasında tek parça", () => 
   assert.equal(removed.cash, 1940);
 });
 import { budget } from "./economy.ts";
-import { price, config, zone } from "./config.ts";
+import { price, config, zone, zonedOnly } from "./config.ts";
 const day = (s) => run(s, { type: "day" });
 const rate = (s, rate) => run(s, { type: "rate", rate });
 const park = run(block, cmd("park", 0, -1));
@@ -351,7 +351,7 @@ test("Giriş ve çıkış ters yönlü, tek yön sürüklemeyi izler", () => {
 });
 test("Tüm işletmeler yola bağlanınca çalışır, vergi verir, nüfus sayılmaz", () => {
   for (const [kind, d] of Object.entries(config.shops)) {
-    const city = { ...street, cash: 5000, peak: 100 };
+    const city = { ...street, cash: 5000, peak: 200 };
     const s = run(city, cmd(kind, 0, 1));
     assert.equal(report(s).gross, d.tax);
     assert.equal(report(s).people, 0);
@@ -369,7 +369,7 @@ test("Katalogdaki bütün yapılar tek kategoride ve erişilebilir", () => {
   );
   assert.deepEqual(
     [...retail, ...food, ...other].sort(),
-    Object.keys(config.shops).sort(),
+    Object.keys(config.shops).filter((k) => !zonedOnly.has(k)).sort(),
   );
   assert.deepEqual(
     Object.keys(houseStyles).sort(),

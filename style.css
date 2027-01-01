@@ -1,7 +1,7 @@
 body {
   margin: 0;
   color: #234836;
-  font: bold 16px system-ui;
+  font: bold 16px Coin, system-ui;
   user-select: none;
   overflow: hidden;
 }
@@ -13,9 +13,6 @@ canvas {
 canvas:active {
   cursor: grabbing;
 }
-header,
-nav,
-aside,
 output,
 dialog {
   position: fixed;
@@ -30,12 +27,6 @@ dialog {
   padding: 6px;
   gap: 4px;
 }
-header {
-  top: 20px;
-  left: 20px;
-  padding: 9px 24px 9px 10px;
-  gap: 12px;
-}
 strong {
   font-size: 25px;
   letter-spacing: -1px;
@@ -47,11 +38,6 @@ small {
   font-size: 13px;
   margin-top: 2px;
 }
-aside {
-  right: 20px;
-  top: 20px;
-}
-nav,
 output {
   left: 50%;
   transform: translateX(-50%);
@@ -85,12 +71,10 @@ button:active {
   transform: scale(0.9);
 }
 button[aria-pressed="true"],
-#home,
 dialog button {
   background: #237559;
   color: white;
 }
-#chatButton,
 dialog button {
   padding: 0 15px;
 }
@@ -117,35 +101,14 @@ p {
   line-height: 1.6;
 }
 @media (max-width: 560px), (max-height: 480px) {
-  header {
-    left: 9px;
-    top: 10px;
-    padding: 6px 14px 6px 7px;
-    gap: 7px;
-  }
-  header svg {
-    width: 40px;
-    height: 40px;
-  }
   strong {
     font-size: 20px;
   }
   small {
     font-size: 11px;
   }
-  aside {
-    right: 9px;
-    top: 10px;
-  }
   span {
     display: none;
-  }
-  #chatButton {
-    padding: 0;
-  }
-  nav {
-    bottom: 12px;
-    gap: 1px;
   }
   output {
     bottom: 85px;
@@ -161,63 +124,6 @@ p {
 [hidden] {
   display: none !important;
 }
-section,
-#actions {
-  position: fixed;
-  display: flex;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: 18px;
-  gap: 4px;
-  padding: 6px;
-  background: #fffbed;
-  border-radius: 23px;
-  box-shadow:
-    0 4px 0 #68451e33,
-    0 6px 20px #30482038;
-}
-section button {
-  flex-direction: column;
-  gap: 3px;
-  width: 68px;
-  height: 62px;
-  font-size: 13px;
-}
-section button:disabled {
-  opacity: 0.38;
-}
-#actions {
-  background: none;
-  box-shadow: none;
-  bottom: 96px;
-  padding: 0;
-}
-#actions button {
-  background: #fffbed;
-  padding: 0 14px;
-  box-shadow: 0 3px 5px #34532b35;
-  font-size: 14px;
-  white-space: nowrap;
-}
-#actions #ok {
-  background: #237559;
-  color: white;
-}
-#actions #ok:disabled {
-  background: #787869;
-}
-nav {
-  left: auto;
-  transform: none;
-  right: 18px;
-  flex-direction: column;
-  bottom: 50%;
-  transform: translateY(50%);
-}
-nav i {
-  height: 1px;
-  width: 24px;
-}
 output {
   bottom: 154px;
   pointer-events: none;
@@ -230,18 +136,6 @@ small {
   font-size: 15px;
 }
 @media (max-width: 600px), (max-height: 500px) {
-  section {
-    bottom: 8px;
-    gap: 1px;
-  }
-  section button {
-    width: clamp(48px, 15vw, 59px);
-    height: 52px;
-    font-size: 11px;
-  }
-  #actions {
-    bottom: 78px;
-  }
   output {
     bottom: 132px;
     top: auto;
@@ -249,54 +143,13 @@ small {
   body:has(#move[aria-pressed="true"]) output {
     bottom: 80px;
   }
-  nav {
-    right: 6px;
-  }
 }
 @media (max-height: 570px) {
-  nav {
-    bottom: 9px;
-    transform: none;
-  }
-  nav #left,
-  nav #right,
-  nav i {
-    display: none;
-  }
-  section {
-    bottom: 6px;
-  }
-  section button {
-    width: 50px;
-    height: 50px;
-    font-size: 11px;
-  }
-  #actions {
-    bottom: 74px;
-  }
   output,
   body:has(#move[aria-pressed="true"]) output {
     top: 12px;
     bottom: auto;
   }
-}
-#stats {
-  position: fixed;
-  top: 26px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: #fffbed;
-  box-shadow:
-    0 4px 0 #76512e38,
-    0 8px 25px #243d2829;
-  padding: 0 18px;
-  gap: 16px;
-  white-space: nowrap;
-  border-radius: 22px;
-  font-size: 15px;
-}
-#stats b:last-of-type {
-  color: #92601b;
 }
 #panel {
   width: 410px;
@@ -327,12 +180,6 @@ small {
   font-size: 14px;
   margin-bottom: 10px;
 }
-.lots {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 7px;
-}
-.lots button,
 .rates button {
   flex-direction: column;
   gap: 4px;
@@ -341,13 +188,6 @@ small {
   padding: 10px 3px;
   font-size: 14px;
 }
-.lots button:disabled {
-  background: #f0ebde;
-  color: #776f62;
-}
-.lots button:hover:enabled {
-  background: #c7e6b4;
-}
 .rates button {
   width: 32%;
 }
@@ -355,7 +195,7 @@ small {
   background: #237559;
 }
 em {
-  font: normal 12px system-ui;
+  font: normal 12px Coin, system-ui;
 }
 .rows {
   margin: 12px 4px 20px;
@@ -369,22 +209,7 @@ em {
   font-size: 14px;
   margin: 10px 4px 0;
 }
-@media (max-width: 900px) {
-  #stats {
-    top: 96px;
-    font-size: 13px;
-    gap: 10px;
-    min-height: 40px;
-  }
-}
 @media (max-width: 600px) {
-  #stats {
-    top: 84px;
-  }
-  section button {
-    width: clamp(42px, 13.4vw, 58px);
-    min-width: 42px;
-  }
   output {
     white-space: normal;
     text-align: center;
@@ -393,13 +218,6 @@ em {
   }
 }
 @media (max-height: 500px) {
-  #stats {
-    top: 10px;
-    gap: 9px;
-    font-size: 12px;
-    padding: 0 10px;
-    min-height: 40px;
-  }
   output,
   body:has(#move[aria-pressed="true"]) output {
     top: 59px;
@@ -407,30 +225,10 @@ em {
     padding: 5px 12px;
   }
 }
-@media (max-height: 500px) and (max-width: 630px) {
-  #stats {
-    top: 77px;
-    left: 8px;
-    transform: none;
-    flex-direction: column;
-    align-items: flex-start;
-    padding: 9px;
-    gap: 4px;
-  }
-  header strong {
-    font-size: 16px;
-  }
-  section button {
-    width: 44px;
-    min-width: 42px;
-  }
-}
-.lots button:enabled,
 .rates button[aria-pressed="false"] {
   color: #234836;
 }
-#panel .rates button,
-#panel .lots button {
+#panel .rates button {
   padding-inline: 2px;
 }
 #panel .rates button em {
@@ -475,16 +273,6 @@ canvas {
   border-top-color: #fffbea;
 }
 @media (max-width: 600px) and (orientation: portrait) {
-  nav {
-    top: 145px;
-    bottom: auto;
-    transform: none;
-  }
-  nav i,
-  nav #left,
-  nav #right {
-    display: none;
-  }
   #pins .gate {
     font-size: 11px;
     padding: 5px 7px;
@@ -575,9 +363,6 @@ output.editable b:not([hidden]) + div {
     max-width: 60vw;
   }
 }
-#panel[data-view="catalog"] {
-  width: 520px;
-}
 .tabs,
 .roadChoices {
   display: flex;
@@ -595,15 +380,6 @@ output.editable b:not([hidden]) + div {
 .tabs button[aria-pressed="true"] {
   background: #24755a;
   color: white;
-}
-.subs button {
-  font-size: 13px;
-  min-height: 44px;
-  height: auto;
-}
-.subs button[aria-pressed="true"] {
-  background: #ffd888;
-  color: #593916;
 }
 .roadChoices {
   flex-direction: column;
@@ -624,22 +400,8 @@ output.editable b:not([hidden]) + div {
 .roadChoices button:hover {
   background: #c9e9c3;
 }
-#panel .lots {
-  max-height: calc(80dvh - 170px);
-  overflow: auto;
-  min-height: 91px;
-}
-#panel .lots button {
-  min-height: 85px;
-}
-@media (min-width: 600px) {
-  #panel .lots {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
 @media (max-width: 500px) {
-  .tabs button,
-  .subs button {
+  .tabs button {
     font-size: 12px;
   }
   .roadChoices b {
@@ -648,31 +410,12 @@ output.editable b:not([hidden]) + div {
   }
 }
 @media (max-height: 500px) and (min-width: 740px) {
-  #stats {
-    left: 26%;
-    top: 87px;
-  }
   output,
   body:has(#move[aria-pressed="true"]) output {
     left: 76%;
     top: 91px;
     max-width: 36vw;
   }
-}
-#online {
-  display: block;
-  font-size: 12px;
-  line-height: 20px;
-  height: 22px;
-  padding: 0 6px;
-  background: #dcf0d9;
-  color: #175e48;
-  max-width: 125px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  margin-top: 3px;
-  text-align: left;
 }
 #coop {
   width: 450px;
@@ -765,19 +508,6 @@ output.editable b:not([hidden]) + div {
   color: #245440;
 }
 @media (max-width: 560px), (max-height: 500px) {
-  #online {
-    max-width: 90px;
-    font-size: 11px;
-  }
-  header {
-    padding: 4px 8px;
-  }
-  header strong {
-    font-size: 16px;
-  }
-  header svg {
-    width: 30px;
-  }
   #coop {
     padding: 12px;
   }
@@ -820,20 +550,6 @@ output.editable b:not([hidden]) + div {
     width: 100%;
   }
 }
-#chatButton {
-  position: relative;
-}
-#badge {
-  position: absolute;
-  right: -4px;
-  top: -6px;
-  background: #bc412e;
-  color: white;
-  font-size: 12px;
-  border-radius: 18px;
-  padding: 3px 7px;
-  border: 2px solid #fffbed;
-}
 #coop:not([data-chat="true"]) .conversation,
 #coop[data-chat="true"] .account {
   display: none;
@@ -870,7 +586,7 @@ output.editable b:not([hidden]) + div {
   background: #fffaeae8;
   padding: 2px;
   border-radius: 50%;
-  font: 17px/1.1 system-ui;
+  font: 17px/1.1 Coin, system-ui;
   box-shadow: 0 2px 4px #41341d38;
 }
 #pins .mood:after {
@@ -896,27 +612,9 @@ output.needs.editable {
     font-size: 11px;
     line-height: 1.45;
   }
-  aside button {
-    min-width: 43px;
-  }
-  #audio {
-    padding: 0;
-  }
 }
 body.opening > :not(canvas):not(#coop) {
   visibility: hidden;
-}
-header strong {
-  display: block;
-  max-width: 155px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-@media (max-width: 600px), (max-height: 500px) {
-  header strong {
-    max-width: 102px;
-  }
 }
 #coop.lobby {
   box-sizing: border-box;
@@ -1056,8 +754,7 @@ header strong {
   font-size: 14px;
   min-height: 44px;
 }
-#picker button[aria-pressed="true"],
-#layers[aria-pressed="true"] {
+#picker button[aria-pressed="true"] {
   background: #206450;
   color: #fffbee;
 }
@@ -1083,7 +780,7 @@ header strong {
   min-width: 16px;
   text-align: center;
   padding: 3px 5px;
-  font: bold 13px/1.15 system-ui;
+  font: bold 13px/1.15 Coin, system-ui;
   max-width: 86px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1095,11 +792,7 @@ header strong {
     font-size: 12px;
     padding: 0 8px;
   }
-  nav #layers {
-    height: 42px;
-  }
 }
-.quick,
 #views > div,
 #photoTools {
   display: flex;
@@ -1107,18 +800,6 @@ header strong {
   gap: 6px;
   margin-bottom: 9px;
 }
-.quick input {
-  min-width: 0;
-  flex: 1;
-  border: 1px solid #b3cbb4;
-  background: white;
-  border-radius: 16px;
-  color: #16452e;
-  padding: 0 9px;
-  height: 44px;
-  font: 16px system-ui;
-}
-.quick button,
 #views button,
 #photoTools button {
   width: auto;
@@ -1128,43 +809,10 @@ header strong {
   background: #e2efd9;
   color: #214a36;
 }
-.quick button[aria-pressed="true"],
 #views #photo,
 #snap {
   color: #fffbee;
   background: #207459;
-}
-.lotCard {
-  position: relative;
-}
-.lotCard button:first-child {
-  width: 100%;
-  height: 100%;
-}
-#panel .lotCard button:first-child div {
-  padding-inline: 24px;
-  font-size: 13px;
-  overflow-wrap: anywhere;
-}
-#panel .lots button.star {
-  position: absolute;
-  top: 0;
-  right: 0;
-  min-height: 40px;
-  width: 38px;
-  height: 40px;
-  justify-content: start;
-  align-items: end;
-  background: none;
-  color: #527065;
-  font: 22px/1 system-ui;
-  padding: 4px 5px;
-}
-#panel .lots button.star[aria-pressed="true"] {
-  color: #ac5a00;
-}
-#panel[data-view="catalog"] .lots {
-  max-height: calc(81dvh - 220px);
 }
 #views {
   width: 310px;
@@ -1201,30 +849,6 @@ body.photo #photoTools {
   transform: translateX(-50%);
   z-index: 30;
 }
-@media (max-width: 500px) {
-  .quick {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
-  .quick input {
-    grid-column: span 2;
-    width: 100%;
-    box-sizing: border-box;
-  }
-  #panel[data-view="catalog"] .lots {
-    max-height: calc(81dvh - 270px);
-  }
-}
-@media (max-height: 480px) {
-  nav #cameraMenu,
-  nav #layers,
-  nav #home,
-  nav #plus,
-  nav #minus {
-    height: 40px;
-    min-height: 40px;
-  }
-}
 #editTools {
   display: flex;
   gap: 5px;
@@ -1246,14 +870,6 @@ output.editable:has(#editTools) {
 }
 output.editable:has(#editTools) > div:first-child {
   grid-column: 1/-1;
-}
-#actions #multi {
-  background: #ffdf94;
-}
-@media (max-width: 420px) {
-  #actions button {
-    padding: 0 10px;
-  }
 }
 #coop.lobby #backupFile {
   display: none;
@@ -1309,7 +925,7 @@ output.editable:has(#editTools) > div:first-child {
   z-index: 4;
   pointer-events: none;
   max-width: 42vw;
-  font: 12px/1.35 system-ui;
+  font: 12px/1.35 Coin, system-ui;
   background: #133d32e6;
   color: white;
   border-radius: 10px;
@@ -1353,70 +969,6 @@ output.editable:has(#editTools) > div:first-child {
     grid-column: 1;
   }
 }
-#panel[data-view="decor"] {
-  width: 478px;
-}
-.greenTabs,
-.greenCards {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-}
-.greenTabs {
-  margin: 4px 0 12px;
-}
-.greenTabs button,
-.greenCards button {
-  width: 100%;
-  padding: 5px;
-  background: #ececda;
-  color: #24523d;
-  min-height: 44px;
-  font-size: 14px;
-}
-.greenTabs button[aria-pressed="true"] {
-  background: #216f55;
-  color: white;
-}
-.greenCards button {
-  background: #dfefdc;
-  flex-direction: column;
-  height: 89px;
-  gap: 3px;
-}
-.greenCards button:hover {
-  background: #ffdfa1;
-}
-.greenCards span {
-  display: block;
-  font-size: 23px;
-}
-.greenCards em {
-  font-size: 12px;
-}
-@media (max-width: 500px) {
-  .greenCards button {
-    font-size: 12px;
-  }
-  .greenTabs button {
-    font-size: 13px;
-  }
-}
-@media (max-height: 510px) and (min-width: 600px) {
-  #panel[data-view="decor"] {
-    width: 630px;
-  }
-  .greenTabs {
-    grid-template-columns: repeat(6, 1fr);
-  }
-  .greenCards {
-    grid-template-columns: repeat(4, 1fr);
-  }
-  .greenCards button {
-    height: 72px;
-    gap: 1px;
-  }
-}
 #familyBtn {background:#216f55;color:#fff;min-height:44px;font-size:13px;padding:0 12px}
 output:has(#familyBtn){max-height:42dvh;overflow:auto}
 #panel[data-view="families"]{width:min(430px,94vw);text-align:left}
@@ -1444,7 +996,6 @@ output.editable:has(#familyBtn) #familyBtn{grid-column:1/-1;grid-row:3}
 .supplyLine{display:flex;justify-content:space-between;gap:5px;font-size:12px}
 .supplyLine span{display:inline}
 #panel progress{width:100%;height:12px;accent-color:#28795c;margin:2px 0 8px}
-@media(max-width:440px){#panel .subs{display:grid;grid-template-columns:repeat(2,1fr)}}
 #jointMenu{background:#e7efdd;padding:10px;border-radius:16px;margin:10px auto}
 #jointMenu summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center;gap:8px}
 #jointMenu summary::before{content:"＋"}
@@ -1513,8 +1064,6 @@ body:has(#tunnelOverlay:not([hidden])) #pins {visibility:hidden}
 .railCard button:hover{background:#fff4b6}
 .railCard button small{margin-bottom:0;color:#825428}
 #railBack{width:100%}
-#crest{padding:0;background:transparent;position:relative;min-width:40px;min-height:42px;height:auto}
-#crest:after{content:attr(data-level);position:absolute;bottom:-2px;right:-2px;font-size:12px;line-height:20px;width:20px;border-radius:50%;background:#ffda82;color:#6b4115;box-shadow:0 0 0 2px #fffbed}
 #storyOpen{display:block;width:100%;background:#186c54;color:white;margin:5px 0 9px;height:auto;padding:10px;white-space:normal}
 #storyOpen small{color:#fff0c3}
 #prizeToast:not([hidden]):not(:empty){position:fixed;left:50%;translate:-50% 0;top:22%;z-index:6;width:max-content;max-width:85vw;pointer-events:none;color:#63420d;background:#ffecaf;border:3px solid #fff9dd;padding:15px 22px;border-radius:22px;box-shadow:0 6px 24px #36533d40}
@@ -1533,7 +1082,7 @@ body:has(#tunnelOverlay:not([hidden])) #pins {visibility:hidden}
 .gazette{font-family:Georgia,serif;text-align:center;background:#f7efd8;padding:18px 13px;color:#2b4438;border:1px solid #d8c9a5;border-radius:8px}
 .gazette h2{margin:6px 0;padding:7px 0;border-block:3px double #476452;font-size:clamp(23px,7vw,34px)}
 .gazette h3{margin:16px 0 4px;font-size:20px}.gazette p{font:16px/1.45 Georgia,serif}
-.dateline,.figures,.dailyLog{font:600 13px system-ui}
+.dateline,.figures,.dailyLog{font:600 13px Coin, system-ui}
 .figures{border-block:1px solid #bcc3a3;padding:8px 0}.figures div{flex:1}.figures b{display:block;font-size:22px}
 .dailyLog{text-align:left;margin-top:14px;line-height:1.6}.dailyLog>b{color:#8b4f25}
 .issues{margin:10px 0}.issues button{background:#e1edd8;color:#214631;flex:1;min-height:44px}.issues button:disabled{opacity:.55}

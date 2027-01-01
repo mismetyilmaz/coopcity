@@ -243,6 +243,68 @@
       "catalog": "https://api.polyhaven.com/files/pine_sapling_small",
       "bytes": 101072,
       "sha256": "56930ab98b65cbadc18706c1825b615daff8e3f4026c99fd4683bdb74dfd7e87"
+    },
+    {
+      "path": "public/district/clay_roof_tiles_02_diff.webp",
+      "id": "clay_roof_tiles_02",
+      "source": "https://polyhaven.com/a/clay_roof_tiles_02",
+      "license": "CC0-1.0",
+      "catalog": "https://api.polyhaven.com/files/clay_roof_tiles_02",
+      "bytes": 166890,
+      "sha256": "f3a93cae97f5886084ba4aa748f582f4cdaac348a5bb71e4d4d64ca8702aaf80"
+    },
+    {
+      "path": "public/district/roof_slates_03_diff.webp",
+      "id": "roof_slates_03",
+      "source": "https://polyhaven.com/a/roof_slates_03",
+      "license": "CC0-1.0",
+      "catalog": "https://api.polyhaven.com/files/roof_slates_03",
+      "bytes": 102022,
+      "sha256": "f5604f23591946ab431e172fc05a1c7a7663b88cf09f81fb88264c9fb7134a6b"
+    },
+    {
+      "path": "public/district/concrete_wall_008_diff.webp",
+      "id": "concrete_wall_008",
+      "source": "https://polyhaven.com/a/concrete_wall_008",
+      "license": "CC0-1.0",
+      "catalog": "https://api.polyhaven.com/files/concrete_wall_008",
+      "bytes": 77924,
+      "sha256": "2a99e19fa06e816d71545ae8c1c0c1d2961acc0e2f147389c250bb304664c233"
+    },
+    {
+      "path": "public/district/leafy_grass_diff.webp",
+      "id": "leafy_grass",
+      "source": "https://polyhaven.com/a/leafy_grass",
+      "license": "CC0-1.0",
+      "catalog": "https://api.polyhaven.com/files/leafy_grass",
+      "bytes": 329968,
+      "sha256": "1c2da508c55d84baf2ba11bda2cbe375eb9fee09727dfc871f9e7c42901f8afa"
+    },
+    {
+      "path": "public/district/bark_diff.webp",
+      "id": "jacaranda_tree",
+      "source": "https://polyhaven.com/a/jacaranda_tree",
+      "license": "CC0-1.0",
+      "catalog": "https://api.polyhaven.com/files/jacaranda_tree",
+      "bytes": 37640,
+      "sha256": "2b9c77cabdcc98774b09c3688e7233d57373779cf9e2a557a8326418fc8d2f6b"
+    },
+    {
+      "path": "public/district/leaf-spray.webp",
+      "id": "island_tree_01",
+      "source": "https://polyhaven.com/a/island_tree_01",
+      "license": "CC0-1.0",
+      "catalog": "https://api.polyhaven.com/files/island_tree_01",
+      "bytes": 36066,
+      "sha256": "a8dd75c6a09568a9b6392912aab9454ff65daac8708617f653d22eee8c958b93"
+    },
+    {
+      "path": "public/district/fleet.glb",
+      "id": "low-poly-car-3d, 3d-bus",
+      "source": "https://opengameart.org/content/low-poly-car-3d",
+      "license": "CC0-1.0",
+      "bytes": 719552,
+      "sha256": "3012e3df49db2ffdfbfe74945afa79eff84e286e69d27555fcda88d16429641b"
     }
   ]
 }

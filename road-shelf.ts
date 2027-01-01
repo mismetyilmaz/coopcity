@@ -21,6 +21,7 @@ type Structure = "raise" | "lower" | "dismantle" | "bore" | "unbore";
 export type Selection = {
   road: Road;
   alignment?: Path;
+  hand?: boolean;
   lift?: Structure;
   upgrade?: boolean;
 };
@@ -65,7 +66,11 @@ export function roadShelf(apply: (s: Selection) => void, cancel: () => void) {
   root.setAttribute("aria-label", "Yol yapımı");
   document.body.append(root);
   let current: Selection = { road: "street" };
-  let curved = false;
+  let mode: "hand" | "line" | "curve" = "hand";
+  const shape = (): Pick<Selection, "alignment" | "hand"> => ({
+    alignment: mode === "curve" ? "arc" : mode === "hand" ? "free" : undefined,
+    hand: mode === "hand",
+  });
   function render(page: Page, activate = false) {
     const choices: {
       id: string;
@@ -108,12 +113,12 @@ export function roadShelf(apply: (s: Selection) => void, cancel: () => void) {
         choices.push({
           id: "way-" + k,
           label: names[k],
-          sub: rate + " ₺ / birim",
+          sub: rate + " 🪙 / birim",
           svg: thumbnail(k),
           pick: {
             road: k,
             upgrade,
-            alignment: !upgrade && curved ? "arc" : undefined,
+            ...(upgrade ? {} : shape()),
           },
         });
       }
@@ -141,12 +146,12 @@ export function roadShelf(apply: (s: Selection) => void, cancel: () => void) {
           label: tabs[k],
           sub: path
             ? k === "circle"
-              ? config.rotary + " ₺"
-              : "10 ₺ / birim"
+              ? config.rotary + " 🪙"
+              : "10 🪙 / birim"
             : k === "bore"
-              ? config.tunnel + roads.street.cost + " ₺ / iç kare"
+              ? config.tunnel + roads.street.cost + " 🪙 / iç kare"
               : k === "raise"
-                ? "+" + config.viaduct + " ₺ / birim"
+                ? "+" + config.viaduct + " 🪙 / birim"
                 : "Mevcut hat",
           svg: `<svg viewBox="0 0 80 44"><path d="${icons[k]}" stroke="currentColor" fill="none" stroke-width="3"/></svg>`,
           pick: path
@@ -166,11 +171,11 @@ export function roadShelf(apply: (s: Selection) => void, cancel: () => void) {
       find("roads-" + p).onclick = () => render(p, true);
     if (page === "local" || page === "main" || page === "paths") {
       root.querySelector(".roadHint")!.outerHTML =
-        `<div class="geometryModes"><button id="lineMode" aria-pressed="${!curved}"><svg viewBox="0 0 32 20"><path d="M3 17L29 3"/></svg>Serbest</button><button id="curveMode" aria-pressed="${curved}"><svg viewBox="0 0 32 20"><path d="M3 17Q9 -3 29 8"/></svg>Viraj</button><span>${curved ? "Çizerken tekerlekle kavisi değiştir" : "Başlangıçtan bitişe sürükle"}</span></div>`;
-      for (const id of ["lineMode", "curveMode"])
+        `<div class="geometryModes"><button id="handMode" aria-pressed="${mode === "hand"}"><svg viewBox="0 0 32 20"><path d="M3 16C9 2 13 4 16 10S24 18 29 4"/></svg>Serbest</button><button id="lineMode" aria-pressed="${mode === "line"}"><svg viewBox="0 0 32 20"><path d="M3 17L29 3"/></svg>Düz</button><button id="curveMode" aria-pressed="${mode === "curve"}"><svg viewBox="0 0 32 20"><path d="M3 17Q9 -3 29 8"/></svg>Viraj</button><span>${mode === "curve" ? "Çizerken tekerlekle kavisi değiştir" : mode === "hand" ? "İstediğin gibi çiz · Yol binaların önüne oturur · Shift: düz" : "Başlangıçtan bitişe sürükle"}</span></div>`;
+      for (const id of ["handMode", "lineMode", "curveMode"])
         find(id).onclick = () => {
-          curved = id === "curveMode";
-          current = { ...current, alignment: curved ? "arc" : undefined };
+          mode = id.replace("Mode", "") as typeof mode;
+          current = { ...current, ...shape() };
           apply(current);
           render(page);
         };
@@ -195,8 +200,8 @@ export function roadShelf(apply: (s: Selection) => void, cancel: () => void) {
       root.hidden = true;
     },
     open() {
-      curved = false;
-      current = { road: "street" };
+      mode = "hand";
+      current = { road: "street", ...shape() };
       apply(current);
       root.hidden = false;
       render("local");

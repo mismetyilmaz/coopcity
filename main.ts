@@ -1,8 +1,28 @@
-import { parcel as parcelIndex, snapRoad, sampleStroke } from "./survey.ts";
+import {
+  parcel as parcelIndex,
+  snapRoad,
+  sampleStroke,
+  encodePath,
+  decodePath,
+} from "./survey.ts";
 import { blockMaterial } from "./blocks";
 import { cityBudget } from "./economy";
 import { ripples } from "./surfaces";
-import { zones, restoreZones, zoneArea, develop } from "./zoning";
+import {
+  restoreZones,
+  applyZones,
+  develop,
+  fillFrom,
+  frontier,
+  zoneable,
+  zoneBatch,
+  zoneDepth,
+  pack,
+  smallest,
+  zoneKinds,
+} from "./zoning";
+import { zoneShelf, type Brush } from "./zone-shelf";
+import { zoneOverlay, type Patch } from "./zone-overlay";
 
 import { operations } from "./operations";
 import { thematic } from "./thematic";
@@ -32,6 +52,7 @@ import { climate, ambience, looks, type Look } from "./climate";
 import { atmosphere } from "./atmosphere";
 import { skies } from "./tr";
 import { windowGlass } from "./buildings";
+import { starter } from "./starter.ts";
 import type { City } from "./city.ts";
 import { begin, rank } from "./story.ts";
 import { chronicle as ct57 } from "./tr.ts";
@@ -47,6 +68,10 @@ import { wardUI } from "./ward-ui";
 import { middle, palette } from "./wards";
 import { joint, projectPrice } from "./config";
 import { site } from "./council";
+import { blockMiddle, blockOf, clearable, landFor, landlord } from "./estate";
+import { blockPatches, claimBar } from "./estate-ui";
+import { candidates, fronts, sizes, squares } from "./plots";
+import { least } from "./zone-shelf";
 import { civicText as civic } from "./tr";
 import { landscapeText as garden } from "./tr";
 import { decorCost, landCost, type Decor, type Sculpt } from "./config";
@@ -101,6 +126,8 @@ import { needs, budget, mood } from "./economy";
 import { supplyText as st } from "./tr";
 import {
   config,
+  zonedOnly,
+  progression,
   plant,
   building,
   service,
@@ -111,6 +138,7 @@ import {
 import { ui } from "./tr";
 import { layer } from "./buildings";
 import * as T from "three";
+import {developGround} from "./groundcover";
 import { landscape } from "./terrain";
 import { start, reduce, tile } from "./world";
 import { tr } from "./tr";
@@ -123,6 +151,10 @@ import { roadShelf } from "./road-shelf";
 import { ix } from "./tr";
 import { commandCenter, symbol } from "./command";
 import "./metropolis.css";
+import "./skin.css";
+import { moodCard } from "./mood-card";
+import { horizon } from "./horizon";
+import {daylight} from "./daylight";
 commandCenter();
 const handheld = matchMedia("(pointer:coarse)").matches;
 let quality: Quality = handheld ? "low" : "medium";
@@ -131,6 +163,7 @@ try {
   if (saved && Object.hasOwn(presets, saved)) quality = saved as Quality;
 } catch {}
 const renderer = new T.WebGLRenderer({ antialias: !handheld });
+const drawDaylight = daylight(renderer);
 const canvas = renderer.domElement;
 document.body.append(canvas);
 renderer.shadowMap.enabled = !!presets[quality].shadow;
@@ -139,15 +172,23 @@ renderer.shadowMap.needsUpdate = true;
 renderer.shadowMap.type = T.PCFShadowMap;
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(31, 1, 0.025, 240);
+// Low enough to see the skyline against the mountains.
+const lowest = 0.2;
 let pitch = 0.84,
   wheel = 0;
 let destination: Point | undefined;
-renderer.toneMapping = T.NeutralToneMapping;
+// The light renderer has no grading pass, so its curve keeps the contrast.
+function setFilm() {
+  const light = quality === "low";
+  renderer.toneMapping = light ? T.NeutralToneMapping : T.AgXToneMapping;
+  renderer.toneMappingExposure = light ? 1.4 : 1.62;
+}
+setFilm();
 const mist = new T.Fog(0xbacddb, 20, 60);
 scene.fog = mist;
 scene.background = new T.Color("#a6dedb");
 const sun = new T.DirectionalLight(0xffecc8, 2.15);
-sun.position.set(-23, 34, 10);
+sun.position.set(-27,27,16);
 scene.add(sun.target);
 sun.castShadow = true;
 Object.assign(sun.shadow.camera, {
@@ -158,7 +199,8 @@ Object.assign(sun.shadow.camera, {
   far: 100,
 });
 sun.shadow.mapSize.setScalar(presets[quality].shadow || 1024);
-sun.shadow.normalBias = 0.013;
+sun.shadow.normalBias = 0.0065;
+sun.shadow.radius=1.65;
 sun.shadow.bias = -0.00015;
 const hemi = new T.HemisphereLight(0xfffaff, 0xc1b5a1, 1.65);
 scene.add(hemi, sun);
@@ -169,27 +211,63 @@ let look: Look = "auto",
   lastSound = -1000;
 const skyDay = new T.Color("#b5cddd"),
   skyDusk = new T.Color("#ecb288"),
-  skyNight = new T.Color("#344774");
+  skyNight = new T.Color("#3a5288");
+// The sun crosses the sky in small steps; shadows are redrawn once per step.
+// Its shadow volume hugs the visible ground to keep edges crisp up close.
+const sunWay = new T.Vector3(-0.65, 0.65, 0.39);
+let sunStep = -1,
+  sunReach = 31;
+function placeSun() {
+  const at = walker.active ? walker.pos : state,
+    texel = (2 * sunReach) / sun.shadow.mapSize.x;
+  const x = Math.round(at.x / texel) * texel,
+    z = Math.round(at.z / texel) * texel;
+  sun.target.position.set(x, 0, z);
+  sun.position.set(x, 0, z).addScaledVector(sunWay, 46);
+  renderer.shadowMap.needsUpdate = true;
+}
+function reachSun(radius: number) {
+  const next = Math.min(36, Math.max(8, Math.ceil(radius * 1.12 + 2)));
+  if (next === sunReach) return;
+  sunReach = next;
+  const c = sun.shadow.camera;
+  c.left = c.bottom = -next;
+  c.right = c.top = next;
+  c.updateProjectionMatrix();
+  sun.shadow.normalBias = 0.0025 + next * 0.00022;
+  placeSun();
+}
+function aimSun(phase: number) {
+  const step = Math.round(Math.min(0.5, phase) * 400);
+  if (step === sunStep) return;
+  sunStep = step;
+  const day = step / 200,
+    height = T.MathUtils.degToRad(24 + 20 * Math.sin(day * Math.PI)),
+    turn = T.MathUtils.degToRad(-112 + 92 * day);
+  sunWay.set(
+    Math.sin(turn) * Math.cos(height),
+    Math.sin(height),
+    Math.cos(turn) * Math.cos(height),
+  );
+  placeSun();
+}
+const paintSky = horizon(scene, sunWay);
 function updateAir(now: number) {
   if (lastWeatherDay !== city.day) {
     lastWeatherDay = city.day;
     if (!soloName) clock.next(now);
   }
-  const c = climate(
-    city.day,
-    city.seed ?? 0,
-    Math.min(
-      1,
-      Math.max(
-        0,
-        (coop.elapsed() ?? clock.elapsed(now)) / (config.daySeconds * 1000),
-      ),
+  const phase = Math.min(
+    1,
+    Math.max(
+      0,
+      (coop.elapsed() ?? clock.elapsed(now)) / (config.daySeconds * 1000),
     ),
-    look,
   );
+  const c = climate(city.day, city.seed ?? 0, phase, look);
   const rain = c.weather === "rain";
   ripples.offset.set((now * 0.000021) % 1, (now * 0.000035) % 1);
-  setSeason(c.season);
+  if (setSeason(c.season)) dirty = true;
   const badge = el("skyBadge");
   if (badge) {
     const icon =
@@ -198,17 +276,19 @@ function updateAir(now: number) {
     badge.title = skies.seasons[c.season];
   }
   const night = c.night;
-  sun.intensity = (rain ? 1.3 : 2.72) * (1 - 0.87 * night);
-  hemi.intensity = 0.86 - night * 0.32;
-  scene.environmentIntensity = 0.34 * (1 - 0.94 * night);
+  sun.intensity = (rain ? 1.35 : 4.3) * (1 - 0.82 * night);
+  hemi.intensity = (rain ? 1.15 : 0.8) + night * 0.35;
+  scene.environmentIntensity = 0.5 * (1 - 0.86 * night);
+  aimSun(night > 0.5 ? 0.3 : phase);
   blockMaterial.emissiveIntensity = night * 0.86;
   glass.emissiveIntensity = night * 0.74;
   hemi.color.set("#dfedff").lerp(skyNight, night * 0.64);
-  sun.color.set("#fff1db").lerp(skyDusk, c.dusk).lerp(skyNight, night);
+  sun.color.set("#ffe5c2").lerp(skyDusk, c.dusk).lerp(skyNight, night);
   (scene.background as T.Color)
     .copy(skyDay)
     .lerp(skyDusk, c.dusk)
     .lerp(skyNight, night);
+  paintSky(now, night);
   windowGlass.emissiveIntensity = night * 0.85;
   life.update(clock.motion(now), rain, night);
   const r = Math.min(
@@ -223,7 +303,7 @@ function updateAir(now: number) {
         )),
   );
   weatherFX.update(
-    reduced.matches ? 0 : clock.motion(now),
+    clock.motion(now),
     c,
     walker.active ? walker.pos : state,
     ground(city),
@@ -242,6 +322,8 @@ function updateAir(now: number) {
 const life = streetLife(scene);
 const heat = thematic(scene);
 
+// Only interface flourishes follow this preference. Traffic and weather are
+// the simulation itself; freezing them makes the city look broken.
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 let lastLife = 0;
 const { focus, clearLots, setGrid, setSeason } = landscape(scene, handheld);
@@ -351,7 +433,7 @@ function catalogue() {
         (threshold(city, k) <= city.peak &&
           population >= personalGate(city, k)),
     )
-    .filter((k) => !joint(k) && (k !== "fund" || coop.active))
+    .filter((k) => !zonedOnly.has(k) && !joint(k) && (k !== "fund" || coop.active))
     .filter((k) =>
       fold(query)
         ? fold(ui[k]).includes(fold(query))
@@ -360,7 +442,7 @@ function catalogue() {
             ? home(k) && homeBands[density].includes(k)
             : groups[sub].includes(k)),
     );
-  const atlas = Object.keys(lots);
+  const atlas = Object.keys(lots).filter((k) => !zonedOnly.has(k));
   panel.dataset.view = "catalog";
 
   const search = panel.querySelector<HTMLInputElement>("#findLot");
@@ -490,13 +572,14 @@ sketch.id = "roadSketch";
 document.body.append(sketch);
 const continuous = () =>
   tool === "road" &&
-  !coop.active &&
+  (hand || !coop.active) &&
   (alignment === "free" || alignment === "arc") &&
   !widening &&
   !lift;
 function sketchPath() {
-  const path = draft?.stroke;
-  if (!path || !continuous()) {
+  const path = draft?.stroke,
+    drawn = draft?.path && decodePath(draft.path);
+  if ((!path && !drawn) || !continuous()) {
     sketch.replaceChildren();
     return;
   }
@@ -510,21 +593,30 @@ function sketchPath() {
       (n) => n.toFixed(1),
     );
   };
-  const ends = [path.start, path.finish].map(project);
-  const points = Array.from({ length: 33 }, (_, i) =>
-    project(sampleStroke(path, i / 32)).join(","),
-  ).join(" ");
+  const ends = (
+    drawn ? [drawn[0], drawn.at(-1)!] : [path!.start, path!.finish]
+  ).map(project);
+  const points = (
+    drawn ?? Array.from({ length: 33 }, (_, i) => sampleStroke(path!, i / 32))
+  )
+    .map((p) => project(p).join(","))
+    .join(" ");
   const ink = el("ok").disabled ? "#ff8771" : "#b3fff2";
   sketch.innerHTML = `<polyline points="${points}" stroke="${ink}" stroke-width="2" fill="none" stroke-dasharray="5 5"/>${ends.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" stroke="${ink}" stroke-width="2.5" fill="#102639b0"/>`).join("")}`;
 }
 
+// Freehand drawing keeps every pointer sample until the stroke is committed.
+let hand = true,
+  scribble: Point[] = [],
+  rawWorld: Point = { x: 0, z: 0 };
 let lift: Lift | undefined;
 const shelf = roadShelf(
   (s) => {
+    hand = !!s.hand;
     alignment =
       s.alignment ??
       (!s.lift && !s.upgrade && !coop.active ? "free" : undefined);
-    if (coop.active && s.road !== "street") alignment = undefined;
+    if (coop.active && !hand && s.road !== "street") alignment = undefined;
     lift = s.lift;
     widening = !!s.upgrade;
     road = s.road;
@@ -636,6 +728,10 @@ let category: keyof typeof decorGroups = "nature",
   decoration: Decor = "oak",
   sculpt: Sculpt | undefined;
 function decorPanel() {
+  for (const btn of document.querySelectorAll<HTMLButtonElement>(
+    "#tools button",
+  ))
+    btn.dataset.current = String(btn.id === "decor");
   panel.dataset.view = "decor";
   const cats = Object.keys(decorGroups) as (keyof typeof decorGroups)[];
   const cost = { ...decorCost, ...landCost };
@@ -647,7 +743,7 @@ function decorPanel() {
   if (category === "terrain") {
     const level = document.createElement("button");
     level.id = "grade";
-    level.textContent = tabs.grade + " · " + config.grade + " ₺";
+    level.textContent = tabs.grade + " · " + config.grade + " 🪙";
     level.onclick = () => {
       panel.close();
       sculpt = undefined;
@@ -683,7 +779,7 @@ panel.id = "panel";
 document.body.append(panel);
 const stats = document.createElement("button");
 stats.id = "stats";
-el("command").append(stats);
+el("statusBar").prepend(stats);
 const crest = document.createElement("button");
 crest.id = "crest";
 const logo = document.querySelector("header svg")!;
@@ -753,7 +849,7 @@ const coop = online(
   (next, changed) => {
     if (changed)
       cityLayer.track(
-        !soloName && onlineStarted && !reduced.matches ? city.board : undefined,
+        !soloName && onlineStarted ? city.board : undefined,
         next.board,
         performance.now(),
       );
@@ -799,7 +895,7 @@ const coop = online(
   },
   choose,
   () => {
-    hud();
+    paintMarks();
     dirty = true;
   },
   () => state.selected ?? null,
@@ -807,7 +903,8 @@ const coop = online(
     state = { ...state, x: p.x, z: p.z };
     send({ type: "select", ...p });
   },
-  (title, save) => {
+  () => claimLand(true),
+  (title, save, sandbox) => {
     cityLayer.track(undefined, {}, 0);
     lastWeatherDay = -1;
     look = "auto";
@@ -815,9 +912,15 @@ const coop = online(
     demoCity = !!save?.demo;
     city = save
       ? { ...save.city, multiLot: true, legacyRadius: false }
-      : fresh();
+      : {
+          ...fresh(),
+          cash: sandbox ? config.sandboxCash : config.openingCash,
+          ...(sandbox
+            ? { sandbox: true, sides: { ...config.sandboxArea } }
+            : {}),
+        };
     if (city.zones) city.zones = restoreZones(city, city.zones);
-    city.steady = true;
+    city.steady = 2;
     city.grid = restoreGrid(city.grid, city.board);
     clock.reset(Number(save?.elapsed) || 0, true);
     lastWeatherDay = city.day;
@@ -837,6 +940,7 @@ const coop = online(
     timer = window.setInterval(() => {
       const now = performance.now();
       clock.update(now);
+      growTown(now);
       if (
         clock.speed &&
         !coop.panel.open &&
@@ -850,30 +954,304 @@ const coop = online(
 );
 
 let zoning: number | undefined;
-const zoneMenu = document.createElement("div");
-zoneMenu.id = "zoneMenu";
-zoneMenu.popover = "auto";
-document.body.append(zoneMenu);
-zoneMenu.innerHTML =
-  "<h3>Bölgelendirme</h3><p>Haritada bir kare seç. Çevresindeki 3 × 3 alan ayrılır. Yol gelince günde en fazla bir yapı kurulur. Yapı maliyeti bütçeden düşer. 1.000 ₺ rezerv korunur.</p>";
-const zoneButton = document.createElement("button");
-zoneButton.id = "zoneButton";
-zoneButton.textContent = "Bölgeler";
-zoneButton.popoverTargetElement = zoneMenu;
-for (const [i, title] of [...zones, "Bölgeyi sil"].entries()) {
-  const btn = document.createElement("button");
-  btn.textContent = title;
-  btn.onclick = () => {
-    zoneMenu.hidePopover();
-    choose("move");
-    selectMap("off");
-    zoning = i === 3 ? -1 : i;
-    tip = title + " · 3 × 3 alan seç · Esc iptal";
-    setGrid(true);
-    dirty = true;
-  };
-  zoneMenu.append(btn);
+let brush: Brush = "paint",
+  brushSize = 1,
+  stroke: Point[] | undefined,
+  strokeStart: Point | undefined,
+  hover: Point | undefined;
+const patches = zoneOverlay(scene),
+  estateMap = zoneOverlay(scene);
+let claiming = false,
+  pickedBlock: string | undefined;
+const claimTools = claimBar(
+  (a) => coop.estate(a),
+  () => claimLand(false),
+);
+/** Turns the block picker of a shared town on or off. */
+function claimLand(on: boolean) {
+  if (on) choose("move");
+  claiming = on && !!city.estates;
+  pickedBlock = undefined;
+  document.body.classList.toggle("claiming", claiming);
+  if (claiming) {
+    pitch = 1.1;
+    state = { ...state, scale: Math.min(state.scale, 0.42), selected: null };
+  } else claimTools.hide();
+  paintEstates();
+  refresh();
 }
+let estateStamp = "";
+function paintEstates() {
+  const shown =
+    !!city.estates &&
+    (claiming || tool !== "move" || zoning !== undefined || view === "owner");
+  if (claiming) claimTools.show(city, me(), pickedBlock);
+  const stamp = shown
+    ? JSON.stringify([claiming, pickedBlock, city.estates!.blocks, city.cuts.length, me()])
+    : "";
+  if (stamp === estateStamp) return;
+  estateStamp = stamp;
+  estateMap.show(
+    shown
+      ? blockPatches(city, me(), (id) => coop.ownerColor(id), claiming, pickedBlock)
+      : [],
+    ground(city),
+  );
+  dirty = true;
+}
+const me = () => (coop.active ? coop.uid || "local" : "local");
+const zoneTools = zoneShelf(
+  (use, kind, size) => {
+    zoning = use;
+    brush = kind;
+    brushSize = size;
+    paintZones();
+  },
+  () => choose("move"),
+  ["catalog", "quick-shops", "industry"].map(el),
+);
+function openZoning(use?: number) {
+  choose("move");
+  selectMap("off");
+  send({ type: "clear" });
+  document.body.classList.add("zoning");
+  zoneTools.open(use);
+}
+el("zoning").onclick = () =>
+  zoneTools.visible ? choose("move") : openZoning();
+/** Repaint the coloured cells and the palette after any change. */
+function paintZones() {
+  paintEstates();
+  const on = zoning !== undefined || (tool === "road" && !!city.zones?.length);
+  if (!on) {
+    patches.show([], ground(city));
+    patches.preview([], ground(city));
+    return;
+  }
+  const cells: Patch[] = (city.zones ?? []).map((z) => ({
+    x: z.x,
+    z: z.z,
+    color: zoneKinds[z.use].color,
+    alpha: z.owner && z.owner !== me() ? 0.2 : 0.46,
+  }));
+  // Zoned cells too narrow or too deep for any building turn red.
+  const idle = new Set<string>();
+  for (const use of new Set((city.zones ?? []).map((z) => z.use)))
+    for (const p of pack(city, myZones(use), use).waste) idle.add(key(p));
+  for (const c of cells) if (idle.has(key(c))) c.color = idleColor;
+  if (zoning !== undefined) {
+    const taken = new Set((city.zones ?? []).map(key));
+    for (const p of frontier(city, zoneDepth(zoning)))
+      if (!taken.has(key(p)) && mayZone(p)) cells.push({ ...p, color: "#ffffff", alpha: 0.13 });
+    zoneTools.paint(city, report, me());
+  }
+  patches.show(cells, ground(city));
+  previewZone();
+}
+const idleColor = "#ff4b3e";
+const mayZone = (p: Point) =>
+  !city.estates || landFor(city, me(), p) === "own";
+const myZones = (use: number) =>
+  (city.zones ?? []).filter(
+    (z) => z.use === use && (!z.owner || z.owner === me()),
+  );
+/** Splits a stroke into building sites and cells that would stay empty. */
+function zonePlan(cells: Point[], use: number) {
+  const wanted = new Map(
+    cells
+      .filter((p) => zoneable(city, p) && mayZone(p))
+      .map((p) => [key(p), { x: p.x, z: p.z }]),
+  );
+  const fresh = new Set(wanted.keys());
+  for (const z of myZones(use)) wanted.set(key(z), { x: z.x, z: z.z });
+  for (const z of city.zones ?? [])
+    if (z.owner && z.owner !== me()) wanted.delete(key(z));
+  const { lots, waste } = pack(city, [...wanted.values()], use);
+  return {
+    lots: lots.filter((l) => squares({ ...l, plot: l }).some((q) => fresh.has(key(q)))),
+    waste: waste.filter((p) => fresh.has(key(p))),
+  };
+}
+function brushed(at: Point): Point[] {
+  // The smallest brush stamps one whole building site facing a street.
+  if (brushSize === 1 && zoning !== undefined && zoning >= 0 && smallest(zoning).area > 1) {
+    const free = (q: Point) => zoneable(city, q) && mayZone(q);
+    for (const k of smallest(zoning).kinds)
+      for (let r = 0; r < 4; r++)
+        for (let x = -r; x <= r; x++)
+          for (let z = -r; z <= r; z++) {
+            if (Math.max(Math.abs(x), Math.abs(z)) !== r) continue;
+            const p = { x: at.x + x, z: at.z + z };
+            for (const [turn, [dx, dz]] of fronts.entries()) {
+              if (city.board[p.x + dx + "," + (p.z + dz)]?.kind !== "road") continue;
+              const plot = candidates(p, k, turn).find((l) => {
+                const s = squares({ ...p, plot: l });
+                return s.every(free) && s.some((q) => key(q) === key(at));
+              });
+              if (plot) return squares({ ...p, plot });
+            }
+          }
+    const [w, d] = sizes[smallest(zoning).kinds[0]];
+    return squares({ ...at, plot: { x: at.x, z: at.z, w, d } });
+  }
+  const r = brushSize - 1,
+    out: Point[] = [];
+  for (let x = -r; x <= r; x++)
+    for (let z = -r; z <= r; z++) out.push({ x: at.x + x, z: at.z + z });
+  return out;
+}
+function zoneSelection(at: Point): Point[] {
+  if (brush === "fill") return fillFrom(city, at, zoneDepth(zoning!));
+  if (brush === "area" && strokeStart) {
+    const out: Point[] = [],
+      [x0, x1] = [Math.min(at.x, strokeStart.x), Math.max(at.x, strokeStart.x)],
+      [z0, z1] = [Math.min(at.z, strokeStart.z), Math.max(at.z, strokeStart.z)];
+    for (let x = x0; x <= Math.min(x1, x0 + 60); x++)
+      for (let z = z0; z <= Math.min(z1, z0 + 60); z++) out.push({ x, z });
+    return out;
+  }
+  return stroke ?? (brush === "area" ? [at] : brushed(at));
+}
+function previewZone() {
+  if (zoning === undefined || !hover) {
+    patches.preview([], ground(city));
+  } else if (zoning === -1)
+    patches.preview(
+      zoneSelection(hover).map((p) => ({ ...p, color: "#ff5a4a", alpha: 0.6 })),
+      ground(city),
+    );
+  else {
+    const { lots, waste } = zonePlan(zoneSelection(hover), zoning);
+    patches.preview(
+      [
+        ...lots.map((l) => ({ ...l, color: zoneKinds[zoning!].color, alpha: 0.66 })),
+        ...waste.map((p) => ({ ...p, color: idleColor, alpha: 0.5 })),
+      ],
+      ground(city),
+    );
+  }
+  dirty = true;
+}
+/** Returns true when the zoning brush handled this pointer event. */
+function zonePointer(e: PointerEvent, phase: "down" | "move" | "up") {
+  if (zoning === undefined || neighborhoods.drawing) return false;
+  if (phase === "down") {
+    if (e.button || pointers.size > 1) {
+      stroke = strokeStart = undefined;
+      previewZone();
+      return false;
+    }
+    hover = pick(e) ?? undefined;
+    if (!hover) return false;
+    strokeStart = hover;
+    stroke = brush === "paint" ? brushed(hover) : undefined;
+    previewZone();
+    return true;
+  }
+  const at = pick(e);
+  if (phase === "move") {
+    if (pointers.size > 1 || (e.buttons && !strokeStart)) return false;
+    if (at && (!hover || key(at) !== key(hover))) {
+      if (stroke && hover) {
+        // Join fast mouse moves so the brush leaves no gaps.
+        const n = Math.max(Math.abs(at.x - hover.x), Math.abs(at.z - hover.z)),
+          seen = new Set(stroke.map(key));
+        for (let i = 1; i <= n; i++)
+          for (const p of brushed({
+            x: Math.round(hover.x + ((at.x - hover.x) * i) / n),
+            z: Math.round(hover.z + ((at.z - hover.z) * i) / n),
+          }))
+            if (!seen.has(key(p))) {
+              seen.add(key(p));
+              stroke.push(p);
+            }
+      }
+      hover = at;
+      previewZone();
+    }
+    return true;
+  }
+  if (!strokeStart) return false;
+  const cells = zoneSelection(at ?? hover ?? strokeStart);
+  stroke = strokeStart = undefined;
+  if (e.pointerType !== "mouse") hover = undefined;
+  commitZone(cells);
+  return true;
+}
+function commitZone(cells: Point[]) {
+  const use = zoning!;
+  if (use >= 0) {
+    const { lots, waste } = zonePlan(cells, use);
+    if (!lots.length) {
+      play("error");
+      zoneTools.say(
+        cells.some(mayZone)
+          ? zoneKinds[use].name + " için yol kenarında en az " + least(use) + " boş kare gerekli"
+          : "Burası senin alanın değil",
+      );
+      previewZone();
+      return;
+    }
+    cells = lots.flatMap((l) => squares({ ...l, plot: l }));
+    zoneTools.say(
+      lots.length + " bina yeri" + (waste.length ? " · " + waste.length + " kare boşta kaldığı için boyanmadı" : ""),
+    );
+  }
+  const next = applyZones(city, cells, use, coop.active ? me() : undefined);
+  if (next === city) {
+    play("error");
+    previewZone();
+    return;
+  }
+  play("road");
+  if (coop.active) {
+    const before = new Map((city.zones ?? []).map((z) => [key(z), z.use]));
+    const wanted = cells.filter((p) =>
+      use === -1
+        ? before.has(key(p))
+        : zoneable(city, p) && before.get(key(p)) !== use,
+    );
+    for (let i = 0; i < wanted.length; i += zoneBatch)
+      void coop.zone(
+        use,
+        wanted.slice(i, i + zoneBatch).flatMap((p) => [p.x, p.z]),
+      );
+    previewZone();
+    return;
+  }
+  city = next;
+  saveGame();
+  grownAt = clock.motion(performance.now());
+  paintZones();
+}
+let grownAt = 0;
+/** Private builders work while time runs, a building every couple of seconds. */
+function growTown(now: number) {
+  if (!city.zones?.length || demoCity || walker.active) return;
+  if (coop.active) {
+    if (now - grownAt < 5000) return;
+    grownAt = now;
+    if (coop.ready() && develop(city, { owner: me(), report }) !== city)
+      void coop.develop();
+    return;
+  }
+  const motion = clock.motion(now);
+  if (!clock.speed || motion - grownAt < 2200) return;
+  grownAt = motion;
+  const next = develop(city, { report, count: clock.speed > 1 ? 2 : 1 });
+  if (next === city) return;
+  cityLayer.track(city.board, next.board, now);
+  city = next;
+  if (city.grid) city.grid = restoreGrid(city.grid, city.board);
+  saveGame();
+  hud();
+  rebuild();
+  refresh();
+}
+// The solo clock drives growTown itself; a shared town has no such timer.
+setInterval(() => {
+  if (coop.active) growTown(performance.now());
+}, 1000);
 let view: View = "off";
 const updateOperations = operations(
   (k) => {
@@ -884,17 +1262,11 @@ const updateOperations = operations(
     refresh();
   },
   selectMap,
-  (i) => {
-    if (i < 2) openGroup(i ? "shops" : "homes");
-    else {
-      group = "shops";
-      sub = "production";
-      openPanel("catalog");
-    }
-  },
+  (i) => openZoning([0, 1, 10, 2][i]),
 );
-el("network").after(zoneButton);
-el("command").append(el("operations"), el("simulation"));
+el("statusBar").prepend(el("simulation"));
+el("purse").before(el("operations"));
+el("infoRail").append(el("network"));
 const overlay = tunnelOverlay();
 const isBore = (k?: Lift) => k === "bore" || k === "unbore";
 let underground = false,
@@ -903,8 +1275,8 @@ const mapBtn = document.createElement("button");
 mapBtn.id = "layers";
 mapBtn.title = mapText.title;
 mapBtn.setAttribute("aria-label", mapText.title);
-mapBtn.innerHTML = symbol("layers");
-document.querySelector("nav")!.prepend(mapBtn);
+mapBtn.innerHTML = symbol("layers") + "<span>Haritalar</span>";
+el("infoRail").prepend(mapBtn);
 const picker = document.createElement("div");
 picker.id = "picker";
 picker.popover = "auto";
@@ -991,7 +1363,64 @@ function selectMap(k: View) {
   hud();
   draw();
 }
+// Remote cursors change many times a minute. Refresh only their own labels.
+function paintMarks() {
+  labels = labels.filter((l) => {
+    if (l.node.dataset.mark === undefined) return true;
+    l.node.remove();
+    return false;
+  });
+  for (const mark of coop.marks.values()) {
+    label(mark.point, mark.text, 0.6, true);
+    const { node } = labels.at(-1)!;
+    node.dataset.mark = "";
+    node.style.background = mark.color;
+  }
+}
+const moods = moodCard((t) => {
+  if (!t.action) return;
+  if ("tool" in t.action) {
+    if (t.action.zone !== undefined) {
+      openZoning(t.action.zone);
+      return;
+    }
+    choose(t.action.tool);
+    return;
+  }
+  if (t.action.panel === "utilities") el("network").click();
+  else openPanel(t.action.panel);
+});
+stats.onpointerover = (e) => {
+  const joy = (e.target as Element).closest(".joy");
+  if (!joy || e.pointerType !== "mouse") return;
+  const r = joy.getBoundingClientRect();
+  moods.town(city, report, r.left + r.width / 2, r.top);
+};
+stats.onpointerleave = () => moods.leave();
+// Resting the pointer on a home explains it, even while its badge is hidden.
+let rest = 0;
+canvas.addEventListener("pointermove", (e) => {
+  clearTimeout(rest);
+  moods.leave();
+  if (tool !== "move" || zoning !== undefined || e.buttons || e.pointerType !== "mouse" || walker.active)
+    return;
+  const { clientX: x, clientY: y } = e;
+  rest = window.setTimeout(() => {
+    const at = pick(e),
+      p = at && occupied(city.board)[key(at)];
+    if (p && report.houses.has(p)) moods.home(city, report, p, x, y);
+  }, 320);
+});
+canvas.addEventListener("pointerdown", () => {
+  clearTimeout(rest);
+  moods.hide();
+});
+canvas.addEventListener("pointerleave", () => clearTimeout(rest));
+const firstSteps = starter((k) =>
+  k.startsWith("zone-") ? openZoning(Number(k.slice(5))) : choose(k as Tool),
+);
 function hud() {
+  firstSteps.update(city, !!soloName && !demoCity && !coop.active);
   incidents.refresh();
   crest.dataset.level = String(rank(city.peak) + 1);
   crest.title = ct57.title + " · " + ct57.names[rank(city.peak)];
@@ -1003,14 +1432,7 @@ function hud() {
   for (const k of utilitiesList) el("map-" + k).hidden = !report.utilities;
   pins.replaceChildren();
   labels = [];
-  if (view === "off")
-    for (const q of city.zones ?? []) {
-      label(q, zones[q.use][0], 0.13, true);
-      const n = labels.at(-1)!.node;
-      n.className = "mood metric";
-      n.style.background = ["#20654c", "#245e8a", "#8d6323"][q.use];
-      n.title = zones[q.use];
-    }
+  paintZones();
   neighborhoods.refresh();
   if (city.gov) {
     label(
@@ -1059,10 +1481,14 @@ function hud() {
       const [x, z] = id.split(",").map(Number);
       label({ x, z }, civic.plot + " · " + coop.owner(u), 0.15, true);
     }
-  for (const mark of coop.marks.values()) {
-    label(mark.point, mark.text, 0.6, true);
-    labels.at(-1)!.node.style.background = mark.color;
-  }
+  if (city.estates)
+    for (const [id, lord] of Object.entries(city.estates.blocks)) {
+      label(blockMiddle(id), lord === me() ? "Alanım" : coop.owner(lord) || "", 0.3, true);
+      const n = labels.at(-1)!.node;
+      n.className = "placeTag wardLabel lordLabel";
+      n.style.background = coop.ownerColor(lord) ?? "";
+    }
+  paintMarks();
   if (
     !city.board[key({ x: entry.x - 1, z: entry.z })] &&
     !city.board[key(entry)]?.names?.x
@@ -1110,10 +1536,22 @@ function hud() {
       label(p, "%" + h.happy, 0.75 + 0.335 * floors, true);
       const node = labels.at(-1)!.node;
       node.className = "mood";
-      node.dataset.calm = String(h.happy >= 40);
+      node.dataset.calm = String(h.happy >= 50);
 
-      node.title = status.icon + " %" + h.happy + " · 🪙 " + Math.round(h.tax);
-      node.setAttribute("aria-label", node.title);
+      node.title = "";
+      node.setAttribute(
+        "aria-label",
+        status.icon + " %" + h.happy + " · 🪙 " + Math.round(h.tax),
+      );
+      const explain = () => {
+        const r = node.getBoundingClientRect();
+        moods.home(city, report, p, r.left + r.width / 2, r.top);
+      };
+      node.onpointerenter = explain;
+      node.onclick = explain;
+      node.onpointerleave = (e) => {
+        if (e.pointerType === "mouse") moods.leave();
+      };
     }
     const marked = new Set<string>();
     for (const p of Object.values(city.board)) {
@@ -1142,8 +1580,17 @@ function hud() {
   wasteAlert.hidden = !city.gov?.waste;
   wasteAlert.textContent = "Atık stoku · " + (city.gov?.waste ?? 0) + " ↗";
   const b = report;
-  stats.innerHTML = `<b class="calendar"><i id="skyBadge">☼</i> Gün ${city.day}</b><b>${symbol("people")}<span>Nüfus</span>${b.people.toLocaleString("tr-TR")}</b><b>${symbol("happy")}<span>Mutluluk</span>%${b.happiness}</b><b class="${b.net < 0 ? "loss" : "gain"}">${symbol("net")}<span>Günlük net</span>${signed(b.net)}</b>`;
-  stats.title =
+  stats.innerHTML = `<b class="calendar"><i id="skyBadge">☼</i> Gün ${city.day}</b><b class="folk">${symbol("people")}<span>Nüfus</span>${b.people.toLocaleString("tr-TR")}</b><b class="joy">${symbol("happy")}<span>Mutluluk</span>%${b.happiness}</b><b class="net ${b.net < 0 ? "loss" : "gain"}">${symbol("net")}<span>Günlük net</span>${signed(b.net)}</b>`;
+  const tier = rank(city.peak),
+    from = progression.population[tier] ?? 0,
+    to = progression.population[tier + 1];
+  el("tier").textContent = ct57.names[tier];
+  el("growth").title = to
+    ? "Sonraki seviye: " + to + " nüfus"
+    : "En yüksek seviye";
+  (el("growth").firstElementChild as HTMLElement).style.width =
+    (to ? Math.min(100, Math.max(0, (100 * (city.peak - from)) / (to - from))) : 100) + "%";
+  stats.ariaLabel =
     eco.budget + " · " + ct57.title + " · " + ct57.names[rank(city.peak)];
   if (panel.open) renderPanel();
 }
@@ -1267,7 +1714,7 @@ function renderPanel() {
   const b = report;
   const next = list
     .filter(
-      (k) => threshold(city, k) > city.peak && (k !== "fund" || coop.active),
+      (k) => !zonedOnly.has(k) && threshold(city, k) > city.peak && (k !== "fund" || coop.active),
     )
     .sort((a, b) => threshold(city, a) - threshold(city, b))[0];
   const target = next
@@ -1302,6 +1749,7 @@ function renderPanel() {
           (b.utilities ? " (altyapı dahil " + b.utilities.fee + ")" : ""),
         b.fees,
       ],
+      ...(b.streets ? [["Yol bakımı (gidere dahil)", b.streets]] : []),
       ...(local ? [[town62.credit, signed(b.credit)]] : []),
       [eco.net, signed(b.net)],
       ...(local ? [[town62.city, ""]] : []),
@@ -1411,6 +1859,7 @@ function renderPanel() {
   }
 }
 function openPanel(which: typeof mode) {
+  if (zoneTools.visible) choose("move");
   if (panel.open) panel.close();
   mode = which;
   if (
@@ -1425,7 +1874,7 @@ function openPanel(which: typeof mode) {
     panel.replaceChildren();
   }
   renderPanel();
-  if (mode === "catalog") {
+  if (mode === "catalog" || mode === "decor") {
     panel.show();
     panel
       .querySelector<HTMLButtonElement>("#hideMenu")
@@ -1652,7 +2101,8 @@ function inspect(p: Point) {
     );
   return ui[k] + " · " + ui.linked;
 }
-clearLots(
+if(!handheld)developGround(city.board);
+  clearLots(
   new Set([
     ...Object.keys(occupied(city.board)),
     ...roadside(city.board),
@@ -1779,7 +2229,7 @@ function refresh() {
           ? tabs[alignment] +
             " · " +
             (alignment === "circle"
-              ? config.rotary + " ₺"
+              ? config.rotary + " 🪙"
               : alignment === "arc"
                 ? "Çizerken tekerlekle kavisi ayarla"
                 : tabs[road])
@@ -1807,9 +2257,10 @@ function refresh() {
   if (
     coop.active &&
     draft.type === "remove" &&
-    city.board[key(draft.at)]?.owner !== coop.uid
+    city.board[key(draft.at)]?.owner !== coop.uid &&
+    !clearable(city, coop.uid, city.board[key(draft.at)] ?? { ...draft.at, kind: "road", turn: 0, level: 1, progress: 0 })
   ) {
-    tip = onlineText.errors.owner;
+    tip = city.estates ? ui.estateForeign : onlineText.errors.owner;
     el("ok").disabled = true;
     preview(city.board, [draft.at], true, ground(city));
     return;
@@ -1839,13 +2290,15 @@ function refresh() {
       return;
     }
   }
+  const billed = "common" in r ? (r.common ?? 0) : 0;
   if (building(draft.type) && (!r.error || r.error === "funds"))
     suggested = r.board[key(draft.at)];
   el("ok").disabled = !!r.error;
   tip = r.error
     ? (r.error === "flat" && building(draft.type) ? tr.dryLand : ui[r.error]) +
       (r.error === "locked" && building(draft.type)
-        ? personalGate(city, draft.type) >
+        ? !(city.estates && landFor(city, me(), draft.at) === "common") &&
+          personalGate(city, draft.type) >
           residentsOf(city, coop.uid || "local")
           ? " · " + ix.localPeople + " " + personalGate(city, draft.type)
           : " · " + threshold(city, draft.type) + " 👥"
@@ -1870,17 +2323,26 @@ function refresh() {
                   ? garden[draft.sculpt]
                   : ui[tool]) +
       (building(tool) ? " · " + sizeText(tool) : "") +
+      (billed
+        ? " · Ortak bütçe " + (billed < 0 ? "+" : "−") + Math.abs(billed) + " 🪙"
+        : "") +
       " · " +
       (r.cost < 0 ? "+" : "−") +
       Math.abs(r.cost) +
       " 🪙";
+  if (draft.path && !r.error)
+    tip = tabs[road] + "  ·  " + r.cells.length + " birim  ·  " + (billed
+        ? (r.cost ? r.cost + " 🪙 + " : "") + "Ortak bütçe " + billed + " 🪙"
+        : r.cost + " 🪙");
   if (draft.stroke && !r.error) {
     const line = draft.stroke;
     const deg =
       (Math.atan2(line.finish.z - line.start.z, line.finish.x - line.start.x) *
         180) /
       Math.PI;
-    tip = tabs[road] + "  ·  " + Math.round(deg) + "°  ·  " + r.cost + " ₺";
+    tip = tabs[road] + "  ·  " + Math.round(deg) + "°  ·  " + (billed
+        ? (r.cost ? r.cost + " 🪙 + " : "") + "Ortak bütçe " + billed + " 🪙"
+        : r.cost + " 🪙");
     if (alignment === "arc")
       tip += "  ·  Kavis " + Math.round(line.bend * 100) + "%";
   }
@@ -1955,14 +2417,19 @@ function refresh() {
   );
 }
 function choose(k: Tool | "move") {
+  if (claiming) claimLand(false);
   if (panel.open && mode === "catalog") panel.close();
   if (k !== "road") shelf.hide();
   zoning = undefined;
+  stroke = strokeStart = hover = undefined;
+  document.body.classList.remove("zoning");
+  zoneTools.hide();
   if (neighborhoods.active) neighborhoods.stop();
   if (underground || (k !== "move" && view !== "off")) selectMap("off");
   moving = undefined;
   batch = undefined;
   tool = k;
+  paintZones();
   setGrid(k !== "move" && !continuous() && !building(k));
   document.body.classList.remove("surveying");
   el("turn").textContent =
@@ -1981,6 +2448,11 @@ function commit(cmd: Parameters<typeof execute>[1]) {
       return;
     }
     if (cmd.type !== "day") {
+      // The predicted city is drawn at once, so the ghost must not linger.
+      if (!("from" in cmd && cmd.from) && !("batch" in cmd && cmd.batch)) {
+        draft = null;
+        refresh();
+      }
       void coop.play(cmd).then((ok) => {
         play(ok ? cmd.type : "error");
         if (cmd.type === "ward") neighborhoods.result(ok);
@@ -1991,16 +2463,12 @@ function commit(cmd: Parameters<typeof execute>[1]) {
         if (ok) {
           if (("from" in cmd && cmd.from) || ("batch" in cmd && cmd.batch))
             choose("move");
-          draft = null;
-          refresh();
         }
       });
     }
     return;
   }
-  const advanced = execute(city, cmd, "local");
-  const next =
-    cmd.type === "day" && advanced.grid ? develop(advanced) : advanced;
+  const next = execute(city, cmd, "local");
   play(next === city ? "error" : cmd.type);
   if (next === city) {
     if (cmd.type === "ward") neighborhoods.result(false);
@@ -2034,7 +2502,7 @@ function commit(cmd: Parameters<typeof execute>[1]) {
   }
   if (changed)
     cityLayer.track(
-      !reduced.matches && "at" in cmd && !("from" in cmd && cmd.from)
+      "at" in cmd && !("from" in cmd && cmd.from)
         ? city.board
         : undefined,
       next.board,
@@ -2120,6 +2588,25 @@ function propose(e: PointerEvent) {
     (p.x !== anchor.x || p.z !== anchor.z)
   )
     zFirst = Math.abs(p.z - anchor.z) > Math.abs(p.x - anchor.x);
+  let path: number[] | undefined;
+  if (p && anchor && roadStart && hand && continuous()) {
+    const last = scribble.at(-1);
+    if (e.shiftKey) scribble = [roadStart];
+    else if (!last || Math.hypot(rawWorld.x - last.x, rawWorld.z - last.z) > 0.06)
+      scribble.push({ ...rawWorld });
+    const line = [...scribble];
+    // The pointer may rest on an existing street; finish exactly on it.
+    if (line.length > 1 && !e.shiftKey) line.pop();
+    line.push(pointerWorld);
+    if (
+      line.some(
+        (q) => Math.hypot(q.x - roadStart!.x, q.z - roadStart!.z) > 0.45,
+      )
+    )
+      path = encodePath(line);
+  }
+  // A plain click in a shared town still places one ordinary road tile.
+  const shaped = !(hand && coop.active && !path);
   draft =
     p && tool !== "move"
       ? {
@@ -2129,8 +2616,9 @@ function propose(e: PointerEvent) {
           sculpt: tool === "grade" ? sculpt : undefined,
           from: moving,
           at: tool === "road" && alignment === "circle" ? p : (anchor ?? p),
-          alignment: tool === "road" ? alignment : undefined,
-          stroke: continuous()
+          alignment: tool === "road" && shaped ? alignment : undefined,
+          path,
+          stroke: continuous() && !path && shaped
             ? {
                 start: anchor && roadStart ? roadStart : pointerWorld,
                 finish: pointerWorld,
@@ -2146,6 +2634,25 @@ function propose(e: PointerEvent) {
           zFirst,
         }
       : null;
+  // Streets cross water on straight bridges. Follow the main direction there.
+  if (
+    draft?.end &&
+    anchor &&
+    (draft.path || draft.stroke) &&
+    plan(city, draft, coop.uid || "local").error === "traceWater"
+  ) {
+    const { at, end } = draft,
+      wide = Math.abs(end.x - at.x) >= Math.abs(end.z - at.z);
+    const straight: Build = {
+      ...draft,
+      path: undefined,
+      stroke: undefined,
+      alignment: undefined,
+      end: wide ? { x: end.x, z: at.z } : { x: at.x, z: end.z },
+    };
+    const error = plan(city, straight, coop.uid || "local").error;
+    if (!error || error === "funds") draft = straight;
+  }
   refresh();
 }
 
@@ -2177,15 +2684,8 @@ let measureStart = 0,
   frames = 0;
 function render() {
   heat(view, city, report, life.flow);
-  const bg = scene.background;
-  if (walker.active && scene.environment) {
-    scene.background = scene.environment;
-    scene.backgroundIntensity =
-      0.68 * (1 - (0.96 * glass.emissiveIntensity) / 0.74);
-  }
-  renderer.render(scene, walker.active ? walker.camera : camera);
-  if (draft?.stroke || sketch.childNodes.length) sketchPath();
-  scene.background = bg;
+  drawDaylight(scene,walker.active?walker.camera:camera,quality);
+  if (draft?.stroke || draft?.path || sketch.childNodes.length) sketchPath();
   if (meter.hidden) return;
   const now = performance.now();
   if (!measureStart) {
@@ -2384,13 +2884,20 @@ function draw() {
     z + range * Math.cos(angle),
   );
   camera.lookAt(x, 0, z);
+  // A distant near plane keeps road markings from flickering.
+  camera.near = Math.min(2, distance * 0.06);
   camera.updateProjectionMatrix();
   const stretch =
     1 / Math.max(0.29, Math.sin(pitch) - tangent * Math.cos(pitch));
-  const extent = Math.min(41, h * stretch),
-    wide = Math.min(50, w * stretch * Math.sin(pitch));
-  mist.near = distance + Math.min(4, extent * 0.55);
-  mist.far = distance + Math.max(13, extent * 1.8);
+  // Looking along the ground needs a longer view than looking down on it.
+  const low = T.MathUtils.smoothstep(0.6 - pitch, 0, 0.3),
+    reachOut = low * (quality === "low" || handheld ? 18 : 30);
+  const extent = Math.max(reachOut, Math.min(41, h * stretch)),
+    wide = Math.max(reachOut, Math.min(50, w * stretch * Math.sin(pitch)));
+  mist.near = distance + Math.min(4 + reachOut * 0.3, extent * 0.55);
+  mist.far = distance + Math.max(13, extent * (1.8 - low * 0.55));
+  if (!document.body.classList.contains("photo"))
+    parcel.group.visible = pitch > 0.42;
   mist.color.copy(scene.background as T.Color);
   const viewPort = viewport(x, z, wide, extent * 0.747, angle);
   const radius = Math.hypot(wide, extent);
@@ -2405,14 +2912,16 @@ function draw() {
       wide,
       extent * 0.747,
       angle,
-      quality === "ultra" || (quality === "high" && scale > 1.25),
+      quality === "ultra" ||
+        (quality === "high" && scale > 1) ||
+        (quality === "medium" && scale > 1.5),
     ) ||
     changed
   ) {
-    sun.position.set(x - 27, 27, z + 16);
-    sun.target.position.set(x, 0, z);
-    renderer.shadowMap.needsUpdate = true;
-  }
+    placeSun();
+  } else if (Math.hypot(sun.target.position.x - x, sun.target.position.z - z) > 0.6)
+    placeSun();
+  reachSun(radius);
   camera.updateMatrixWorld();
   const boring = tool === "road" && isBore(lift);
   overlay.draw(
@@ -2451,7 +2960,14 @@ function draw() {
       : tr.hint);
   output.classList.toggle("idle", tool === "move" && !t && !tip);
   const item = t ? city.board[key(t)] : undefined;
-  const owner = item?.shared ? civic.public : coop.owner(item?.owner);
+  const lord = t && city.estates ? landlord(city, t) : undefined;
+  const owner = item?.shared
+    ? civic.public
+    : item
+      ? coop.owner(item.owner)
+      : lord
+        ? coop.owner(lord) + " alanı"
+        : "";
   const foreign = coop.active && item?.owner !== coop.uid;
   const name =
     foreign && item ? Object.values(item.names ?? {}).join(" · ") : "";
@@ -2501,7 +3017,11 @@ function draw() {
       node.dataset.calm === "true" ||
       (node.classList.contains("wardLabel") &&
         !neighborhoods.active &&
-        (scale > 0.95 || view !== "off")) ||
+        (scale > 0.95 || view !== "off") &&
+        !(
+          node.classList.contains("lordLabel") &&
+          (view === "owner" || tool !== "move" || zoning !== undefined)
+        )) ||
       !viewPort.includes(point.x, point.z, 6)
     ) {
       if (!node.hidden) node.hidden = true;
@@ -2538,7 +3058,7 @@ function draw() {
       : 20;
     if (node.classList.contains("placeTag")) {
       node.hidden =
-        tool !== "move" ||
+        (tool !== "move" && !node.classList.contains("lordLabel")) ||
         placed.some(
           (r) => Math.abs(r.x - px) < r.w + half && Math.abs(r.y - py) < 32,
         );
@@ -2547,7 +3067,7 @@ function draw() {
     placed.push({ x: px, y: py, w: half });
     node.style.translate = Math.round(px) + "px " + Math.round(py) + "px";
   }
-  dirty = false;
+  dirty = cityLayer.late;
 }
 const walker = walking(
   canvas,
@@ -2658,10 +3178,9 @@ function frame(now: number) {
     const { x, z } = walker.pos;
     const changed = cityLayer.display(viewport(x, z, 15, 11, 0), false);
     if (focus(x, z, 11, 8, 0, quality !== "low") || changed) {
-      sun.position.set(x - 23, 34, z + 10);
-      sun.target.position.set(x, 0, z);
-      renderer.shadowMap.needsUpdate = true;
+      placeSun();
     }
+    reachSun(14);
     updateAir(now);
     haze.color.copy(scene.background as T.Color);
     render();
@@ -2687,7 +3206,7 @@ function frame(now: number) {
   if (keys.has("KeyQ") || keys.has("KeyE")) {
     pitch = T.MathUtils.clamp(
       pitch + dt * (keys.has("KeyE") ? 1 : -1),
-      0.44,
+      lowest,
       1.49,
     );
     dirty = true;
@@ -2714,8 +3233,8 @@ function frame(now: number) {
     !coop.panel.open &&
     !dialog.open &&
     !namesUI.modal.open &&
-    now - lastLife > (reduced.matches ? 5000 : presets[quality].interval);
-  if (cityLayer.progress(now, quality, reduced.matches)) {
+    now - lastLife > presets[quality].interval;
+  if (cityLayer.progress(now, quality, false)) {
     dirty = true;
     renderer.shadowMap.needsUpdate = true;
   }
@@ -2785,6 +3304,10 @@ canvas.onpointerdown = (e) => {
     tap = null;
     return;
   }
+  if (zonePointer(e, "down")) {
+    tap = null;
+    return;
+  }
   if (pointers.size > 1) {
     neighborhoods.cancel();
     document.body.classList.remove("surveying");
@@ -2797,6 +3320,7 @@ canvas.onpointerdown = (e) => {
     zFirst = undefined;
     anchor = pick(e);
     roadStart = anchor && continuous() ? pointerWorld : undefined;
+    scribble = roadStart ? [roadStart] : [];
     document.body.classList.toggle("surveying", !!roadStart);
     propose(e);
   }
@@ -2810,6 +3334,7 @@ canvas.onpointermove = (e) => {
   }
   if (coop.active && coop.ready() && pointers.size < 2 && !(e.buttons & 2))
     coop.signal(pick(e), tool);
+  if (zonePointer(e, "move")) return;
   const prev = pointers.get(e.pointerId);
   if (!prev) {
     if (!batch && tool !== "move" && e.pointerType === "mouse" && !e.buttons)
@@ -2833,17 +3358,18 @@ canvas.onpointermove = (e) => {
       send({ type: "rotate", value: b.angle() - a.angle() });
     }
   } else if (e.buttons & 2) {
-    pitch = T.MathUtils.clamp(pitch + (p.y - prev.y) * 0.004, 0.44, 1.49);
+    pitch = T.MathUtils.clamp(pitch + (p.y - prev.y) * 0.004, lowest, 1.49);
     send({ type: "rotate", value: (p.x - prev.x) * 0.008 });
   } else
     send({
       type: "pan",
       dx: (prev.x - p.x) / unit,
-      dz: (prev.y - p.y) / unit / Math.sin(pitch),
+      dz: (prev.y - p.y) / unit / Math.max(0.36, Math.sin(pitch)),
     });
 };
 canvas.onpointercancel = (e) => {
   if (walker.active) return;
+  stroke = strokeStart = undefined;
   neighborhoods.cancel();
   anchor = draft = null;
   refresh();
@@ -2857,6 +3383,17 @@ canvas.onpointerup = (e) => {
   pointers.delete(e.pointerId);
   if (neighborhoods.dragging) {
     neighborhoods.up(pick(e));
+    return;
+  }
+  if (claiming && tap) {
+    tap = null;
+    const at = pick(e);
+    pickedBlock = at ? blockOf(at) : undefined;
+    paintEstates();
+    return;
+  }
+  if (zonePointer(e, "up")) {
+    tap = null;
     return;
   }
   if (batch) {
@@ -2899,14 +3436,6 @@ canvas.onpointerup = (e) => {
   if (!tap) return;
   tap = null;
   const selected = pick(e);
-  if (zoning !== undefined && selected && soloName && !coop.active) {
-    city = zoneArea(city, selected, zoning);
-    choose("move");
-    saveGame();
-    hud();
-    dirty = true;
-    return;
-  }
   coop.signal(selected, tool, true);
   if (selected) {
     send({ type: "select", ...selected });
@@ -2934,7 +3463,9 @@ function pickRoof(ray: T.Ray, surfaceHit: T.Vector3) {
       continue;
     const h = home(p.kind)
       ? 0.065 + (houseStyles[p.kind][0] + p.level - 1) * 0.29
-      : p.kind === "office"
+      : p.kind === "skyscraper"
+        ? 5.2
+        : p.kind === "office"
         ? 2.51
         : p.kind === "hotel"
           ? 1.87
@@ -2992,7 +3523,8 @@ function pick(e: PointerEvent) {
     if (target) return { x: target.x, z: target.z };
   }
   if (continuous()) {
-    pointerWorld = snapRoad(city.board, { x: v.x, z: v.z });
+    rawWorld = { x: v.x, z: v.z };
+    pointerWorld = snapRoad(city.board, rawWorld);
     const q = parcelIndex(pointerWorld);
     return tile(q.x, q.z, ground(city)) ? q : null;
   }
@@ -3007,6 +3539,7 @@ function pick(e: PointerEvent) {
 
 function rebuild() {
   weatherFX.reset(city.board);
+  if(!handheld)developGround(city.board);
   clearLots(
     new Set([
       ...Object.keys(occupied(city.board)),
@@ -3034,7 +3567,7 @@ cameraBtn.id = "cameraMenu";
 cameraBtn.title = sc.camera;
 cameraBtn.setAttribute("aria-label", sc.camera);
 cameraBtn.innerHTML = symbol("cameraMenu");
-mapBtn.after(cameraBtn);
+el("cameraRail").prepend(cameraBtn);
 const views = document.createElement("dialog");
 views.id = "views";
 const controls = document.createElement("div");
@@ -3097,6 +3630,7 @@ function showViews() {
       try {
         localStorage.setItem("quality", k);
       } catch {}
+      setFilm();
       const shadow = presets[k].shadow;
       renderer.shadowMap.enabled = !!shadow;
       sun.shadow.map?.dispose();
@@ -3114,7 +3648,7 @@ function showViews() {
     setPhoto(true);
   };
   el("lowView").onclick = () => {
-    pitch = 0.44;
+    pitch = 0.23;
     wheel = Math.log(3 / state.scale);
     dirty = true;
     views.close();
@@ -3180,3 +3714,14 @@ function showViews() {
   if (!views.open) views.showModal();
 }
 cameraBtn.onclick = showViews;
+
+// On short screens a chosen card folds its list (see .picked in skin.css);
+// any tab or tool button opens it again.
+document.addEventListener("click", (e) => {
+  const at = e.target as Element | null;
+  if (!at?.closest?.("button")) return;
+  if (at.closest(".roadList, .zoneList, .greenCards, .geometryModes"))
+    document.body.classList.add("picked");
+  else if (at.closest(".roadNav, .greenWays, #tools"))
+    document.body.classList.remove("picked");
+});

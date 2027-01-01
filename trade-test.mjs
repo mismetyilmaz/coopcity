@@ -76,7 +76,9 @@ try {
     );
     await p.screenshot({ path: "trade" + width + ".png" });
     await p.locator("#panel button").first().click();
+    await press("zoning");
     await press("catalog");
+    await press("zoning");
     await press("industry");
     assert.equal(await p.locator(".lotCard").count(), 10);
     await p.screenshot({ path: "plants" + width + ".png" });

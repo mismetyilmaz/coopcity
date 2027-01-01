@@ -40,6 +40,7 @@ export function portable(save: Save) {
     nextAttempt,
     competition,
     localRates,
+    estates,
     history,
     last,
     singleUndo,
@@ -49,7 +50,7 @@ export function portable(save: Save) {
     Object.entries(city.board).map(
       ([
         id,
-        { town, signature, incident, price, owner, contracts, ...piece },
+        { town, signature, incident, price, owner, contracts, by, ...piece },
       ]) => [id, piece],
     ),
   );
@@ -114,6 +115,7 @@ export function restore(raw: string): Save {
     districts: !!c.districts,
     jobs: true,
     production: true,
+    ...(c.sandbox === true ? { sandbox: true } : {}),
     routes: !!c.routes,
   };
   if (c.story !== undefined) {

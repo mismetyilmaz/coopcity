@@ -27,12 +27,30 @@ const trim = "#deded6",
   steel = "#393f42";
 export function residence(
   p: Piece,
-  box: Draw,
+  raw: Draw,
   tree: Tree,
   lod: boolean,
-  gable: (w: number, h: number, d: number, y: number, c: string) => void,
-  insert?: import("./district.ts").Insert,
+  roofEnd: (
+    w: number,
+    h: number,
+    d: number,
+    y: number,
+    c: string,
+    z: number,
+  ) => void,
+  fit?: import("./district.ts").Insert,
 ) {
+  if (p.kind === "shack") {
+    shack(p, raw, tree, lod);
+    return;
+  }
+  // Low houses stand towards the street and leave room for a back garden.
+  const shift = houseStyles[p.kind as keyof typeof houseStyles][0] < 3 ? 0.05 : 0;
+  const box: Draw = (x, y, z, ...rest) => raw(x, y, z + shift, ...rest);
+  const gable = (w: number, h: number, d: number, y: number, c: string) =>
+    roofEnd(w, h, d, y, c, shift);
+  const insert: typeof fit =
+    fit && ((k, x, y, z, ...rest) => fit(k, x, y, z + shift, ...rest));
   const [count, w, d, id] = houseStyles[p.kind as keyof typeof houseStyles];
   const seed = Math.abs(
     Math.imul(p.x, 73856093) ^
@@ -48,16 +66,7 @@ export function residence(
     front = d / 2;
   const bays = high && !lod ? 5 : 3;
   const span = w / bays;
-  // Boundary walls, rear service lane and entrance paths.
-  box(0, 0.039, 0, 0.98, 0.013, 0.98, "#758050");
-  box(0, 0.05, 0.43, 0.2, 0.016, 0.14, "#aaa89f");
-  box(0, 0.05, -0.406, w, 0.016, 0.135, "#998e7f");
-  for (const s of [-1, 1]) {
-    box(0.475 * s, 0.084, -0.014, 0.018, 0.085, 0.93, "#8b8472");
-    box(0.302 * s, 0.084, 0.46, 0.35, 0.094, 0.039, "#425436");
-  }
-  tree(-0.39, 0.05, -0.365, 0.41 + (seed % 5) * 0.05);
-  if (!high) tree(0.385, 0.046, 0.371, 0.31 + (seed % 3) * 0.04);
+  plot(seed, w, high, p.kind, lod, raw, tree);
   box(0, h / 2, 0, w, h, d, seed % 4 === 2 ? "#9f6952" : wall);
   if (!lod) {
     for (const a of [-1, 1]) {
@@ -276,6 +285,9 @@ export function residence(
     box(0, h + rise + 0.008, 0, 0.038, 0.036, d + 0.09, roof);
     box(-0.116, h + rise - 0.026, -0.157, 0.073, 0.258, 0.088, "#886653");
     box(-0.116, h + rise + 0.112, -0.157, 0.089, 0.025, 0.102, steel);
+    if (!lod)
+      for (const z of [-0.18, -0.134])
+        box(-0.116, h + rise + 0.144, z, 0.028, 0.045, 0.028, "#a5603f");
     if (p.kind === "family" || p.kind === "terrace") {
       box(0, level + 0.066, front + 0.075, w * 0.68, 0.022, 0.147, "#d5d3c9");
       box(0, level + 0.165, front + 0.142, w * 0.68, 0.012, 0.015, steel);
@@ -307,4 +319,109 @@ export function residence(
           -pitch,
         );
   }
+}
+
+// Lawn, boundary walls, hedges and a back garden that differs from plot to plot.
+function plot(
+  seed: number,
+  w: number,
+  high: boolean,
+  kind: string,
+  lod: boolean,
+  box: Draw,
+  tree: Tree,
+) {
+  const brickwork = seed % 3 === 0,
+    wall = brickwork ? "#8f5f4a" : seed % 3 === 1 ? "#b9b0a0" : "#d8d3c7",
+    cap = brickwork ? "#b7aa98" : "#8d867a",
+    fence = ["#7c5c41", "#8f7355", "#5f5346", "#a08866"][(seed >>> 3) % 4],
+    hedge = ["#33492a", "#3c5330", "#2c4428"][(seed >>> 5) % 3];
+  box(0, 0.039, 0, 0.98, 0.013, 0.98, ["#54703a", "#5c763c", "#4d6a38"][(seed >>> 2) % 3]);
+  box(0, 0.05, 0.43, 0.2, 0.016, 0.14, "#aaa89f");
+  for (const s of [-1, 1]) {
+    box(0.479 * s, 0.083, 0.17, 0.02, 0.084, 0.62, wall);
+    box(0.479 * s, 0.128, 0.17, 0.028, 0.01, 0.625, cap);
+    box(0.302 * s, 0.07, 0.474, 0.37, 0.058, 0.022, wall);
+    box(0.302 * s, 0.102, 0.474, 0.376, 0.01, 0.03, cap);
+    box(0.302 * s, 0.09, 0.446, 0.34, 0.1, 0.036, hedge);
+  }
+  if (high) {
+    box(0, 0.05, -0.406, w, 0.016, 0.135, "#998e7f");
+    tree(-0.39, 0.05, -0.365, 0.41 + (seed % 5) * 0.05);
+  } else {
+    // Close-boarded fence round the back garden.
+    box(0, 0.108, -0.483, 0.976, 0.128, 0.012, fence);
+    for (const s of [-1, 1]) box(0.482 * s, 0.108, -0.312, 0.012, 0.128, 0.34, fence);
+    if (!lod)
+      for (let i = -4; i <= 4; i++)
+        box(i * 0.119, 0.114, -0.473, 0.012, 0.146, 0.012, "#4f4236");
+    const side = seed & 64 ? 1 : -1;
+    const grand = ["villa", "duplex", "bungalow"].includes(kind);
+    box(0, 0.05, -0.292, w * 0.72, 0.014, 0.075, "#b3a894");
+    if (grand || seed % 5 === 0) {
+      box(-0.1 * side, 0.051, -0.402, 0.44, 0.016, 0.128, "#ddd6c6");
+      box(-0.1 * side, 0.0575, -0.402, 0.39, 0.008, 0.086, "#3aa7c6");
+      if (!lod)
+        for (const i of [0, 1])
+          box((0.215 + i * 0.075) * side, 0.067, -0.395, 0.04, 0.014, 0.1, "#f0ece2");
+    } else {
+      // Shed with a pitched felt roof.
+      box(0.37 * side, 0.118, -0.395, 0.17, 0.15, 0.13, fence);
+      for (const s of [-1, 1])
+        box(0.37 * side + s * 0.047, 0.207, -0.395, 0.112, 0.012, 0.15, "#4b4d4c", -s * 0.42);
+      if (!lod) {
+        box(0.37 * side, 0.105, -0.328, 0.06, 0.11, 0.006, "#4f4236");
+        box(-0.06 * side, 0.056, -0.41, 0.2, 0.014, 0.062, "#5b4331");
+        for (let i = 0; i < 4; i++)
+          box((-0.13 + i * 0.047) * side, 0.074, -0.41, 0.026, 0.03, 0.05, i % 2 ? "#4f7a35" : "#6f8f3b");
+      }
+    }
+    tree(-0.4 * side, 0.05, -0.4, 0.37 + (seed % 5) * 0.05);
+    tree(0.385, 0.046, 0.39, 0.3 + (seed % 3) * 0.04);
+    if (!lod)
+      for (let i = 0; i < 4; i++)
+        tree(0.446 * side, 0.05, -0.28 + i * 0.13, 0.15 + ((seed >>> i) % 4) * 0.014);
+  }
+}
+
+// Self-built house: raw block walls, tin sheets, a water drum and a washing line.
+function shack(p: Piece, box: Draw, tree: Tree, lod: boolean) {
+  const seed = Math.abs(Math.imul(p.x, 83492791) ^ Math.imul(p.z, 19349663)),
+    side = seed & 1 ? 1 : -1;
+  const wall = ["#c98d6b", "#9fb7b2", "#d9c48f", "#b7b2a8", "#c77f72", "#8fa7bd"][(seed >>> 2) % 6],
+    tin = ["#8d8b86", "#9a6a4d", "#6f7f86", "#a39c8f"][(seed >>> 5) % 4],
+    raw = "#a59d92";
+  box(0, 0.039, 0, 0.98, 0.013, 0.98, "#8b7f5d");
+  box(0, 0.05, 0.36, 0.2, 0.012, 0.26, "#a89c86");
+  const w = 0.52,
+    d = 0.5,
+    h = 0.27 + (seed % 3) * 0.02,
+    x = -0.1 * side;
+  box(x, h / 2 + 0.03, -0.02, w, h, d, wall);
+  box(x, h + 0.05, -0.02, w + 0.07, 0.016, d + 0.1, tin, 0.07 * side);
+  // Later extensions, some with a raised second room.
+  box(x + 0.35 * side, 0.135, -0.09, 0.2, 0.21, 0.33, raw);
+  box(x + 0.36 * side, 0.256, -0.09, 0.25, 0.013, 0.39, tin, -0.13 * side);
+  if (p.level > 1 || seed % 3 === 0) {
+    box(x - 0.08 * side, h + 0.17, -0.1, 0.32, 0.23, 0.3, raw);
+    box(x - 0.08 * side, h + 0.3, -0.1, 0.39, 0.015, 0.38, tin, -0.06 * side);
+    box(x - 0.08 * side, h + 0.17, 0.053, 0.1, 0.1, 0.008, "#3c4f57");
+  }
+  box(x - 0.13 * side, 0.135, 0.236, 0.105, 0.2, 0.012, "#5f4836");
+  box(x + 0.1 * side, 0.175, 0.236, 0.13, 0.1, 0.012, "#3c4f57");
+  if (lod) return;
+  box(x + 0.1 * side, 0.233, 0.239, 0.155, 0.014, 0.02, "#e2ddd0");
+  for (let i = -3; i <= 3; i++)
+    box(x + i * 0.082, h + 0.061 + i * 0.0058 * side, -0.02, 0.01, 0.008, d + 0.1, "#77736c", 0.07 * side);
+  // Bricks holding the sheets down, a water tank and an aerial.
+  box(x - 0.16 * side, h + 0.072, 0.1, 0.05, 0.026, 0.03, "#9f5a43");
+  box(x + 0.15 * side, h + 0.11, -0.15, 0.1, 0.1, 0.1, "#3f78a8");
+  box(x + 0.2 * side, h + 0.17, 0.16, 0.006, 0.22, 0.006, "#444");
+  box(x + 0.2 * side, h + 0.27, 0.16, 0.09, 0.005, 0.005, "#444");
+  for (const i of [-0.44, 0.44]) box(i, 0.1, 0.44, 0.02, 0.12, 0.02, "#6b5440");
+  for (const i of [-0.28, 0.28]) box(i, 0.095, 0.44, 0.3, 0.07, 0.01, ["#8a6b4b", "#8d8b86"][(seed >>> 4) % 2]);
+  for (let i = 0; i < 3; i++)
+    box((0.27 + i * 0.07) * side, 0.15, 0.27, 0.05, 0.065, 0.005, ["#d8dde0", "#c75b4a", "#4b79a8"][i]);
+  box(0.34 * side, 0.186, 0.27, 0.24, 0.004, 0.004, "#333");
+  tree(-0.38 * side, 0.05, -0.38, 0.36 + (seed % 4) * 0.05);
 }

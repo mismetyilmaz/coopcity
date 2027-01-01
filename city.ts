@@ -1,5 +1,6 @@
-import { survey, type Stroke } from "./survey.ts";
+import { survey, layPath, validPath, type Stroke } from "./survey.ts";
 import { allowed } from "./boulevard.ts";
+import { landFor, onEstates } from "./estate.ts";
 import { settle, type Story } from "./story.ts";
 import { shop, progression } from "./config.ts";
 import { isTrack, trackFor, boarding } from "./rail.ts";
@@ -61,6 +62,7 @@ export type Build = {
   zFirst?: boolean;
   alignment?: Alignment;
   stroke?: Stroke;
+  path?: number[];
   lift?: Lift;
   widen?: boolean;
   road?: Road;
@@ -80,6 +82,8 @@ export type Piece = Point & {
   span?: Point;
   deck?: Deck;
   shared?: boolean;
+  /** Member who ordered this from the common budget. */
+  by?: string;
   contracts?: string[];
   family?: number;
   arrived?: number;
@@ -110,7 +114,7 @@ export function inside(c: City, p: Point) {
   return p.x >= -b.west && p.x <= b.east && p.z >= -b.north && p.z <= b.south;
 }
 export function offer(c: City, side: Side) {
-  if (c.boulevard) return;
+  if (c.boulevard || c.estates) return;
   if (c.seed !== undefined) {
     const size = bounds(c)[side],
       start = c.seed === 0 ? 14 : config.startArea[side];
@@ -146,8 +150,10 @@ type Change = {
 };
 export type City = {
   zones?: import("./zoning.ts").Zone[];
+  /** When each online member last let private builders in. */
+  raised?: Record<string, number>;
   grid?: import("./infrastructure.ts").Grid;
-  steady?: boolean;
+  steady?: import("./config.ts").Steady;
   gov?: import("./government.ts").Government;
   specialties?: import("./specialty.ts").Specialties;
   pacts?: import("./pacts.ts").Pact[];
@@ -172,6 +178,14 @@ export type City = {
   legacy?: boolean;
   board: Board;
   cuts: Stamp[];
+  /** Free-play town: unlocked catalogue and a large plot. Never used online. */
+  sandbox?: boolean;
+  /** Opening balance of every member in rooms founded on ledger 30. */
+  purse?: number;
+  /** Set only while planning common buildings: everybody's residents count. */
+  townWide?: boolean;
+  /** Member blocks and the common budget of a shared town. */
+  estates?: import("./estate.ts").Estates;
   cash: number;
   day: number;
   peak: number;
@@ -244,7 +258,7 @@ function countOf(board: Board, k: Kind) {
   return counts.get(k) ?? 0;
 }
 export function personalGate(city: City, k: Lot) {
-  if (!city.steady || k === "fund" || joint(k)) return 0;
+  if (city.sandbox || !city.steady || k === "fund" || joint(k)) return 0;
   const d = config.development;
   return plant(k) ? d.plant : shop(k) ? d.shop : service(k) ? d.service : 0;
 }
@@ -261,6 +275,7 @@ export function residentsOf(city: City, owner?: string) {
   );
 }
 export function threshold(city: City, k: Lot) {
+  if (city.sandbox) return 0;
   const base =
     (city.story?.modern
       ? (progression.homes as Partial<Record<Lot, number>>)[k]
@@ -353,6 +368,10 @@ function basePlan(city: City, c: Build, owner?: string) {
       | "same"
       | "locked"
       | "privateLot"
+      | "estateForeign"
+      | "estateCommon"
+      | "estateMixed"
+      | "estateFunds"
       | "area",
   ) => ({ cells, cost, error, board });
   if (!valid(at) || !valid(end)) return result("bounds");
@@ -493,7 +512,9 @@ function basePlan(city: City, c: Build, owner?: string) {
     !c.from &&
     building(type) &&
     personalGate(city, type) &&
-    residentsOf(city, owner) < personalGate(city, type)
+    (city.townWide
+      ? budget(city.board, city.rate).people
+      : residentsOf(city, owner)) < personalGate(city, type)
   )
     return result("locked");
   if (!c.from && building(type) && city.peak < threshold(city, type))
@@ -553,7 +574,7 @@ function basePlan(city: City, c: Build, owner?: string) {
     shape &&
     (c.lift ||
       c.widen ||
-      (c.road && c.road !== "street" && (!c.stroke || shape === "circle")) ||
+      (c.road && c.road !== "street" && ((!c.stroke && !c.path) || shape === "circle")) ||
       !["free", "arc", "circle"].includes(shape))
   )
     return result("bounds");
@@ -618,10 +639,16 @@ function basePlan(city: City, c: Build, owner?: string) {
   }
   if (type === "road") {
     if (shape) {
-      cells = c.stroke
-        ? survey(c.stroke, at, end)
-        : trace(at, end, shape === "arc");
-      if (!cells.length || new Set(cells.map(key)).size !== cells.length)
+      if (c.path && !validPath(c.path)) return result("traceLength");
+      cells = c.path
+        ? layPath(board, c.path, c.road ?? "street")
+        : c.stroke
+          ? survey(c.stroke, at, end)
+          : trace(at, end, shape === "arc");
+      if (
+        !cells.length ||
+        (!c.path && new Set(cells.map(key)).size !== cells.length)
+      )
         return result("traceLength");
       if (cells.some((q) => !valid(q) || valid(q)?.water))
         return result("traceWater");
@@ -632,7 +659,7 @@ function basePlan(city: City, c: Build, owner?: string) {
             p &&
             (p.kind !== "road" ||
               p.span ||
-              (c.stroke ? p.circle : fixed(q) || p.road !== "street"))
+              (c.stroke || c.path ? p.circle : fixed(q) || p.road !== "street"))
           );
         })
       )
@@ -884,7 +911,28 @@ export function plan(
   city: City,
   c: Build,
   owner?: string,
-): ReturnType<typeof basePlan> {
+): ReturnType<typeof basePlan> & { common?: number } {
+  if (city.estates && owner) {
+    // Judge the site first. The bill may go to the common budget instead.
+    const { estates, ...open } = city;
+    const r = onEstates(
+      city,
+      c,
+      owner,
+      plan(
+        {
+          ...open,
+          cash: Number.MAX_SAFE_INTEGER,
+          ...(landFor(city, owner, c.at) === "common" ? { townWide: true } : {}),
+        },
+        c,
+        owner,
+      ),
+    );
+    if (r.error) return r;
+    if (r.common > estates.purse) return { ...r, error: "estateFunds" };
+    return r.cost > city.cash ? { ...r, error: "funds" } : r;
+  }
   const r = checkedPlan(city, c, owner);
   if (
     owner &&
@@ -1155,7 +1203,7 @@ function perform(
       cash: city.cash + last.cost,
     };
   }
-  const { board, cost, error } = plan(city, c, owner);
+  const { board, cost, error, common } = plan(city, c, owner);
   if (!error && home(c.type) && !c.from) {
     const house = board[key(c.at)];
     house.family = identity(
@@ -1176,6 +1224,14 @@ function perform(
     : {
         ...city,
         board,
+        ...(common && city.estates
+          ? {
+              estates: {
+                ...city.estates,
+                purse: city.estates.purse - common,
+              },
+            }
+          : {}),
         peak: Math.max(city.peak, budget(board, city.rate).people),
         cash: city.cash - cost,
         last: { before: city.board, cost, owner },

@@ -49,31 +49,6 @@ body #coop {
   height: 44px;
   font-size: 22px;
 }
-body:has(#move[aria-pressed="true"]) output.property {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  pointer-events: auto;
-  left: 18px;
-  right: auto;
-  transform: none;
-  bottom: 110px;
-  width: 340px;
-  max-width: 94vw;
-  max-height: calc(100dvh - 220px);
-  text-align: left;
-  font-size: 13px;
-  line-height: 1.45;
-  white-space: normal;
-  overflow: auto;
-  overscroll-behavior: contain;
-  box-sizing: border-box;
-  padding: 14px;
-  z-index: 4;
-  overflow-wrap: anywhere;
-}
 #propertyCard {
   width: 100%;
   min-width: 0;
@@ -205,77 +180,6 @@ output.property #editTools button {
   min-height: 54px;
   padding: 8px;
 }
-#panel[data-view="catalog"] {
-  width: 690px;
-}
-#panel .quick {
-  display: grid;
-  grid-template-columns: 1fr auto auto auto;
-}
-#panel .quick input {
-  width: 100%;
-  box-sizing: border-box;
-}
-#panel .lotCard button:first-child {
-  background: var(--wash);
-  color: var(--ink);
-  border: 1px solid var(--line);
-  padding: 10px 8px;
-  text-align: left;
-  align-items: start;
-}
-#panel .lotCard button:first-child div {
-  padding: 0 32px 0 0;
-  font-size: 14px;
-}
-#panel .lotCard em {
-  font-size: 12px;
-  white-space: normal;
-}
-#panel .lotCard button:first-child:disabled {
-  background: #f1eee7;
-  color: #645f53;
-  opacity: 1;
-}
-#panel .lotCard button:first-child:not(:disabled):hover {
-  border-color: var(--leaf);
-  background: #dfefdb;
-}
-#panel .lots button.star {
-  width: 44px;
-  height: 44px;
-}
-@media (max-width: 700px) {
-  #panel .quick {
-    grid-template-columns: repeat(3, 1fr);
-  }
-  #panel .quick input {
-    grid-column: 1/-1;
-  }
-  #panel .quick button {
-    padding: 2px;
-    font-size: 12px;
-  }
-  body:has(#move[aria-pressed="true"]) output.property {
-    left: 3vw;
-    width: 94vw;
-    bottom: 90px;
-    max-height: 45dvh;
-    padding: 10px;
-  }
-}
-@media (max-height: 510px) {
-  body:has(#move[aria-pressed="true"]) output.property {
-    left: 8px;
-    bottom: 73px;
-    width: min(340px, 46vw);
-    max-height: calc(100dvh - 143px);
-    padding: 8px;
-  }
-  #panel[data-view="catalog"] .lots {
-    max-height: none;
-  }
-}
 dialog .heading button {
   color: var(--ink);
 }
@@ -328,43 +232,9 @@ body:has(#move[aria-pressed="true"]) output.property button {
 #coop .heading {
   margin-bottom: 0;
 }
-#panel .lots button.star {
-  padding: 4px;
-  justify-content: center;
-  align-items: center;
-}
-#panel .lotCard button:first-child div {
-  line-height: 1.35;
-}
-@media (min-width: 701px) and (min-height: 511px) {
-  body:has(#move[aria-pressed="true"]) output.property {
-    width: 362px;
-  }
-}
 @media (max-height: 510px) {
   #coop #roomTabs {
     position: static;
-  }
-  body:has(#move[aria-pressed="true"]) output.property {
-    top: auto;
-  }
-}
-@media (max-height: 510px) and (min-width: 740px) {
-  body #stats {
-    left: 50%;
-    top: 10px;
-  }
-}
-@media (max-height: 510px) and (max-width: 630px) {
-  body:has(#move[aria-pressed="true"]) output.property {
-    left: auto;
-    right: 65px;
-    width: calc(100vw - 180px);
-  }
-}
-@media (min-height: 511px) and (max-width: 900px) {
-  body:has(#move[aria-pressed="true"]) output.property {
-    max-height: min(45dvh, calc(100dvh - 265px));
   }
 }
 #walkPad,

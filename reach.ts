@@ -8,6 +8,15 @@ export function range(k: string) {
   return service(k) || shop(k) ? config.walkRange[k] : 0;
 }
 
+// Only for finished snapshots: the lookup remembers every answer.
+export function linked(board: Board) {
+  const known = new Map<Piece, Piece[]>();
+  return (p: Piece) => {
+    let next = known.get(p);
+    if (!next) known.set(p, (next = links(board, p)));
+    return next;
+  };
+}
 // Pedestrians can walk either way, but only across actual street connections.
 // All road entrances along the lot perimeter have distance zero.
 export function walk(
@@ -15,6 +24,7 @@ export function walk(
   sources: Piece[],
   limit: number,
   active: ReadonlySet<string>,
+  near: (p: Piece) => Piece[] = (p) => links(board, p),
 ) {
   const distance = new Map<string, number>(),
     queue: Piece[] = [];
@@ -34,7 +44,7 @@ export function walk(
   for (let i = 0; i < queue.length; i++) {
     const p = queue[i],
       n = distance.get((p.deck ? "^" : "") + key(p))!;
-    if (n < limit) for (const q of links(board, p)) visit(q, n + 1);
+    if (n < limit) for (const q of near(p)) visit(q, n + 1);
   }
   for (const id of distance.keys()) if (id.startsWith("^")) distance.delete(id);
   return distance;
@@ -66,8 +76,9 @@ export function served(board: Board, active: ReadonlySet<string>) {
     if (!groups.has(p.kind)) groups.set(p.kind, []);
     groups.get(p.kind)!.push(p);
   }
+  const near = linked(board);
   for (const [kind, sources] of groups) {
-    for (const id of walk(board, sources, range(kind), active).keys()) {
+    for (const id of walk(board, sources, range(kind), active, near).keys()) {
       const road = board[id];
       if (road.kind === "bridge") continue;
       for (const q of adjacent(road)) {

@@ -17,10 +17,12 @@ try {
   await click("newCity");
   await p.fill("#soloTitle", "Sahil");
   await click("startCity");
+  await click("zoning");
   await click("catalog");
   await click("lot-house");
   const u = (760 / 12) * 0.65;
   await p.mouse.click(600 + 1.5 * u, 380 + 2.7 * 0.747 * u);
+  await click("zoning");
   await click("catalog");
   await click("density-1");
   assert.match(await p.innerText("#lot-terrace"), /2×1/);

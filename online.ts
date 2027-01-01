@@ -19,6 +19,8 @@ import { view, funded, type Room, type Command, type Action } from "./room";
 import type { City, Point } from "./city";
 import { lots, rearOffer } from "./boulevard";
 import { avenue, rearText } from "./tr";
+import { blockMiddle, blocksOf } from "./estate";
+import { estatePanel } from "./estate-ui";
 import type { connect } from "./firebase-client";
 
 export function online(
@@ -27,7 +29,8 @@ export function online(
   redraw: () => void,
   selected: () => Point | null,
   focus: (p: Point) => void,
-  solo: (title: string, save?: Save) => void,
+  claim: () => void,
+  solo: (title: string, save?: Save, sandbox?: boolean) => void,
 ) {
   const panel = document.createElement("dialog"),
     button = document.createElement("button"),
@@ -86,21 +89,26 @@ export function online(
         : t.errors.network,
     );
   }
+  let waiting = 0,
+    queue: Promise<unknown> = Promise.resolve();
   async function act(action: Action) {
     if (!room || !client) return false;
-    if (busy) {
+    // Keep quick successive moves in order instead of rejecting them.
+    if (action.type === "tick" ? waiting : waiting >= 16) {
       if (action.type !== "tick") note(t.wait);
       return false;
     }
-    busy = true;
+    waiting++;
+    const job = queue.then(() => client!.send(action));
+    queue = job.catch(() => {});
     try {
-      await client.send(action);
+      await job;
       return true;
     } catch (e) {
       error(e);
       return false;
     } finally {
-      busy = false;
+      waiting--;
     }
   }
   const header =
@@ -132,7 +140,10 @@ export function online(
       client.listen(
         (r) => {
           const first = !room,
-            change = first || r.rev !== room?.rev,
+            change =
+              first ||
+              r.rev !== room?.rev ||
+              r.city.board !== room?.city.board,
             day = r.city.day !== room?.city.day;
           const msg = r.log.at(-1);
           if (
@@ -259,6 +270,17 @@ export function online(
             update(view(r, uid), change || day);
           money = r.players[uid].cash;
           paint();
+          if (!r.city.estates && !r.city.boulevard && !r.city.legacy && !opened) {
+            opened = true;
+            void act({ type: "estate", op: "start" });
+          } else if (r.city.estates && !welcomed) {
+            welcomed = true;
+            // A newcomer first picks land, then builds.
+            if (!blocksOf(r.city, uid).length) {
+              panel.close();
+              claim();
+            }
+          }
         },
         (id, point, tool, time) => {
           if (
@@ -298,7 +320,9 @@ export function online(
       busy = false;
     }
   }
-  let money = -1;
+  let money = -1,
+    opened = false,
+    welcomed = false;
   function line(r: Room, m: Room["log"][number]) {
     return (
       r.players[m.uid].name +
@@ -330,7 +354,7 @@ export function online(
     panel.innerHTML =
       header +
       `<div class="account" id="roomTabs">${ix.pages.map((label, i) => '<button id="pane' + i + '">' + label + "</button>").join("")}</div>
-      <div class="account" data-pane="0"><div id="boulevardMap"></div><details id="government" hidden></details><details id="specialties" hidden></details><details id="diplomacy" hidden></details><details id="jointMenu"><summary>${civic.title} · ${civic.landTitle}</summary><div id="council"></div></details>
+      <div class="account" data-pane="0"><div id="estateBox" hidden></div><div id="boulevardMap"></div><details id="government" hidden></details><details id="specialties" hidden></details><details id="diplomacy" hidden></details><details id="jointMenu"><summary>${civic.title} · ${civic.landTitle}</summary><div id="council"></div></details>
  </div><div class="account" data-pane="1"><div class="pair"><input id="invite" readonly><button id="copy">${t.copy}</button></div>
  <h3>${t.players}</h3><div id="players"></div>
  </div><div class="account" data-pane="2"><h3>🏛 ${t.fund}</h3><div id="needFund"><p>${t.price}</p><button id="buildFund">${t.build} · ${config.fund} 🪙</button></div>
@@ -493,8 +517,30 @@ export function online(
     });
   }
   function paint() {
-    if (!room) return;
+    if (!room || !panel.open) return;
     plots(room);
+    estatePanel(
+      get("estateBox"),
+      view(room, uid),
+      uid,
+      Object.entries(room.players).map(([id, p]) => [id, p.name]),
+      act,
+      () => {
+        panel.close();
+        claim();
+      },
+      (owner) =>
+        void act({
+          type: "chat",
+          text: "🔑 " + room!.players[owner].name + ", alanında yapı kurmam için izin verir misin?",
+        }).then((ok) => ok && note("İzin isteğin sohbete yazıldı.")),
+      (p) => {
+        panel.close();
+        choose("move");
+        focus(p);
+      },
+      blockMiddle,
+    );
     municipalPanel(get("government"), room, uid, act, (p) => {
       panel.close();
       choose("move");
@@ -570,6 +616,23 @@ export function online(
     incident: (action: import("./incidents").IncidentAction) => act(action),
     pricing: (at: Point, price: import("./config").Rate) =>
       act({ type: "pricing", at: { x: at.x, z: at.z }, price }),
+    zone: (use: number, cells: number[]) => act({ type: "zone", use, cells }),
+    /** Background growth: a lost race is normal and stays silent. */
+    async develop() {
+      if (!room || !client || waiting) return false;
+      waiting++;
+      const job = queue.then(() => client!.send({ type: "develop" }));
+      queue = job.catch(() => {});
+      try {
+        await job;
+        return true;
+      } catch {
+        return false;
+      } finally {
+        waiting--;
+      }
+    },
+    estate: (action: import("./estate").EstateAction) => act(action),
     grow: (tier: number, price: number) => act({ type: "grow", tier, price }),
     get council() {
       return room?.council;

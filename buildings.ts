@@ -1,6 +1,8 @@
 import { roads as specs, carFree } from "./config.ts";
-import { smoothPoint, sampleEdge } from "./alignment.ts";
+import { onAsphalt, smoothPoint, sampleEdge } from "./alignment.ts";
+import {frontageModel} from "./frontage-model.ts";
 import { streetPose } from "./survey.ts";
+import { photoRoofs, photoWalls } from "./detail.ts";
 import { shells, enamel } from "./fleet-model.ts";
 import { blockMaterial, cityBlock, streetSeed } from "./blocks.ts";
 import { catalog, paving, brick, interiorLighting } from "./district.ts";
@@ -39,6 +41,8 @@ import {
 } from "./streets.ts";
 import { elevation, type Cuts } from "./world.ts";
 import { workshop } from "./workshop.ts";
+import { streetMesh, surfaced } from "./street-mesh.ts";
+import { streetMaterial } from "./street-material.ts";
 import { plant, shop } from "./config.ts";
 
 import { entry, frontage } from "./network.ts";
@@ -94,6 +98,7 @@ function roadBox(w: number, d: number, steps: number) {
   if (!shapes.has(id)) shapes.set(id, new T.BoxGeometry(1, 1, 1, nx, 1, nz));
   return shapes.get(id)!;
 }
+const parkable = [0, 1, 2, 4];
 export function layer(scene: T.Scene, ghost = false, highlight = false) {
   const mat = new T.MeshStandardMaterial({
     map: ghost ? null : masonry,
@@ -111,6 +116,12 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
     bumpScale: 0.005,
     roughness: 0.81,
   });
+  if (!ghost && typeof document !== "undefined") {
+    mat.map = null;
+    photoWalls(mat);
+    tileMat.map = tileMat.bumpMap = null;
+    photoRoofs(tileMat);
+  }
   const roadMat = mat.clone();
   roadMat.map = null;
   roadMat.vertexColors = true;
@@ -137,7 +148,7 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
         );
     };
   }
-  let roads: T.Mesh | undefined;
+  let roads: T.Mesh | undefined, streets: T.Mesh | undefined;
   const lettering = ghost ? null : shopSigns(scene);
   const meshes: T.InstancedMesh[] = [];
   return (
@@ -154,6 +165,14 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
       roads.geometry.dispose();
       roads = undefined;
     }
+    if (streets) {
+      scene.remove(streets);
+      streets.geometry.dispose();
+      streets = undefined;
+    }
+    const way: number[] = [],
+      wayNormal: number[] = [],
+      wayLane: number[] = [];
     const vertices: number[] = [],
       tints: number[] = [],
       indices: number[] = [];
@@ -216,11 +235,11 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
       const pose =
         piece && building(piece.kind)
           ? streetPose(board, piece, turn, width, depth)
-          : { angle: (turn * Math.PI) / 2, scale: 1, clearance: 0 };
+          : { angle: (turn * Math.PI) / 2, scale: 1, clearance: 0,offset:0 };
       const root = new T.Matrix4()
         .makeRotationY(pose.angle)
         .scale(new T.Vector3(pose.scale, 0.32 + 0.68 * pose.scale, pose.scale))
-        .setPosition(origin.x, piece?.kind === "bridge" ? 0 : pad, origin.z);
+        .setPosition(origin.x+Math.sin(pose.angle)*pose.offset, piece?.kind === "bridge" ? 0 : pad, origin.z+Math.cos(pose.angle)*pose.offset);
       function tree(x: number, y: number, z: number, size: number) {
         if (ghost) return;
         const at = new T.Vector3(x, y, z).applyMatrix4(root);
@@ -246,7 +265,7 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
                 "#e8edd4",
                 "#becda8",
                 "#bccbbf",
-                "#f4e1af",
+                "#cfdcae",
                 "#ced7ac",
                 "#a9c4a6",
               ][(seed >>> 9) % 6],
@@ -502,7 +521,44 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
       }
       const insert = ghost || simple ? undefined : kit.attach(root);
       if (piece.kind === "road") {
-        pavement(piece, board, box);
+        if (ghost || !surfaced(piece)) pavement(piece, board, box);
+        else
+          streetMesh(
+            board,
+            piece,
+            (a, b, c, kind, half, n = [0, 1, 0]) => {
+              const wa = height(a[0], a[1]) + a[2],
+                wb = height(b[0], b[1]) + b[2],
+                wc = height(c[0], c[1]) + c[2];
+              // Keep the outward side in front whatever order the outline used.
+              let nx = (wb - wa) * (c[1] - a[1]) - (b[1] - a[1]) * (wc - wa),
+                ny = (b[1] - a[1]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[1] - a[1]),
+                nz = (b[0] - a[0]) * (wc - wa) - (wb - wa) * (c[0] - a[0]);
+              const size = Math.hypot(nx, ny, nz);
+              if (size < 1e-9) return;
+              const flip = nx * n[0] + ny * n[1] + nz * n[2] < 0;
+              const order = flip ? [a, c, b] : [a, b, c],
+                tall = flip ? [wa, wc, wb] : [wa, wb, wc];
+              if (bend && n[1] === 1) {
+                const s = (flip ? -1 : 1) / size;
+                nx *= s;
+                ny *= s;
+                nz *= s;
+              } else {
+                const s = Math.hypot(n[0], n[1], n[2]);
+                nx = n[0] / s;
+                ny = n[1] / s;
+                nz = n[2] / s;
+              }
+              order.forEach((v, i) => {
+                way.push(v[0], tall[i], v[1]);
+                wayNormal.push(nx, ny, nz);
+                wayLane.push(kind, v[3], half);
+              });
+            },
+            bend,
+            simple,
+          );
         if (piece.trace && !ghost && !piece.circle && !carFree(piece.road)) {
           const ns = links(board, piece),
             seed = streetSeed(p);
@@ -518,13 +574,14 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
             for (const sign of [-1, 1]) {
               const x = sample.x - p.x - sample.dz * (edge + 0.071) * sign,
                 z = sample.z - p.z + sample.dx * (edge + 0.071) * sign;
+              if (onAsphalt(board, { x: p.x + x, z: p.z + z })) continue;
               const y = height(p.x + x, p.z + z) - base;
               if (
                 piece.road === "grove" ||
                 (seed + (sign === 1 ? 1 : 0)) % 4 === 1
               ) {
                 tree(x, y + 0.065, z, 0.53 + (seed % 4) * 0.058);
-              } else if (!simple && (seed + sign) % 4 === 0) {
+              } else if (!simple && sign === 1 && seed % 2 === 1) {
                 shape("drum", x, y + 0.363, z, 0.015, 0.616, 0.015, "#4b5257");
                 box(
                   x + sample.dz * 0.084 * sign,
@@ -554,7 +611,7 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
                 sign === 1 &&
                 seed % 3 === 1
               ) {
-                parked[seed % 3].push([
+                parked[parkable[seed % 4]].push([
                   new T.Matrix4()
                     .makeRotationY(heading)
                     .scale(new T.Vector3(0.75, 0.76, 0.688))
@@ -587,7 +644,7 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
               ];
               const seed = streetSeed(p),
                 side = seed % 2 ? 1 : -1;
-              parked[(seed >>> 6) % 3].push([
+              parked[parkable[(seed >>> 6) % 4]].push([
                 new T.Matrix4()
                   .makeRotationY(
                     (vertical ? -Math.PI / 2 : 0) + (side < 0 ? Math.PI : 0),
@@ -873,6 +930,8 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
       } else if (
         [
           "office",
+          "bureau",
+          "skyscraper",
           "hotel",
           "flats",
           "loft",
@@ -897,7 +956,9 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
         ].includes(piece.kind) &&
           streetSeed(p) % 3 !== 0)
       ) {
-        cityBlock(
+        const modern= ["office","bureau","skyscraper","hotel","tower","residence"].includes(piece.kind)||(["flats","studio","loft","mansion"].includes(piece.kind)&&streetSeed(p)%3!==0);
+        const model=modern?frontageModel:cityBlock;
+        model(
           piece,
           box,
           tree,
@@ -923,7 +984,7 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
           !simple &&
           shop(piece.kind) &&
           piece.kind !== "hotel" &&
-          piece.kind !== "office"
+          !["office", "bureau", "skyscraper"].includes(piece.kind)
         )
           lettering?.add(piece.kind, root);
       } else if (plant(piece.kind)) {
@@ -968,11 +1029,11 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
           box,
           tree,
           simple,
-          (w, h, d, y, c) =>
+          (w, h, d, y, c, z) =>
             gables.push([
               new T.Matrix4()
                 .makeScale(w, h, d)
-                .setPosition(0, y, 0)
+                .setPosition(0, y, z)
                 .premultiply(root),
               ghost ? shade : c,
             ]),
@@ -1040,6 +1101,18 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
       roads.castShadow = roads.receiveShadow = !ghost;
       roads.renderOrder = ghost ? 10 : 0;
       scene.add(roads);
+    }
+    if (way.length) {
+      const g = new T.BufferGeometry();
+      g.setAttribute("position", new T.Float32BufferAttribute(way, 3));
+      g.setAttribute("normal", new T.Float32BufferAttribute(wayNormal, 3));
+      g.setAttribute("lane", new T.Float32BufferAttribute(wayLane, 3));
+      streets = new T.Mesh(
+        g,
+        typeof document === "undefined" ? roadMat : streetMaterial(),
+      );
+      streets.receiveShadow = true;
+      scene.add(streets);
     }
     lettering?.finish();
     kit.flush(scene, meshes);

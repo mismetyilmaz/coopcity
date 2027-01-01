@@ -4,6 +4,9 @@ export const config = {
   viaduct: 40,
   tunnel: 66,
   cash: 2000,
+  openingCash: 25000,
+  sandboxCash: 1000000,
+  sandboxArea: { west: 50, east: 50, north: 50, south: 50 },
   previousCash: 450,
   milestones: {
     middle: 32,
@@ -74,6 +77,8 @@ export const config = {
     bank: 26,
     gym: 27,
     office: 39,
+    bureau: 24,
+    skyscraper: 60,
     hotel: 48,
     cinema: 46,
     furniture: 47,
@@ -98,6 +103,7 @@ export const config = {
   bridge: 40,
   refund: 0.5,
   daySeconds: 600,
+  streetUpkeep: 0.5,
   oldDaySeconds: 30,
   development: { shop: 12, service: 16, plant: 24 },
   house: 100,
@@ -182,6 +188,9 @@ export const config = {
   vet: 320,
   bike: 200,
   office: 1200,
+  bureau: 340,
+  skyscraper: 3600,
+  shack: 60,
   grade: 20,
   shops: {
     market: { tax: 16, unlock: 0 },
@@ -208,6 +217,8 @@ export const config = {
     vet: { tax: 29, unlock: 8 },
     bike: { tax: 19, unlock: 4 },
     office: { tax: 110, unlock: 40 },
+    bureau: { tax: 38, unlock: 24 },
+    skyscraper: { tax: 290, unlock: 180 },
   },
   homes: {
     cabin: { tax: 19, people: 4, unlock: 0 },
@@ -225,6 +236,7 @@ export const config = {
     house: { tax: 15, people: 4, unlock: 0 },
     family: { tax: 35, people: 8, unlock: 8 },
     flats: { tax: 80, people: 20, unlock: 32 },
+    shack: { tax: 8, people: 6, unlock: 0 },
   },
   services: {
     plaza: { unlock: 0, bonus: 10, fee: 0, radius: 24 },
@@ -279,6 +291,8 @@ export const lots = {
   ...config.services,
   ...config.shops,
 };
+/** Private builders raise these on zoned land. They have no catalogue card. */
+export const zonedOnly = new Set<string>(["shack", "bureau", "skyscraper"]);
 export type Rate = keyof typeof config.rates;
 export type Lot = keyof typeof lots;
 export const building = (k: string): k is Lot => Object.hasOwn(lots, k);
@@ -319,11 +333,20 @@ export function upgradeCost(from: Road, to: Road) {
   return b.cost - a.cost;
 }
 
+/** 2 = rebalanced economy for towns founded since 7.0 */
+export type Steady = boolean | 2;
 export function price(
   k: Lot | "road" | "bridge" | "grade",
   legacy = false,
-  steady = false,
+  steady: Steady = false,
 ) {
+  // Towns founded on economy 2 recover an investment within a few dozen days.
+  // Older online ledgers replay with the prices they were written under.
+  if (steady === 2 && k !== "fund" && !joint(k)) {
+    if (shop(k)) return Math.max(380, Math.round(config[k] * 2));
+    if (plant(k)) return Math.round(config[k] * 2);
+    if (service(k)) return Math.max(420, Math.round(config[k] * 1.6));
+  }
   if (steady && k !== "fund" && !joint(k)) {
     if (shop(k)) return Math.max(850, config[k] * 4);
     if (plant(k)) return Math.max(1600, config[k] * 4);

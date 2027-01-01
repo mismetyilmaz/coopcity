@@ -58,6 +58,7 @@ export const houseStyles = {
   residence: [5, 0.81, 0.72, 12],
   tower: [7, 0.74, 0.66, 13],
   chalet: [2, 0.69, 0.62, 14],
+  shack: [1, 0.64, 0.54, 15],
 };
 export function commercial(
   k: Lot,

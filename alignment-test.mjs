@@ -37,7 +37,8 @@ try {
     {
       city,
       title: "Yolçatı",
-      camera: { ...start, x: 7, z: 0, angle: 0, scale },
+      // The open road shelf covers the lower part of the map.
+      camera: { ...start, x: 7, z: 2, angle: 0, scale },
     },
   );
   await p.goto(process.env.CITY_URL || "http://127.0.0.1:4181");
@@ -55,7 +56,7 @@ try {
       Math.max(width / 23, height / 16, Math.min(width, height) / 12) * scale;
     const point = (a, b) => ({
       x: width / 2 + a * u,
-      y: height / 2 + b * u * 0.7474,
+      y: height / 2 + (b - 2) * u * 0.7474,
     });
     const check = () =>
       p.evaluate(() => JSON.parse(localStorage.solo45).city.board);

@@ -373,6 +373,21 @@ export function streetLife(scene: T.Scene) {
     }),
     320,
   );
+  // Fade headlights with distance instead of painting solid bars on the road.
+  beams.material.onBeforeCompile = (s) => {
+    s.vertexShader =
+      "varying vec2 beamUV;\n" +
+      s.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\n beamUV=uv;",
+      );
+    s.fragmentShader =
+      "varying vec2 beamUV;\n" +
+      s.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        "float side=abs(beamUV.y-.5)*2./(.35+.65*beamUV.x);\n diffuseColor.a*=pow(1.-beamUV.x,1.4)*pow(max(0.,1.-side),1.3);\n#include <opaque_fragment>",
+      );
+  };
   for (const mesh of [covers, beams]) {
     mesh.frustumCulled = false;
     mesh.count = 0;
@@ -384,8 +399,8 @@ export function streetLife(scene: T.Scene) {
     for (const s of [-1, 1]) {
       if (beams.material.opacity > 0.01 && beams.count < 320) {
         work
-          .makeScale(0.335, 1, 0.081)
-          .setPosition(0.36, 0.042, 0.052 * s)
+          .makeScale(0.95, 1, 0.34)
+          .setPosition(0.66, 0.05, 0.045 * s)
           .premultiply(moving);
         beams.setMatrixAt(beams.count++, work);
       }
@@ -684,32 +699,12 @@ export function streetLife(scene: T.Scene) {
         moving.scale(new T.Vector3(1, 1, 0.8));
         const bus = trip.bus,
           c = bus.line.color;
-        cube(0, 0.12, 0, 0.59, 0.16, 0.204, c);
-        cube(0, 0.225, 0, 0.574, 0.108, 0.197, "#203a4a");
-        cube(0, 0.29, 0, 0.59, 0.033, 0.21, "#fff3cf");
-        cube(-0.09, 0.316, 0, 0.195, 0.026, 0.136, c);
-        cube(0.29, 0.237, 0, 0.012, 0.033, 0.119, "#ffce57");
-        for (const s of [-1, 1]) {
-          for (const a of [-0.19, 0.19]) {
-            cube(a, 0.052, s * 0.095, 0.089, 0.098, 0.039, "#263238");
-            cube(a, 0.052, s * 0.118, 0.044, 0.043, 0.01, "#d5e0df");
-          }
-          for (let j = 0; j < 6; j++) {
-            cube(-0.22 + j * 0.084, 0.224, s * 0.1, 0.013, 0.108, 0.01, c);
-            if (j < bus.onboard)
-              cube(
-                -0.182 + j * 0.084,
-                0.218,
-                s * 0.102,
-                0.041,
-                0.046,
-                0.01,
-                "#ffd3a6",
-              );
-          }
-          cube(0.218, 0.159, s * 0.103, 0.071, 0.217, 0.012, "#203a4a");
-          cube(0.295, 0.099, s * 0.067, 0.01, 0.04, 0.038, "#fff9bd");
-        }
+        // The line colour paints the body; passengers show behind the glass.
+        moving.scale(new T.Vector3(0.84, 1.2, 1.28));
+        fleetModels.add(5, moving, c);
+        for (const s of [-1, 1])
+          for (let j = 0; j < Math.min(6, bus.onboard); j++)
+            cube(-0.27 + j * 0.088, 0.125, s * 0.0805, 0.03, 0.03, 0.004, "#ffd3a6");
         continue;
       }
       if (bike) {
@@ -759,7 +754,7 @@ export function streetLife(scene: T.Scene) {
             ["#456475", "#c8c8c0", "#567462", "#a98455", "#7f4142"][style % 5],
             3,
           );
-        } else car(paint, style % 3);
+        } else car(paint, [0, 2, 1, 0, 4, 2, 0][style % 7]);
       }
     }
     for (const bus of buses)

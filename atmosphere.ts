@@ -6,6 +6,8 @@ import type { Quality } from "./graphics.ts";
 import { hash, surface, type Cuts } from "./world.ts";
 import { roads } from "./config.ts";
 import { links } from "./streets.ts";
+import { onAsphalt, sampleEdge, smoothPoint } from "./alignment.ts";
+import { streetSeed } from "./blocks.ts";
 
 import { key } from "./network.ts";
 export function atmosphere(scene: T.Scene) {
@@ -29,9 +31,9 @@ export function atmosphere(scene: T.Scene) {
     140,
   );
   const halos = new T.InstancedMesh(
-    new T.CircleGeometry(0.69, 16).rotateX(-Math.PI / 2),
+    new T.CircleGeometry(1.45, 24).rotateX(-Math.PI / 2),
     new T.MeshBasicMaterial({
-      color: "#ffcf62",
+      color: "#ffb765",
       transparent: true,
       blending: T.AdditiveBlending,
       depthWrite: false,
@@ -88,7 +90,7 @@ export function atmosphere(scene: T.Scene) {
     hash(i, 7, 598),
   ]);
   let signals: Board[string][] = [];
-  let lamps: Point[] = [];
+  let lamps: (Point & { mast?: boolean })[] = [];
   function reset(board: Board) {
     lamps = [];
     signals = [];
@@ -99,15 +101,43 @@ export function atmosphere(scene: T.Scene) {
 
       if (
         p.kind !== "road" ||
-        p.trace ||
         p.circle ||
         p.deck ||
         p.road === "cycle" ||
         p.road === "walkway" ||
-        (p.x + p.z) % 2 !== 0
+        (!p.trace && (p.x + p.z) % 2 !== 0)
       )
         continue;
       const near = links(board, p);
+      if (p.trace && near.length === 2) {
+        const a = near[0].trace ?? near[0],
+          b = near[1].trace ?? near[1],
+          n = Math.hypot(b.x - a.x, b.z - a.z) || 1,
+          r = roads[p.road ?? "street"].width / 2 - 0.104;
+        // The mast itself belongs to the street model in buildings.ts.
+        // Only the left kerb carries masts; the other side has trees.
+        const foot = smoothPoint(
+            sampleEdge(p, near[0], 0.5),
+            p.trace,
+            sampleEdge(p, near[1], 0.5),
+            0.5,
+          ),
+          kerb = roads[p.road ?? "street"].width / 2 + 0.071;
+        if (
+          p.road !== "grove" &&
+          streetSeed(p) % 2 === 1 &&
+          !onAsphalt(board, {
+            x: foot.x - foot.dz * kerb,
+            z: foot.z + foot.dx * kerb,
+          })
+        )
+          lamps.push({
+            x: p.trace.x - ((b.z - a.z) / n) * r,
+            z: p.trace.z + ((b.x - a.x) / n) * r,
+            mast: true,
+          });
+        continue;
+      }
       if (
         near.length !== 2 ||
         (near[0].x !== near[1].x && near[0].z !== near[1].z)
@@ -136,7 +166,7 @@ export function atmosphere(scene: T.Scene) {
       night = c.night;
     solid.count = flakes.count = bulbs.count = halos.count = 0;
     if (gov?.site) trucks(gov, t, cuts, box);
-    halos.material.opacity = night * 0.72;
+    halos.material.opacity = night * 0.2;
     for (const p of signals) {
       const { x, z } = p,
         y = surface(x, z, cuts) + 1.15;
@@ -209,9 +239,10 @@ export function atmosphere(scene: T.Scene) {
       if (bulbs.count >= (low ? 26 : 135)) break;
       const { x, z } = p,
         h = surface(x, z, cuts),
-        placed = "decor" in p;
+        placed = "decor" in p,
+        mast = p.mast;
       const y = h + (placed ? 1.06 : 0.606);
-      if (!placed) {
+      if (!placed && !mast) {
         box(x, h + 0.332, z, 0.015, 0.59, 0.015, "#465056");
         box(x, y + 0.045, z, 0.098, 0.019, 0.098, "#34404b");
         box(x, y - 0.043, z, 0.074, 0.017, 0.074, "#36414b");
@@ -220,9 +251,9 @@ export function atmosphere(scene: T.Scene) {
         bulbs.count++,
         temp
           .makeScale(
-            placed ? 1.8 : 0.53,
-            placed ? 1.9 : 0.61,
-            placed ? 1.8 : 0.53,
+            mast ? 0.3 : placed ? 1.8 : 0.53,
+            mast ? 0.16 : placed ? 1.9 : 0.61,
+            mast ? 0.3 : placed ? 1.8 : 0.53,
           )
           .setPosition(x, y, z),
       );

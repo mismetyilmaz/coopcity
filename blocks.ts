@@ -1,4 +1,6 @@
 import * as T from "three";
+import { relief } from "./detail.ts";
+import { photoMap } from "./district.ts";
 import { houseStyles } from "./architecture.ts";
 import type { Piece } from "./city.ts";
 import type { Box } from "./streets.ts";
@@ -35,6 +37,7 @@ blockMaterial.onBeforeCompile = (s) => {
   s.fragmentShader =
     vars +
     s.fragmentShader
+      .replace("void main() {", relief + "void main() {")
       .replace("#include <color_fragment>", "")
       .replace(
         "#include <map_fragment>",
@@ -49,8 +52,22 @@ blockMaterial.onBeforeCompile = (s) => {
  float randomPane=fract(sin(dot(floor(cell),vec2(72.9,35.2))+vSeed)*8317.);
  float pane=(1.-smoothstep(.21,.29,r.x))*(1.-smoothstep(.29,.37,r.y))*(1.-smoothstep(.13,.36,skin.r));
  float exposure=.8+fract(sin(vSeed)*345.)*.39;
- diffuseColor.rgb*=abs(vFace.y)>.5?vec3(.22):skin.rgb*exposure*(.76+.24*smoothstep(0.,.14,vMapUv.y));
+ // Gravel and concrete on the roof, weathered concrete over the facades.
+ vec3 wallMean=textureLod(wallMap,vMapUv,9.).rgb;
+ vec3 weather=texture2D(wallMap,abs(vFace.y)>.5?vMapUv*2.3:wallUV*.47+vSeed).rgb/wallMean;
+ float skinH=dot(skin.rgb,vec3(.3,.6,.1));
+ diffuseColor.rgb*=mix(weather,vec3(1.),pane);
+ diffuseColor.rgb*=abs(vFace.y)>.5?vec3(.24):skin.rgb*exposure*(.76+.24*smoothstep(0.,.14,vMapUv.y));
  `,
+      )
+      .replace(
+        "#include <normal_fragment_maps>",
+        `#include <normal_fragment_maps>
+ if(abs(vFace.y)<.5){
+  vec2 gx=.494*dFdx(wallUV),gy=.494*dFdy(wallUV);
+  float ax=dot(textureGrad(map,uvA+gx,gx,gy).rgb,vec3(.3,.6,.1)),ay=dot(textureGrad(map,uvA+gy,gx,gy).rgb,vec3(.3,.6,.1));
+  normal=reliefNormal(normal,skinH,ax,ay,.012);
+ }`,
       )
       .replace(
         "#include <emissivemap_fragment>",
@@ -61,8 +78,15 @@ blockMaterial.onBeforeCompile = (s) => {
       .replace(
         "#include <roughnessmap_fragment>",
         `#include <roughnessmap_fragment>
- roughnessFactor=mix(roughnessFactor,.27,pane);`,
+ roughnessFactor=mix(roughnessFactor,.1,pane);`,
+      )
+      .replace(
+        "#include <metalnessmap_fragment>",
+        `#include <metalnessmap_fragment>
+ metalnessFactor=mix(metalnessFactor,.5,pane);`,
       );
+  s.uniforms.wallMap = { value: atlas ? photoMap("concrete_wall_008_diff") : null };
+  s.fragmentShader = "uniform sampler2D wallMap;\n" + s.fragmentShader;
 };
 export function streetSeed(p: Pick<Piece, "x" | "z">) {
   let n = Math.imul(p.x + 197, 74531) ^ Math.imul(p.z - 29, 192847);

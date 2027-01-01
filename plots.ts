@@ -78,6 +78,9 @@ export const sizes: Record<Lot, [number, number]> = {
   vet: [1, 1],
   bike: [1, 1],
   office: [2, 2],
+  bureau: [1, 1],
+  skyscraper: [2, 2],
+  shack: [1, 1],
 };
 export type Plot = { x: number; z: number; w: number; d: number };
 export const sizeText = (k: Lot) => sizes[k].join("×");

@@ -1,4 +1,5 @@
-import { textureSet, firParts } from "./district";
+import {landExtent,landMask} from "./groundcover.ts";
+import { photoMap, textureSet, firParts } from "./district";
 import { canopy, trunk, canopyMat, bark, linden, spruce } from "./foliage";
 import { ripples } from "./surfaces";
 import * as T from "three";
@@ -13,7 +14,8 @@ const firCards = new T.MeshLambertMaterial({
         ),
   alphaTest: 0.26,
   side: T.DoubleSide,
-  emissive: "#28321d",
+  color: "#c3d8b4",
+  emissive: "#141d10",
 });
 if (firCards.map) firCards.map.colorSpace = T.SRGBColorSpace;
 const branches = new T.PlaneGeometry(1.27, 1);
@@ -71,19 +73,43 @@ function chunk(
   if (!compact && season !== 3) {
     const beach = textureSet("gravelly_sand", 3);
     earth.material.onBeforeCompile = (s) => {
+      s.uniforms.urbanMask={value:landMask};s.uniforms.landExtent={value:landExtent};
+      s.uniforms.courtMap={value:textureSet("concrete_pavement").map};
       s.uniforms.beach = { value: beach.map };
+      s.uniforms.bladeMap = { value: photoMap("leafy_grass_diff") };
       s.vertexShader =
-        "attribute float shore;varying float mixSand;\n" +
+        "attribute float shore;varying float mixSand;varying vec2 site;\n" +
         s.vertexShader.replace(
           "#include <begin_vertex>",
-          "#include <begin_vertex>\n mixSand=shore;",
+          "#include <begin_vertex>\n mixSand=shore;site=position.xz;",
         );
       s.fragmentShader =
-        "uniform sampler2D beach;varying float mixSand;\n" +
+        "uniform sampler2D beach,urbanMask,courtMap,bladeMap;uniform vec4 landExtent;varying float mixSand;varying vec2 site;\n" +
         s.fragmentShader.replace(
           "#include <map_fragment>",
-          "diffuseColor *= mix(texture2D(map,vMapUv), texture2D(beach,vMapUv*2.),mixSand);",
-        );
+          `vec3 coverage=texture2D(urbanMask,(site-landExtent.xy)/landExtent.zw).rgb;
+          vec3 grass=texture2D(map,vMapUv).rgb;
+          vec3 detail=texture2D(map,site*.84).rgb;
+          float leaf=dot(grass,vec3(.3,.6,.1));
+          float fine=dot(detail,vec3(.3,.6,.1));
+          float patchy=.5+.5*sin(site.x*.53+sin(site.y*.71)*1.7)*cos(site.y*.47+sin(site.x*.39));
+          float tone=clamp(.55+leaf*2.1+fine*1.9,.62,1.5);
+          // Meadow outside town, mown and slightly cooler around buildings.
+          grass=mix(vec3(.088,.138,.042),vec3(.142,.166,.064),patchy)*tone;
+          float mown=.94+.1*step(.5,fract((site.x+site.y)*1.9));
+          grass=mix(grass,vec3(.074,.142,.036)*tone*mown,coverage.g*.85);
+          // Photographed blades up close, broken by a second scale further out.
+          vec3 bladeMean=textureLod(bladeMap,site,9.).rgb;
+          vec3 blades=texture2D(bladeMap,site*.9).rgb/bladeMean;
+          vec3 clumps=texture2D(bladeMap,site*.23+.4).rgb/bladeMean;
+          grass*=clamp(blades,.2,2.4)*mix(vec3(1.),clamp(clumps,.5,1.6),.6);
+          float slab=dot(texture2D(courtMap,site*.704).rgb,vec3(.3,.6,.1));
+          vec2 seam=abs(fract(site*4.)-.5);
+          vec3 paving=vec3(.30,.292,.272)*(.62+slab*1.5)*(1.-.2*smoothstep(.465,.49,max(seam.x,seam.y)));
+          vec3 lawn=mix(grass,paving,coverage.r);
+          diffuseColor.rgb *= mix(lawn,texture2D(beach,vMapUv*2.).rgb,mixSand*(1.-coverage.r));
+          diffuseColor.rgb *= 1.-.55*coverage.b;`,
+        ).replace("#include <lights_physical_fragment>","#include <lights_physical_fragment>\n // Grass and asphalt do not mirror the sky at low angles.\n material.specularF90=.1;");
     };
   }
   earth.receiveShadow = true;
@@ -103,8 +129,8 @@ function chunk(
       z = river.attributes.position.getZ(i);
     const mix = Math.min(1, waterDistance(x, z, cuts) * 0.68);
     if (mix < 1) wet = true;
-    const col = new T.Color("#284953")
-      .lerp(new T.Color("#688d82"), mix ** 2)
+    const col = new T.Color("#16343d")
+      .lerp(new T.Color("#5d8178"), mix ** 3)
       .multiplyScalar(0.97 + 0.05 * Math.sin(x * 7 + z * 16));
     wc.push(col.r, col.g, col.b);
   }
@@ -113,9 +139,9 @@ function chunk(
     river,
     new T.MeshStandardMaterial({
       vertexColors: true,
-      roughness: 0.15,
-      metalness: 0.32,
-      envMapIntensity: 0.68,
+      roughness: 0.09,
+      metalness: 0.12,
+      envMapIntensity: 1.25,
       bumpMap: compact ? null : ripples,
       bumpScale: 0.031,
       map: compact ? null : ripples,
@@ -230,10 +256,10 @@ function chunk(
           Math.sin(38 * x + 25 * z) * 0.055;
         const d = waterDistance(x, z, cuts);
         const col = new T.Color("#9aa48a")
-          .lerp(new T.Color("#dad6ab"), 0.48 + n * 1.6)
+          .lerp(new T.Color("#d2d6c7"), 0.48 + n * 1.6)
           .lerp(new T.Color("#abac8a"), Math.max(y, 0) * 0.34)
           .lerp(
-            new T.Color("#d6b781"),
+            new T.Color("#d3c6a8"),
             Math.max(0, Math.min(1, (1.99 + n - d) * 2.6)),
           );
         if (season === 3) col.lerp(new T.Color("#d3e3ef"), 0.84);
@@ -241,7 +267,7 @@ function chunk(
         else if (season === 1) col.lerp(new T.Color("#9fb850"), 0.26);
         sand.setX(i, 1 - T.MathUtils.smoothstep(d + n, 1.18, 2.18));
         if (season !== 3)
-          col.multiply(new T.Color(0.99, 1.29, 0.94)).multiplyScalar(1.5);
+          col.multiply(new T.Color(1.04, 1.16, 1.08)).multiplyScalar(1.5);
         colors.setXYZ(i, col.r, col.g, col.b);
       }
       pos.needsUpdate = colors.needsUpdate = true;
@@ -325,11 +351,11 @@ function chunk(
         const forested =
           Math.sin(x * 0.86 + z * 0.45) + Math.cos(z * 1.05 - x * 0.67);
         if (
-          rand() < (forested > 0.42 ? 0.96 : 0.19) &&
+          rand() < (forested > 0.16 ? 0.97 : 0.24) &&
           Math.hypot(i, j) > 2.5
         ) {
-          if (!compact && forested > 0.4)
-            for (let j = 0; j < 3; j++) {
+          if (!compact && forested > 0.16)
+            for (let j = 0; j < (forested > 0.7 ? 4 : 3); j++) {
               const a = x + rand() * 0.69 - 0.35,
                 b = z + rand() * 0.69 - 0.35,
                 s = 0.48 + rand() * 0.8;
@@ -341,17 +367,17 @@ function chunk(
                 s,
                 s,
                 s,
-                ["#b9cead", "#d5e2be", "#c3c598"][j],
+                ["#8fae84", "#b3c793", "#9fae78", "#84a287"][j],
               );
             }
           const pine = rand() < 0.41,
-            s = 0.88 + rand() * 1.1;
+            s = 0.66 + rand() * 0.8;
           const tint =
             season === 3
               ? "#d3e1e6"
               : season === 2 && !pine
                 ? ["#ff9849", "#eb793a", "#ffd85d"][Math.floor(rand() * 3)]
-                : ["#dce6d8", "#fff2dc", "#d2e3de", "#f9ffed"][
+                : ["#a9c0a0", "#cfcba0", "#9dbba6", "#bccf9f"][
                     Math.floor(rand() * 4)
                   ];
           add(
@@ -460,6 +486,11 @@ export function landscape(scene: T.Scene, compact = false) {
       dz = span;
     const keep = new Set<string>();
     let changed = false;
+    if (stale) {
+      for (const m of chunks.values()) m.dispose();
+      chunks.clear();
+      stale = false;
+    }
     for (let i = origin(x - dx); i <= origin(x + dx); i += size)
       for (let j = origin(z - dz); j <= origin(z + dz); j += size) {
         const id = i + "," + j;
@@ -484,15 +515,17 @@ export function landscape(scene: T.Scene, compact = false) {
     return changed;
   }
   let showGrid = false,
-    season = 0;
+    season = 0,
+    stale = false;
   return {
     clearLots,
     focus,
     setSeason(n: number) {
-      if (n === season) return;
+      if (n === season) return false;
       season = n;
-      for (const m of chunks.values()) m.dispose();
-      chunks.clear();
+      // Keep the old ground on screen until the caller draws the next frame.
+      stale = true;
+      return true;
     },
     setGrid(value: boolean) {
       showGrid = value;

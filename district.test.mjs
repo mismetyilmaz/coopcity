@@ -86,7 +86,7 @@ test("Kapasite yetersizse sadece taşan atık ertesi güne aktarılır", () => {
   );
   assert.equal(utilities(advance(expand(c, "waste"))).total, 0);
 });
-test("Bölgelendirme yalnız yol gelince gelişir, bütçe rezervini ve bölge sınırını korur", () => {
+test("Bölgelendirme yalnız yol gelince gelişir, belediye parasını harcamaz ve bölge sınırını korur", () => {
   const c = zoneArea(startCity(), { x: 10, z: 1 }, 0);
   assert.equal(develop(c), c);
   const linked = execute(
@@ -94,9 +94,8 @@ test("Bölgelendirme yalnız yol gelince gelişir, bütçe rezervini ve bölge s
     { type: "road", turn: 0, at: { x: 14, z: 0 }, end: { x: 10, z: 0 } },
     "local",
   );
-  const poor = { ...linked, cash: 1000 };
-  assert.equal(develop(poor), poor);
   const grown = develop(linked);
+  assert.equal(grown.cash, linked.cash);
   assert.equal(
     Object.keys(grown.board).length,
     Object.keys(linked.board).length + 1,
@@ -165,7 +164,7 @@ test("Yapı görünümü tekrar yüklemede ve uzaklık değişiminde korunur", (
   assert.ok(heights.size >= 3);
 });
 test("Araç geometrilerinde geçersiz koordinat yok, modeller tekerlek üzerinde durur", () => {
-  assert.equal(shells.length, 4);
+  assert.equal(shells.length, 6);
   for (const mesh of shells) {
     mesh.computeBoundingBox();
     assert.ok(mesh.attributes.position.array.every(Number.isFinite));

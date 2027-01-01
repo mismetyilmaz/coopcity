@@ -9,29 +9,6 @@ body #views .lensTools button {
   text-align: center;
   white-space: normal;
 }
-@media (max-width: 900px) and (min-height: 541px) {
-  #operations:not([hidden]) {
-    top: 141px;
-    left: 207px;
-    height: 37px;
-  }
-  #operations #zoneButton {
-    padding: 6px 4px;
-    width: 50px;
-  }
-}
-@media (max-width: 380px) and (min-height: 541px) {
-  #operations:not([hidden]) {
-    left: 8px;
-    top: 184px;
-  }
-}
-@media (max-height: 540px) {
-  #operations:not([hidden]) {
-    left: 214px;
-    top: 91px;
-  }
-}
 
 #utilities .over span {
   color: #ffab77;
@@ -75,7 +52,7 @@ body #views fieldset small {
   border: 1px solid #536979;
   border-radius: 6px;
   width: min(360px, 85vw);
-  font: 14px Segoe UI;
+  font: 14px Coin, Segoe UI;
 }
 #zoneMenu button {
   background: #284357;
@@ -88,14 +65,6 @@ body #views fieldset small {
 #zoneMenu button:hover {
   background: #397295;
 }
-#operations #zoneButton {
-  background: #31434f;
-  padding: 10px 6px;
-}
-#operations #zoneButton:hover {
-  background: #476077;
-}
-#operations:not([hidden]),
 #utilities:popover-open {
   display: flex;
   align-items: center;
@@ -105,19 +74,10 @@ body #views fieldset small {
   border: 1px solid #93bbd33b;
   border-radius: 5px;
   font:
-    12px "Segoe UI",
+    12px Coin, "Segoe UI",
     sans-serif;
   box-shadow: 0 3px 18px #09152044;
 }
-#operations {
-  position: fixed;
-  left: 12px;
-  top: 78px;
-  z-index: 6;
-  padding: 4px 7px;
-  pointer-events: auto;
-}
-#operations button,
 #utilities button {
   color: inherit;
   display: flex;
@@ -132,34 +92,6 @@ body #views fieldset small {
   height: auto;
   min-width: 0;
 }
-#operations button:not(:first-child) {
-  width: 58px;
-  flex-direction: column;
-  background: transparent;
-}
-#operations span {
-  padding: 0 8px;
-  white-space: pre;
-}
-#operations i {
-  width: 100%;
-  height: 4px;
-  background: linear-gradient(
-    to right,
-    var(--rc, #69c794) var(--score),
-    #46535b var(--score)
-  );
-}
-#operations button:nth-child(4) {
-  --rc: #50bbee;
-}
-#operations button:nth-child(5) {
-  --rc: #e2bd6f;
-}
-#operations button.short {
-  background: #895128;
-}
-#operations button:hover,
 #utilities button:enabled:hover {
   background: #40627b;
 }
@@ -229,7 +161,7 @@ body #picker:popover-open {
 body #picker button:not([hidden]) {
   background: #273d4e;
   color: inherit;
-  font: 13px "Segoe UI";
+  font: 13px Coin, "Segoe UI";
   padding: 9px 6px;
   border-radius: 3px;
   min-height: 34px;
@@ -239,7 +171,7 @@ body #picker button[aria-pressed="true"] {
 }
 body #propertyCard .propertyHead button:first-child {
   width: auto;
-  font: 12px "Segoe UI";
+  font: 12px Coin, "Segoe UI";
   padding: 5px 9px;
 }
 body #propertyCard .metrics {
@@ -249,19 +181,6 @@ body #propertyCard .metrics b {
   font-size: 13px;
 }
 @media (max-width: 900px), (max-height: 540px) {
-  #operations span,
-  #operations button:nth-child(n + 3) {
-    display: none;
-  }
-  #operations {
-    left: 6px;
-    top: 96px;
-    padding: 0;
-  }
-  #operations button {
-    font-size: 11px;
-    padding: 4px;
-  }
   #utilities:popover-open {
     inset: auto auto 12px 6px;
   }
@@ -311,16 +230,10 @@ body #propertyCard .metrics b {
   body #quickDock button:nth-child(6) {
     color: #8ac295;
   }
-  body:has(
-      #legend:not([hidden]),
-      #actions:not([hidden]) #cancel:not([hidden]):not(:disabled)
-    ):not(:has(#move[aria-pressed="true"]))
-    #quickDock,
   body:has(#legend:not([hidden])) #quickDock {
     display: none;
   }
 }
-body:has(#move[aria-pressed="true"]) output.property,
 body #views,
 body #panel[data-view="budget"],
 body #panel[data-view="transit"],

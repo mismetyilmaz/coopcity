@@ -637,3 +637,38 @@ Kamera menüsünden **Sokakta gez** seçeneğini aç. Seçili noktaya veya ekran
 - Telefonda kayıtlı bir tercih yoksa düşük kaliteyle başlanır. Arazi ve binalar kamera dönerken yeniden üretimi azaltacak şekilde çevrede tutulur. Görsel yolculuklar vergi süresinden bağımsızdır.
 
 Derleme sonrası 4181 numaralı yerel sunucuda `node walk-test.mjs`, `node timer-test.mjs` ve `node rotation-test.mjs 4181` ile gezinti, saat ve büyük şehirde dönüş testlerini çalıştırabilirsin. Testler Chromium kullanır. Sonuçlar cihaz ve grafik sürücüsüne bağlıdır.
+
+## 6.8 • Gerçekçi yollar, canlı şehir ve akıcı çevrimiçi oyun
+
+- Yollar ve kavşaklar tek parça yüzey olarak üretilir (`street-mesh.ts`, `street-material.ts`). Bordürler köşelerde kavisle döner, kaldırımlar kesilmez, yaya geçitleri ve durma çizgileri kavşağın biçimine uyar. Döner kavşak, köprü, yaya ve bisiklet yolları eski modellerini kullanır.
+- Güneş gün içinde yer değiştirir, gölge alanı görünen bölgeye göre daralır. Ağaçlar yaprak kümelerinden oluşur.
+- Trafik, hava ve inşaat, işletim sisteminin hareketi azalt ayarından bağımsız çalışır. Bu ayar yalnızca arayüz geçişlerini etkiler.
+- Çevrimiçi hamleler doğrulandıktan sonra hemen gösterilir, sunucu reddederse geri alınır. Art arda yapılan hamleler sıraya girer.
+- Yeni çevrimiçi şehirler 29. defter sürümüyle ve ikinci ekonomiyle kurulur. Eski odalar eski fiyatlarıyla sürer. Yeni sürümde kurulan odaya eski sürümden katılmak desteklenmez.
+- İkinci ekonomide ilk işletmeler daha ucuzdur, her yol karesi günde 0,5 bakım ister ve hizmetlerin gelir etkisi daha düşüktür. Tek kişilik şehirlerin tümü bu ekonomiyi kullanır.
+- Yeni tek kişilik şehirlerde beş adımlık bir başlangıç kartı görünür.
+
+### 6.9 · Serbest yol, deneme şehri ve gerçek yüzeyler
+
+- Serbest araç farenin izini izler. Çizgi yumuşatılır, binaların önüne oturur, yakındaki yolsuz binalara yanaşır, kestiği yollarla kavşak kurar. Shift düz çizer. Su üstünde köprüye döner. Çevrim içi odalarda da çalışır.
+- Binalar yol olmadan kurulabilir. Yol bağlanınca çalışmaya başlar.
+- Yeni şehir 25.000 ile başlar. Deneme şehri 1.000.000 para, açık yapı listesi ve 50 karelik arazi verir. Eski kayıt ve odaların kuralları değişmez (yeni odalar kayıt sürümü 30).
+- Çatı, duvar, çim, ağaç ve araçlar CC0 kaynaklardan yenilendi (ASSET-MANIFEST.md).
+
+### 7.0 · İmar, yeni arayüz ve mutluluk ipuçları
+
+- **İmar** (kısayol 3) ile bina dikmek yerine bölge boyarsın. Konutta 6, ticarette 3, ofiste 3, sanayide 3 tür vardır. Fırça (1, 3, 5 kare), alan ve yol boyu doldurma ile boyanır.
+- İmarlı kareler yola bağlanınca ve talep varsa kendiliğinden yapılaşır. Yapıyı özel girişim kurar, belediye parası harcanmaz. Alt çubuktaki dört gösterge talebi verir.
+- Yoğun türler nüfus eşiğine ulaşınca yapılaşır. Çevrimiçi şehirde bir oyuncu başkasının imarını değiştiremez.
+- Elle yapı koymak için imar rafındaki **Özel yapı** düğmelerini kullan.
+- Fareyi evin veya alt çubuktaki mutluluğun üstünde tutunca neyin kaç puan kazandıracağı görünür (`advice.ts`).
+- Arayüz `skin.css` içinde yeniden kuruldu. Bir kuralda `translate` her zaman `transform` satırından sonra yazılmalıdır, yoksa CSS küçültücü onu siler (`style-order.test.mjs`).
+- `zones` kaydındaki sıra numaraları değiştirilmez, yeni türler sona eklenir (`zoning.ts`).
+
+### 7.1 · Oyuncu alanları, ortak bütçe ve imarda en az alan
+
+- Çevrimiçi şehir 10×10 karelere bölünür (`estate.ts`). Her oyuncu girince bir kareyi ücretsiz seçer, sonrakiler 1.000, 2.000… tutar, en fazla 9 kare alınır. Sahibi izin vermeden kimse orada yapı, yol, arazi veya imar işlemi yapamaz.
+- İzin, ana menüdeki **Şehir** sayfasından kişi kişi verilir ve geri alınır. İzinli oyuncu senin yapını yıkamaz. Alan sahibi kendi karesindeki her yapıyı kaldırabilir, iade yapının sahibine gider.
+- Kareler arasındaki şeritler ve boş kareler ortak alandır. Buraya yalnızca yol ve kamu binası yapılır, parası ortak bütçeden çıkar. Ortak bütçe 30.000 ile başlar, her gün oyuncuların kazancının %10'u kadar artar ve bağış alır. Ortak yapıyı yapan oyuncu veya şehrin kurucusu kaldırabilir.
+- Eski odalar, yeni sürümle ilk girişte `estate/start` olayıyla bu düzene geçer. Her kare orada en çok yapısı olan oyuncuya verilir.
+- İmar yalnızca bina sığan yerlere boyanır. Boşta kalacak kareler çizerken kırmızı görünür.

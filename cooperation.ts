@@ -200,6 +200,7 @@ export function civicView(
           ),
         );
     }
+    const fixedLand = r.city.boulevard || !!r.city.estates;
     const d = section(t.landTitle);
     if (at && here && inside(r.city, at)) {
       const pos = { x: at.x, z: at.z };
@@ -221,7 +222,7 @@ export function civicView(
         !occupied(r.city.board)[here] &&
         (r.city.steady || !motorway(pos.x, pos.z)) &&
         !tile(pos.x, pos.z, ground(r.city))?.water;
-      if (!r.city.boulevard && vacant && !owner)
+      if (!fixedLand && vacant && !owner)
         d.append(
           button(
             t.claim + " · " + plotCost + " 🪙",
@@ -233,7 +234,7 @@ export function civicView(
         (vacant && owner === uid) ||
         (piece?.owner === uid &&
           building(piece.kind) &&
-          (!r.city.boulevard || (service(piece.kind) && piece.kind !== "fund")))
+          (!fixedLand || (service(piece.kind) && piece.kind !== "fund")))
       ) {
         line(d, t.details);
         const who = document.createElement("select");
@@ -260,14 +261,14 @@ export function civicView(
               "offer-" + mode,
             ),
           );
-        if (vacant) offer("land");
+        if (vacant && !fixedLand) offer("land");
         else if (piece) {
-          if (!r.city.boulevard && !piece.contracts?.length) offer("sale");
+          if (!fixedLand && !piece.contracts?.length) offer("sale");
           if (service(piece.kind) && piece.kind !== "fund") offer("access");
         }
       }
     } else line(d, t.target);
-    if (!r.city.boulevard) line(d, t.landHelp);
+    if (!fixedLand) line(d, t.landHelp);
     for (const n of c?.notes ?? [])
       d.append(button("📌 " + name(n.uid) + " · " + n.text, () => focus(n.at)));
     for (const x of [...(c?.deals ?? [])].reverse()) {

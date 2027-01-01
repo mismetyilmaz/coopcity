@@ -11,6 +11,16 @@ import { layer } from "./buildings.ts";
 function happyStage(n: number) {
   return n >= 70 ? 2 : n >= 50 ? 1 : 0;
 }
+// Daily growth counters and prices do not alter a model.
+function looksSame(a?: Piece, b?: Piece) {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)]) as Set<
+    keyof Piece
+  >)
+    if (k !== "progress" && k !== "price" && a[k] !== b[k]) return false;
+  return true;
+}
 export function districts(scene: Scene) {
   type Batch = ReturnType<typeof layer>;
   const active = new Map<string, Batch>(),
@@ -18,7 +28,8 @@ export function districts(scene: Scene) {
   const index = new Map<string, Piece[]>();
   let board: Board = {},
     cuts: Cuts = [],
-    simple = false;
+    late = false;
+  const lods = new Map<string, boolean>();
   const dirty = new Set<string>();
   const starts = new Map<string, number>(),
     stages = new Map<string, number>();
@@ -76,7 +87,7 @@ export function districts(scene: Scene) {
     for (const id of new Set([...Object.keys(board), ...Object.keys(next)])) {
       const old = board[id],
         now = next[id];
-      if (old === now) continue;
+      if (looksSame(old, now)) continue;
       const p = old ?? now;
       if (
         old?.span ||
@@ -99,6 +110,7 @@ export function districts(scene: Scene) {
   function display(view: ReturnType<typeof viewport>, lod: boolean) {
     const visible = new Set(view.regions().filter((id) => index.has(id)));
     let changed = false;
+    const began = performance.now();
     for (const [id, draw] of active)
       if (!visible.has(id)) {
         draw({});
@@ -106,21 +118,33 @@ export function districts(scene: Scene) {
         spare.push(draw);
         changed = true;
       }
+    late = false;
     for (const id of visible) {
       let draw = active.get(id);
-      if (draw && simple === lod && !dirty.has(id)) continue;
+      if (draw && lods.get(id) === lod && !dirty.has(id)) continue;
+      // Spread large updates over frames. Regions already on screen keep
+      // their previous model until their turn comes.
+      if (draw && performance.now() - began > 9) {
+        dirty.add(id);
+        late = true;
+        continue;
+      }
       if (!draw) {
         draw = spare.pop() ?? layer(scene);
         active.set(id, draw);
       }
       draw(board, index.get(id), false, cuts, lod, moods, stages);
+      lods.set(id, lod);
+      dirty.delete(id);
       changed = true;
     }
-    simple = lod;
-    dirty.clear();
+    for (const id of dirty) if (!active.has(id)) dirty.delete(id);
     return changed;
   }
   return {
+    get late() {
+      return late;
+    },
     invalidate() {
       for (const id of active.keys()) dirty.add(id);
     },
