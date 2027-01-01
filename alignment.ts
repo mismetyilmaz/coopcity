@@ -198,16 +198,17 @@ export function validAlignment(board: Board) {
 export function sampleEdge(p: Piece, q: Piece, t: number) {
   const a = position(p),
     b = position(q),
-    c = p.circle;
-  if (c && q.circle && same(c, q.circle)) {
+    hub = p.hubRing && q.hubRing,
+    c = hub ? {x:10,z:0} : p.circle;
+  if (c && (hub || (q.circle && same(c, q.circle)))) {
     const start = Math.atan2(a.z - c.z, a.x - c.x);
     const sign = Math.sign(
       (a.x - c.x) * (b.z - c.z) - (a.z - c.z) * (b.x - c.x),
     );
-    const theta = start + (sign * t * Math.PI) / 4;
+    const theta = start + (sign * t * Math.PI) / (hub?8:4), radius=hub?3:1;
     return {
-      x: c.x + Math.cos(theta),
-      z: c.z + Math.sin(theta),
+      x: c.x + radius*Math.cos(theta),
+      z: c.z + radius*Math.sin(theta),
       dx: -sign * Math.sin(theta),
       dz: sign * Math.cos(theta),
     };

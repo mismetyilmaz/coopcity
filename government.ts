@@ -47,8 +47,19 @@ export function initialize(c: City): City {
   if (!c.boulevard || c.gov) return c;
   const board = { ...c.board };
   for (const p of [hall, ...ring(hall)]) delete board[key(p)];
-  rotary(board, hall);
-  board["10,0"] = { ...board["10,0"], town: "hall", paid: decorCost.fountain };
+  if (!c.radial) rotary(board, hall);
+  board["10,0"] = {
+    ...(board["10,0"] ?? {
+      ...hall,
+      kind: "decor",
+      decor: "fountain",
+      turn: 0,
+      level: 1,
+      progress: 0,
+    }),
+    town: "hall",
+    paid: decorCost.fountain,
+  };
   return {
     ...c,
     board,

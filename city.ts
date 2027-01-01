@@ -71,7 +71,9 @@ export type Build = {
   turn: number;
 };
 export type Piece = Point & {
-  town?: "hall" | "dump" | "yard";
+  spoke?: boolean;
+  hubRing?: boolean;
+  town?: "office" | "hall" | "dump" | "yard";
   signature?: import("./specialty.ts").Path;
   incident?: import("./incidents.ts").Incident;
   price?: Rate;
@@ -161,6 +163,7 @@ export type City = {
   pactSerial?: number;
   contributors?: string[];
   boulevard?: boolean;
+  radial?: boolean;
   attempts?: import("./incidents.ts").Attempt[];
   nextAttempt?: Record<string, number>;
   competition?: Record<string, { visits: number; star: boolean }>;
@@ -679,7 +682,7 @@ function basePlan(city: City, c: Build, owner?: string) {
     for (const p of cells) {
       const id = key(p),
         old = city.board[id];
-      if (fixed(p)) return result("entry");
+      if (city.radial ? old?.spoke || old?.town : fixed(p)) return result("entry");
       if (old?.kind !== "road") return result("roadOnly");
       if (old.owner && old.owner !== owner) return result("roadOwner");
       if (previous && !joined(previous, old)) return result("roadGap");
@@ -733,7 +736,7 @@ function basePlan(city: City, c: Build, owner?: string) {
     const k = key(p),
       old = board[k];
     if (type === "remove") {
-      if (fixed(p)) return result("entry");
+      if (city.radial ? old?.spoke || old?.town : fixed(p)) return result("entry");
       if (old?.span) {
         // Detach the entire elevated or underground link before deleting its ramp.
         const amount = planSpan(board, run(p, old.span), old.tunnel ? "unbore" : "dismantle", owner);
@@ -846,7 +849,7 @@ function basePlan(city: City, c: Build, owner?: string) {
           const road = city.board[key(q)];
           if (road?.kind !== "road") continue;
           const axis = q.z === p.z ? 0 : 1;
-          if ((road.dir ?? 0) % 2 !== axis) continue;
+          if (!road.spoke && (road.dir ?? 0) % 2 !== axis) continue;
           if (prev && (q.x !== 2 * p.x - prev.x || q.z !== 2 * p.z - prev.z))
             continue;
           connect(p, q);

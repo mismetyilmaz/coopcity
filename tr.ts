@@ -392,7 +392,7 @@ export const onlineText = {
   leave: "Ana menüye dön",
   build: "Ortak Fon kur",
   connect: "Ortak Fon binasını dış yola bağla.",
-  hint: "10 oyuncuya kadar · Bu tarayıcıdaki misafir kimliğinle tekrar katılabilirsin.",
+  hint: "Dairesel şehir 8, klasik şehir 10 oyuncu · Bu tarayıcıdaki misafir kimliğinle tekrar katılabilirsin.",
   fund: "Ortak Fon",
   partner: "Alıcı seç",
   you: "(sen)",
@@ -943,9 +943,9 @@ export const skies = {
 };
 
 export const avenue = {
-  mode: "✓ Tatlı Rekabet · Mahalleli",
+  mode: "✓ Dairesel şehir · 8 oyuncu",
   classic: "Klasik · Ortak arazi",
-  hint: "Oyun modunu değiştirmek için dokun. Tatlı Rekabet’te ana yolun iki yanından kendi mahalleni seçersin.",
+  hint: "Dairesel şehirde mahalle seçip merkezden dışarı büyürsün. Ortak arazi için dokun.",
   title: "Mahalleni seç",
   name: "Mahalle adı",
   claim: "Ücretsiz yerleş",
@@ -1302,4 +1302,16 @@ export const zoningText = {
   method: "Yapı seçimi",
   random: "Rastgele",
   custom: "Özel",
+};
+
+export const circularText = {
+  guide:"Merkezde belediye var. Boş bir dilim seç ve mahallene ad ver.",
+  sectors:["Gündoğu","Keşişleme","Kıble","Lodos","Günbatı","Karayel","Yıldız","Poyraz"],
+  hall:"Belediye",
+  office:"Muhtarlık",
+  officeHint:"Ev vergileri muhtarlıkta, işletme gelirleri kendi binalarında birikir. Toplamak için dönen paraya dokun. En az ",
+  waiting:"Bekleyen vergi",
+  collect:"Geliri topla",
+  grow:"Dış sınıra git",
+  band:"5 kare dışarı",
 };

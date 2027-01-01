@@ -618,12 +618,11 @@ export function streetLife(scene: T.Scene) {
             trip.t -= 1;
             continue;
           }
-          const start = Object.values(board).find(
-            (q) => q.x === 20 && q.z === -1,
-          );
-          if (!start) continue;
+          const lane = board["20,0"]?.spoke ? 0 : -1;
+          const start = board["20," + lane], next = board["19," + lane];
+          if (start?.kind !== "road" || next?.kind !== "road") continue;
           trip.from = start;
-          trip.to = board["19,-1"];
+          trip.to = next;
           trip.t = 0;
         } else {
           trip.from = from;

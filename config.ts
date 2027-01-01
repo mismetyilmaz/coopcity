@@ -99,6 +99,7 @@ export const config = {
   moodPerBonus: 3.5,
   fund: 300,
   playerLimit: 10,
+  collectionMinimum: 5,
   road: 10,
   bridge: 40,
   refund: 0.5,

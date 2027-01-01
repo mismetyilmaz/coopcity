@@ -17,6 +17,8 @@ import { onlineText as t, ui } from "./tr";
 import { config } from "./config";
 import { view, funded, type Room, type Command, type Action } from "./room";
 import type { City, Point } from "./city";
+import {offices} from "./radial";
+import {circularText as ctRing} from "./tr";
 import { lots, rearOffer } from "./boulevard";
 import { avenue, rearText } from "./tr";
 import { blockMiddle, blocksOf } from "./estate";
@@ -444,6 +446,8 @@ export function online(
   function plots(r: Room) {
     const box = get("boulevardMap");
     if (!r.city.boulevard) return;
+    const ring=r.city.radial;
+    const slots=ring?offices.map(a=>({a})):lots;
     const mine = r.city.wards?.find((w) => w.owner === uid);
     if (mine) {
       const d = rearOffer(r.city, uid);
@@ -459,7 +463,12 @@ export function online(
         rearText.unit;
       const b = document.createElement("button");
       b.id = "rearGo";
-      b.textContent = rearText.find + " · " + d.price + " 🪙";
+      if(ring){
+        const guide=document.createElement("p");
+        guide.textContent=ctRing.officeHint+config.collectionMinimum+" 🪙";
+        box.append(guide);
+      }
+      b.textContent = (ring?ctRing.grow:rearText.find) + " · " + d.price + " 🪙";
       b.onclick = () => {
         panel.close();
         choose("move");
@@ -478,9 +487,20 @@ export function online(
           !input("lotName").value.trim() ||
           (get("slot" + selected) as HTMLButtonElement).disabled);
       input("lotName").oninput = check;
-      lots.forEach((_, i) => {
+      if(ring){
+        box.querySelector("p")!.textContent=ctRing.guide;
+        const wheel=box.querySelector<HTMLElement>(".lotGrid")!;
+        wheel.className="lotGrid cityWheel";
+        wheel.innerHTML="<b>"+ctRing.hall+"</b>";
+      }
+      slots.forEach((_, i) => {
         const b = document.createElement("button");
         b.id = "slot" + i;
+        if(ring){
+          const a=(i+.5)*Math.PI/4;
+          b.style.left=(50+36*Math.cos(a))+"%";
+          b.style.top=(50+36*Math.sin(a))+"%";
+        }
         b.onclick = () => {
           if (selected >= 0) get("slot" + selected).classList.remove("picked");
           selected = i;
@@ -505,13 +525,14 @@ export function online(
         }
       };
     }
-    lots.forEach(({ a }, i) => {
+    slots.forEach(({ a }, i) => {
       const w = r.city.wards?.find((w) => w.cells.includes(a.x + "," + a.z));
       const b = get("slot" + i) as HTMLButtonElement;
       b.disabled = !!w;
       b.textContent =
         w?.name ??
-        (i % 2 ? avenue.east : avenue.west) + " " + (1 + Math.floor(i / 2));
+        (ring?ctRing.sectors[i]:(i % 2 ? avenue.east : avenue.west) + " " + (1 + Math.floor(i / 2)));
+      b.title=b.textContent;
       if (w && b.classList.contains("picked"))
         (get("lotJoin") as HTMLButtonElement).disabled = true;
     });
@@ -613,6 +634,9 @@ export function online(
     if (room) note(t.offline);
   });
   return {
+    get dues(){return room?.players[uid]?.dues??{}},
+    collect: (source:string)=>act({type:"collect",source}),
+    note,
     incident: (action: import("./incidents").IncidentAction) => act(action),
     pricing: (at: Point, price: import("./config").Rate) =>
       act({ type: "pricing", at: { x: at.x, z: at.z }, price }),

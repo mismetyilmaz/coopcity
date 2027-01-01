@@ -1,5 +1,6 @@
 import { rearOffer } from "./boulevard";
-import { rearText } from "./tr";
+import { radiusAt } from "./radial";
+import { circularText, rearText } from "./tr";
 import * as T from "three";
 import { bounds, offer, directions, type City, type Side } from "./city";
 import { landText as t, ui } from "./tr";
@@ -56,9 +57,11 @@ export function land(
     if (rear && side === rear.side) {
       const d = rear;
       selected = side;
-      title.textContent = t[side] + " · " + rearText.title;
+      title.textContent = (city.radial ? "" : t[side] + " · ") + rearText.title;
       detail.textContent =
-        rearText.rows +
+        (city.radial
+          ? circularText.band + " · " + d.cells.length + rearText.unit
+          : rearText.rows) +
         " · " +
         d.price +
         " 🪙" +
@@ -121,10 +124,64 @@ export function land(
     const b = bounds(c),
       w = c.boulevard && c.wards?.find((w) => w.owner === uid),
       ps = w ? w.cells.map((k) => k.split(",").map(Number)) : [],
-      id = JSON.stringify([b, w && w.id, rear?.tier]);
+      id = JSON.stringify([
+        b,
+        w && w.id,
+        rear?.tier,
+        c.radial,
+        c.wards?.map((w) => [w.slot, w.tier]),
+      ]);
     if (previous === id) return;
     previous = id;
+    for (const mesh of group.children)
+      if (mesh instanceof T.Mesh && mesh.geometry !== model)
+        mesh.geometry.dispose();
     group.clear();
+    if (c.radial) {
+      for (let i = 0; i < 8; i++) {
+        const ward = c.wards?.find((item) => item.slot === i);
+        const angle = (i * Math.PI) / 4,
+          r = radiusAt(ward?.tier ?? 0) + 0.5;
+        const mine = !!ward && ward === w;
+        function arc(
+          inner: number,
+          outer: number,
+          m: T.Material,
+          order: number,
+        ) {
+          const shape = new T.RingGeometry(
+            inner,
+            outer,
+            40,
+            1,
+            -angle - Math.PI / 4,
+            Math.PI / 4,
+          );
+          const mesh = new T.Mesh(shape.rotateX(-Math.PI / 2), m);
+          mesh.position.set(10, 0.04, 0);
+          mesh.renderOrder = order;
+          group.add(mesh);
+        }
+        arc(r - 0.17, r + 0.17, edge, 3);
+        arc(r - 0.065, r + 0.065, cream, 4);
+        if (!mine && w) arc(3.45, r, fog, 2);
+        if (mine) {
+          for (const a of [angle, angle + Math.PI / 4]) {
+            const mid = (3.45 + r) / 2;
+            rect(
+              10 + mid * Math.cos(a),
+              mid * Math.sin(a),
+              r - 3.45,
+              0.1,
+              cream,
+              4,
+            );
+            group.children.at(-1)!.rotation.y = -a;
+          }
+        }
+      }
+      return;
+    }
     const l = (w ? Math.min(...ps.map((p) => p[0])) : -b.west) - 0.5,
       r = (w ? Math.max(...ps.map((p) => p[0])) : b.east) + 0.5,
       u = (w ? Math.min(...ps.map((p) => p[1])) : -b.north) - 0.5,
@@ -155,7 +212,9 @@ export function land(
     for (const { side, button } of controls) {
       const horizontal = side === "east" || side === "west",
         s = side === "west" || side === "north" ? -1 : 1;
-      const out = rear ? rear.edge + s * 1.25 : s * (b[side] + 1.65),
+      const out = rear
+          ? rear.edge + (city.radial ? 0 : s * 1.25)
+          : s * (b[side] + 1.65),
         a = Math.min(b.east - 2, Math.max(-b.west + 2, x)),
         f = Math.min(b.south - 2, Math.max(-b.north + 2, z));
       const v = new T.Vector3(
@@ -163,7 +222,7 @@ export function land(
         0,
         horizontal
           ? rear
-            ? rear.z + 0.5
+            ? rear.z + (city.radial ? 0 : 0.5)
             : side === "east" && Math.abs(f + 1) < 92 / unit
               ? -1 + (f > 0 ? 92 : -92) / unit
               : f
@@ -175,7 +234,7 @@ export function land(
         hide ||
         (rear ? rear.side !== side : !offer(city, side)) ||
         left < 24 ||
-        Math.abs(out - (horizontal ? x : z)) > 11 ||
+        (!city.radial && Math.abs(out - (horizontal ? x : z)) > 11) ||
         left > innerWidth - (rear ? 74 : 95) ||
         top < 100 ||
         top > innerHeight - 87;

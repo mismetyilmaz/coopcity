@@ -16,6 +16,7 @@ export const palette = [
   "#247786",
 ];
 export type Ward = {
+  slot?: number; tier?: number;
   id: number;
   owner: string;
   name: string;

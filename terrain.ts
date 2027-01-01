@@ -314,7 +314,9 @@ function chunk(
       for (let j = oz; j < oz + size; j++) {
         seed = 1 + Math.floor(hash(i, j, cuts.seed ?? 1267) * 2147483645);
         const hidden =
-          occupied.has(i + "," + j) || (i >= 13 && i <= 15 && j === 1);
+          occupied.has(i + "," + j) || (cuts[0]?.hub
+            ? Math.hypot(i-10,j)<6.7 || Math.abs(Math.abs(i-10)-Math.abs(j))<=1
+            : (i >= 13 && i <= 15 && j === 1));
         const x = i + rand() * 0.43 - 0.215,
           z = j + rand() * 0.43 - 0.215,
           y = elevation(x, z, cuts);

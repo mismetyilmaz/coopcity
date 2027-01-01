@@ -60,7 +60,7 @@ export function neighbors(board: Board, p: Piece) {
   return ns;
 }
 export function connected(board: Board, motors = false) {
-  const queue = [{ x: limit, z: entry.z }];
+  const queue = [{ x: limit, z: board["20,0"]?.spoke ? 0 : entry.z }];
   const used = occupied(board);
   const reached = new Set<string>();
   if (board[key(queue[0])]?.kind !== "road") return reached;

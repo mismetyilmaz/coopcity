@@ -19,7 +19,12 @@ import {
 } from "./city.ts";
 import { budget, advance } from "./economy.ts";
 import { normalizeName } from "./names.ts";
-export type Player = { name: string; cash: number; seq: number };
+export type Player = {
+  dues?: Record<string, number>;
+  name: string;
+  cash: number;
+  seq: number;
+};
 export type Room = {
   council?: Council;
   strictLedger?: boolean;
@@ -38,7 +43,13 @@ import {
   guardSpecialties,
   type SpecialtyAction,
 } from "./specialty.ts";
-import { applyZones, develop, restoreZones, zoneBatch, zoneKinds } from "./zoning.ts";
+import {
+  applyZones,
+  develop,
+  restoreZones,
+  zoneBatch,
+  zoneKinds,
+} from "./zoning.ts";
 import {
   clearable,
   commonUpkeep,
@@ -64,6 +75,7 @@ export type Action =
   | EstateAction
   | { type: "zone"; use: number; cells: number[] }
   | { type: "develop" }
+  | { type: "collect"; source: string }
   | { type: "tick" }
   | { type: "chat"; text: string }
   | { type: "pay"; to: string; amount: number }
@@ -243,10 +255,13 @@ function play(r: Room, uid: string, cmd: Command) {
         next.board[id] = { ...p, owner: uid };
     }
     for (const [id, p] of Object.entries(c.board)) {
-      if (!next.board[id]) check(p.owner === uid || clearable(c, uid, p), "owner");
+      if (!next.board[id])
+        check(p.owner === uid || clearable(c, uid, p), "owner");
       // Widening a common street is common work, not a foreign edit.
       const common =
-        p.by !== undefined && action.type === "road" && next.estates !== c.estates;
+        p.by !== undefined &&
+        action.type === "road" &&
+        next.estates !== c.estates;
       if (
         next.board[id] &&
         p.owner !== uid &&
@@ -320,7 +335,8 @@ function play(r: Room, uid: string, cmd: Command) {
     next.rate = r.city.rate;
   }
   for (const [id, p] of Object.entries(c.board))
-    if (p.incident && action.type !== "remove") check(next.board[id]?.incident === p.incident, "incident");
+    if (p.incident && action.type !== "remove")
+      check(next.board[id]?.incident === p.incident, "incident");
   if (c.boulevard && action.type === "undo")
     for (const [id, p] of Object.entries(next.board))
       if (!c.board[id] && shop(p.kind) && p.owner === uid)
@@ -328,6 +344,24 @@ function play(r: Room, uid: string, cmd: Command) {
   guardSpecialties(next);
   guardDeals(c, next);
   guard(r, uid, next, action);
+  if (c.radial) {
+    for (const [id, p] of Object.entries(c.board))
+      if (p.spoke || p.town)
+        check(
+          next.board[id]?.town === p.town && next.board[id]?.spoke === p.spoke,
+          "owner",
+        );
+    // Unclaimed takings from closed businesses move to the owner's office.
+    for (const player of Object.values(r.players)) {
+      const dues = player.dues;
+      if (!dues) continue;
+      for (const id of Object.keys(dues))
+        if (id !== "office" && !next.board[id]) {
+          dues.office = (dues.office ?? 0) + dues[id];
+          delete dues[id];
+        }
+    }
+  }
   r.players[uid].cash = next.cash;
   // Ownership replaces pieces after planning. Drop caches keyed by the draft board.
   r.city = expires({ ...next, board: { ...next.board }, cash: 0 });
@@ -397,7 +431,11 @@ export function apply(
   check(a && typeof a.type === "string");
   if (a.type === "join") {
     if (!Object.hasOwn(r.players, uid)) {
-      check(Object.keys(r.players).length < config.playerLimit, "full");
+      check(
+        Object.keys(r.players).length <
+          (r.city.radial ? 8 : config.playerLimit),
+        "full",
+      );
       const n = name(a.name);
       check(
         !Object.values(r.players).some(
@@ -407,9 +445,7 @@ export function apply(
       );
       r.players[uid] = {
         name: n,
-        cash: r.city.legacy
-          ? config.legacyCash
-          : (r.city.purse ?? config.cash),
+        cash: r.city.legacy ? config.legacyCash : (r.city.purse ?? config.cash),
         seq: 0,
       };
     }
@@ -423,24 +459,40 @@ export function apply(
   if (now - r.clock >= step) {
     let income = 0;
     for (const [id, p] of Object.entries(r.players)) {
-      const net = budget(
-            r.city.board,
-            r.city.rate,
-            id,
-            false,
-            r.city.seed !== undefined,
-            !!r.city.districts,
-            !!r.city.legacyRadius,
-            !!r.city.jobs,
-            !!r.city.production,
-            r.city.localRates,
-            !!r.city.competition,
-            r.city.pacts,
-            r.city.specialties,
-            r.city.gov,
-            r.city.steady,
-          ).net;
-      p.cash = Math.max(0, p.cash + net);
+      const report = budget(
+        r.city.board,
+        r.city.rate,
+        id,
+        false,
+        r.city.seed !== undefined,
+        !!r.city.districts,
+        !!r.city.legacyRadius,
+        !!r.city.jobs,
+        !!r.city.production,
+        r.city.localRates,
+        !!r.city.competition,
+        r.city.pacts,
+        r.city.specialties,
+        r.city.gov,
+        r.city.steady,
+      );
+      const net = report.net;
+      let available = p.cash + net;
+      if (r.city.radial && r.city.wards?.some((w) => w.owner === id)) {
+        const dues = (p.dues ??= {});
+        for (const [source, amount] of Object.entries(report.receipts)) {
+          dues[source] = (dues[source] ?? 0) + amount;
+          available -= amount;
+        }
+        // If liquid funds run out, upkeep can still use today's receipts.
+        for (const [source, amount] of Object.entries(report.receipts)) {
+          if (available >= 0) break;
+          const cost = Math.min(amount, -available);
+          dues[source] -= cost;
+          available += cost;
+        }
+      }
+      p.cash = Math.max(0, available);
       income += Math.max(0, net);
     }
     if (r.city.estates)
@@ -471,7 +523,26 @@ export function apply(
   }
   if (a.type === "tick" || a.type === "join") return changed;
 
-  if (a.type === "gov") govern(r, uid, a);
+  if (a.type === "collect") {
+    const dues = me.dues;
+    check(
+      r.city.radial &&
+        dues &&
+        typeof a.source === "string" &&
+        Object.hasOwn(dues, a.source),
+      "owner",
+    );
+    const amount = dues[a.source];
+    check(
+      Number.isSafeInteger(amount) &&
+        amount >= config.collectionMinimum &&
+        Number.isSafeInteger(me.cash + amount),
+      "rejected",
+    );
+    me.cash += amount;
+    delete dues[a.source];
+    r.rev++;
+  } else if (a.type === "gov") govern(r, uid, a);
   else if (a.type === "specialty") specialize(r, uid, a);
   else if (a.type === "pact") negotiate(r, uid, a);
   else if (a.type === "attempt" || a.type === "repair")

@@ -345,3 +345,34 @@ body#city #coop .lotGrid button.picked {
 body#city #zoneShelf .zoneList button:not(.locked) small {
   color: #dfedf8;
 }
+
+body#city #coop .lotGrid.cityWheel{
+  width:min(100%,340px); aspect-ratio:1; display:grid; place-items:center;
+  grid-template-columns:1fr; margin:12px auto 18px; border-radius:50%;
+  background:repeating-conic-gradient(#132133 0deg 1deg,#28525b 1deg 44deg,#132133 44deg 45deg);
+  box-shadow:inset 0 0 0 2px #528997;
+}
+body#city #coop .cityWheel::before{display:none}
+body#city #coop .cityWheel b{
+  display:grid;place-items:center;width:26%;aspect-ratio:1;border-radius:50%;background:#182738;color:#ffda85;border:2px solid #ffcb65;font-size:clamp(10px,3vw,14px)
+}
+body#city #coop .cityWheel button{
+  position:absolute;transform:translate(-50%,-50%);width:26%;min-width:0;
+  padding:2px;font-size:clamp(10px,2.8vw,13px);border-radius:13px;
+}
+body#city #coop .cityWheel button.picked{background:#f4c765;color:#182638;box-shadow:0 0 0 2px #fff4ba}
+body#city #pins .coinPin{
+  display:flex;align-items:center;gap:4px;justify-content:center;
+  position:absolute;transform:translate(-50%,-100%);pointer-events:auto;cursor:pointer;
+  min-height:42px;min-width:44px;padding:4px 9px 4px 5px;border-radius:22px;
+  background:#302614;color:#ffe6a2;font-weight:800;font-size:13px;
+  border:2px solid #ffc04b;box-shadow:0 3px 6px #10191f70;z-index:4;
+}
+body#city #pins .coinPin[hidden]{display:none}
+.coinPin i{display:grid;place-items:center;border-radius:50%;height:24px;width:24px;
+ background:linear-gradient(130deg,#fff8b1,#ffbd36 60%,#f89a18);color:#99520d;font-style:normal;
+ border:2px solid #ffe592;box-shadow:0 2px #99520d;}
+@media(prefers-reduced-motion:no-preference){
+  .coinPin i{animation:coinRoll 2.4s linear infinite}
+}
+@keyframes coinRoll{to{transform:rotateY(360deg)}}

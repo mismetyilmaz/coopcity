@@ -67,6 +67,8 @@ export function exits(board: Board, p: Piece) {
   if (carFree(p.road)) return [];
   return links(board, p).filter((q) => {
     if (carFree(q.road)) return false;
+    if(p.hubRing && q.hubRing)
+      return (p.x-10)*q.z-p.z*(q.x-10)<0;
     if (p.circle && q.circle)
       return (
         (p.x - p.circle.x) * (q.z - p.circle.z) -
@@ -141,7 +143,7 @@ export function motion(board: Board, from: Piece, to: Piece, t: number) {
       };
     }
   }
-  if (!p.circle && !p.deck && (from.trace || to.trace)) {
+  if (!p.circle && !p.hubRing && !p.deck && (from.trace || to.trace)) {
     const near = links(board, p);
     if (near.length === 2) {
       const prev = first ? near.find((q) => q !== to)! : from;
@@ -241,10 +243,10 @@ function ribbon(board: Board, p: Piece, near: Piece[], box: Box) {
         );
     }
   }
-  const c = p.circle;
+  const c = p.hubRing?{x:10,z:0}:p.circle;
   if (c) {
-    const access = near.filter((n) => !n.circle);
-    for (const q of near.filter((n) => n.circle)) {
+    const access = near.filter((n) => !n.circle && !n.hubRing);
+    for (const q of near.filter((n) => n.circle || n.hubRing)) {
       let a: Point = center;
       for (let i = 1; i <= 5; i++) {
         const b = sampleEdge(p, q, i / 10);
@@ -258,8 +260,8 @@ function ribbon(board: Board, p: Piece, near: Piece[], box: Box) {
     for (const q of access)
       slice(center, sampleEdge(p, q, 0.5), false, false, false);
     if (p.x !== c.x && p.z !== c.z) {
-      const dx = center.z - c.z,
-        dz = c.x - center.x;
+      const dx = (center.z - c.z)/(p.hubRing?3:1),
+        dz = (c.x - center.x)/(p.hubRing?3:1);
       for (const s of [-1, 1])
         box(
           center.x - p.x + dz * s * 0.048,

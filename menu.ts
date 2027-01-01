@@ -311,13 +311,14 @@ export function menu(
       const nick = field("nick", m.nickname);
       nick.value = localStorage.getItem("cityNick") || "";
       const town = create ? field("townTitle", t.title) : undefined;
-      let boulevard = false;
+      let boulevard = create;
       if (create) {
-        const toggle = add("boulevard", avenue.classic, () => {
+        const toggle = add("boulevard", avenue.mode, () => {
           boulevard = !boulevard;
           toggle.textContent = boulevard ? avenue.mode : avenue.classic;
           toggle.setAttribute("aria-pressed", String(boulevard));
         });
+        toggle.setAttribute("aria-pressed","true");
         hint(avenue.hint);
       }
       const key =

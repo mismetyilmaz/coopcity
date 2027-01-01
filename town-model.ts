@@ -2,12 +2,33 @@ import type { Box } from "./streets.ts";
 import type { Shape } from "./landmarks.ts";
 import { surface, type Cuts } from "./world.ts";
 import { landfillLimit, type Government } from "./government.ts";
-export function municipalModel(k: "hall" | "dump" | "yard", b: Box, s: Shape) {
+export function municipalModel(
+  k: "office" | "hall" | "dump" | "yard",
+  b: Box,
+  s: Shape,
+) {
   const cream = "#fff1cc",
     teal = "#216661",
     gold = "#f7b842",
     glass = "#365461",
     brick = "#cf7955";
+  if (k === "office") {
+    s("drum", 0, 0.05, 0, 1, 0.1, 1, "#af3d40");
+    b(0, 0.34, 0, 0.74, 0.54, 0.59, cream);
+    b(0, 0.64, 0, 0.84, 0.1, 0.69, "#ad4040");
+    b(0, 0.72, 0, 0.68, 0.08, 0.53, "#e26149");
+    for (const x of [-0.25, 0.25]) {
+      b(x, 0.37, 0.3, 0.15, 0.21, 0.025, glass);
+      b(x, 0.24, 0.32, 0.19, 0.04, 0.08, teal);
+      b(x, 0.56, 0.36, 0.046, 0.92, 0.045, cream);
+    }
+    b(0, 0.27, 0.31, 0.18, 0.36, 0.04, teal);
+    b(0, 0.57, 0.36, 0.63, 0.12, 0.14, teal);
+    s("drum", 0, 0.78, 0, 0.18, 0.08, 0.18, gold);
+    b(0.25, 1, 0.36, 0.025, 0.61, 0.025, cream);
+    b(0.38, 1.17, 0.36, 0.25, 0.17, 0.02, "#ed4146");
+    return;
+  }
   if (k === "hall") {
     s("drum", 0, 0.045, 0, 1.11, 0.09, 1.11, "#d3c5a7");
     for (let i = 0; i < 3; i++)
@@ -116,8 +137,9 @@ export function trucks(g: Government, time: number, cuts: Cuts, box: Box) {
   const point = (a: number) => {
     const z = start + (end - start) * Math.abs((a % 2) - 1);
     const r = Math.abs(z),
-      offset =
-        r < 0.82
+      offset = cuts[0]?.hub
+        ? Math.max(0.19, Math.sqrt(Math.max(0, 9 - z * z)))
+        : r < 0.82
           ? Math.sqrt(1 - z * z)
           : Math.max(0.19, 0.572 - (r - 0.82) * 0.49);
     return { x: 10 + (a % 2 < 1 ? offset : -offset), z };

@@ -1,6 +1,7 @@
 export const limit = 20;
 export const riverX = (z: number) => 3 * Math.sin(z * 0.32 + 0.5) - 4;
 export type Stamp = {
+  hub?: boolean;
   x: number;
   z: number;
   sculpt?: import("./config.ts").Sculpt;
@@ -61,6 +62,15 @@ const hills = [
 ];
 export function waterDistance(x: number, z: number, cuts: Cuts) {
   let d = riverDistance(x, z, cuts.seed);
+  if (cuts[0]?.hub) {
+    const u = Math.abs(x - 10),
+      v = Math.abs(z);
+    d = Math.max(
+      d,
+      23 - Math.hypot(u, v),
+      3.6 - Math.min(u, v, Math.abs(u - v) * 0.707),
+    );
+  }
   for (const p of cuts)
     if (p.sculpt === "lake") d = Math.min(d, Math.hypot(p.x - x, p.z - z));
   return d;
@@ -69,6 +79,8 @@ export function elevation(x: number, z: number, cuts: Cuts = []) {
   const shore = waterDistance(x, z, cuts);
   if (shore < 1.62) return Math.max(-0.48, (shore - 1.62) * 0.62);
   let y = cuts.seed ? hillsAt(x, z, cuts.seed) : 0;
+  if (cuts[0]?.hub)
+    y *= Math.max(0, Math.min(1, (Math.hypot(x - 10, z) - 7) / 4));
   if (!cuts.seed && Math.max(Math.abs(x), Math.abs(z)) > 21)
     y =
       hillsAt(x, z, 123456) *
@@ -101,7 +113,7 @@ export function elevation(x: number, z: number, cuts: Cuts = []) {
     );
     y *= t * t * (3 - 2 * t);
   }
-  const natural = riverDistance(x, z, cuts.seed);
+  const natural = cuts[0]?.hub ? shore : riverDistance(x, z, cuts.seed);
   return (
     y *
     Math.min(

@@ -370,6 +370,22 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
         box(0, 0.04, 0, width - 0.03, 0.05, depth - 0.03, shade);
       if (!piece || (bad && piece.kind !== "house")) continue;
       if (piece.town) {
+        if(piece.town==="hall"&&cuts[0]?.hub){
+          shape("drum",0,.012,0,4.86,.035,4.86,"#d4bea1");
+          shape("drum",0,.033,0,4.52,.018,4.52,"#84aa66");
+          box(0,.047,0,2.08,.046,1.74,"#f4bd46");
+          box(0,.07,0,1.96,.035,1.62,"#f6e6c6");
+          for(let i=0;i<8;i++){
+            const a=i*Math.PI/4;
+            box(1.61*Math.sin(a),.048,1.61*Math.cos(a),.33,.026,1.59,"#f9e4bf",0,a);
+            tree(1.79*Math.sin(a+.39),.05,1.79*Math.cos(a+.39),.55);
+          }
+          root.scale(new T.Vector3(1.95,1.55,1.95));
+        }
+        if(piece.town==="office"){
+          root.makeRotationY(Math.atan2(10-p.x,-p.z)).setPosition(p.x,base,p.z);
+          box(0,.025,1.15,.32,.04,1.76,"#dfc190");
+        }
         municipalModel(piece.town, box, shape);
         continue;
       }
@@ -521,7 +537,7 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
       }
       const insert = ghost || simple ? undefined : kit.attach(root);
       if (piece.kind === "road") {
-        if (ghost || !surfaced(piece)) pavement(piece, board, box);
+        if (ghost || piece.hubRing || !surfaced(piece)) pavement(piece, board, box);
         else
           streetMesh(
             board,
@@ -559,7 +575,7 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
             bend,
             simple,
           );
-        if (piece.trace && !ghost && !piece.circle && !carFree(piece.road)) {
+        if (piece.trace && !piece.hubRing && !ghost && !piece.circle && !carFree(piece.road)) {
           const ns = links(board, piece),
             seed = streetSeed(p);
           if (ns.length === 2) {
@@ -815,7 +831,7 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
             }
           }
         }
-        if (p.x === entry.x && p.z === entry.z) {
+        if (!board["20,0"]?.spoke && p.x === entry.x && p.z === entry.z) {
           for (const a of [-0.43, 0.43])
             box(0, 0.345, a, 0.032, 0.69, 0.04, "#394845");
           box(0, 0.69, 0, 0.075, 0.24, 0.91, "#faf6dc");

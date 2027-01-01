@@ -1,3 +1,4 @@
+import { take, offerBand, expandBand } from "./radial.ts";
 import type { City, Point } from "./city.ts";
 import { key } from "./network.ts";
 import { tile } from "./world.ts";
@@ -27,6 +28,7 @@ export function boulevard(c: City): City {
   };
 }
 export function claim(c: City, owner: string, slot: number, name: string) {
+  if (c.radial) return take(c, owner, slot, name);
   const lot = lots[slot];
   if (
     !c.boulevard ||
@@ -56,7 +58,12 @@ export function allowed(c: City, owner: string, cells: Point[], road = false) {
   return cells.every(
     (p) =>
       own.has(key(p)) ||
-      (road && p.x === 10 && (own.has("9," + p.z) || own.has("11," + p.z))),
+      (road && c.radial
+        ? !!c.board[key(p)]?.spoke &&
+          [-1, 0, 1].some((dx) =>
+            [-1, 0, 1].some((dz) => own.has(key({ x: p.x + dx, z: p.z + dz }))),
+          )
+        : road && p.x === 10 && (own.has("9," + p.z) || own.has("11," + p.z))),
   );
 }
 
@@ -64,6 +71,7 @@ export function rearOffer(c: City, owner: string) {
   if (!c.boulevard) return;
   const ward = c.wards?.find((w) => w.owner === owner);
   if (!ward) return;
+  if (c.radial) return offerBand(c, ward);
   const lot = lots.find((l) => ward.cells.includes(key(l.a)));
   if (!lot) return;
   const side = lot.a.x === 0 ? "west" : "east";
@@ -104,6 +112,7 @@ export function extendRear(
 ) {
   const d = rearOffer(c, owner);
   if (!d || !c.sides || tier !== d.tier || price !== d.price) return;
+  if (c.radial) return expandBand(c, owner, d.cells);
   const sides = { ...c.sides };
   for (const p of d.cells)
     sides[d.side] = Math.max(sides[d.side], Math.abs(p.x));

@@ -51,26 +51,40 @@ export function portable(save: Save) {
       ([
         id,
         { town, signature, incident, price, owner, contracts, by, ...piece },
-      ]) => [id, piece],
+      ]) => [
+        id,
+        town === "office" ? { ...piece, paid: decorCost.fountain } : piece,
+      ],
     ),
   );
+  const soloSides = { ...city.sides! };
+  if (city.radial)
+    for (const p of Object.values(city.board)) {
+      soloSides.west = Math.max(14, soloSides.west, -p.x);
+      soloSides.east = Math.max(14, soloSides.east, p.x);
+      soloSides.north = Math.max(14, soloSides.north, -p.z);
+      soloSides.south = Math.max(14, soloSides.south, p.z);
+    }
   return JSON.stringify({
     format: "ciykent",
     version: 1,
     title: save.title,
     city: {
       ...city,
+      radial: city.radial || city.cuts[0]?.hub || undefined,
       // The shared boulevard extends past the playable limits. Include its
       // ends and the minimum solo bounds when converting a room to a save.
       ...(city.boulevard && city.sides
         ? {
             boulevard: undefined,
-            sides: {
-              ...city.sides,
-              west: Math.max(14, city.sides.west),
-              north: Math.max(116, city.sides.north),
-              south: Math.max(116, city.sides.south),
-            },
+            sides: city.radial
+              ? soloSides
+              : {
+                  ...city.sides,
+                  west: Math.max(14, city.sides.west),
+                  north: Math.max(116, city.sides.north),
+                  south: Math.max(116, city.sides.south),
+                },
           }
         : {}),
       story: city.story ? localStory(city.story) : undefined,
@@ -149,7 +163,13 @@ export function restore(raw: string): Save {
       );
       return { x: p.x, z: p.z, sculpt: p.sculpt, target: p.target };
     }
-    return { x: p.x, z: p.z };
+    return {
+      x: p.x,
+      z: p.z,
+      ...(c.radial === true && p.hub && p.x === 10 && p.z === 0
+        ? { hub: true }
+        : {}),
+    };
   });
   const used = new Set<string>();
   city.board = {};
@@ -183,6 +203,14 @@ export function restore(raw: string): Save {
     );
     valid(p.dir === undefined || int(p.dir, 0, 3));
     valid(p.axis === undefined || p.axis === "x" || p.axis === "z");
+    if (p.spoke !== undefined || p.hubRing !== undefined) {
+      valid(
+        c.radial === true &&
+          p.kind === "road" &&
+          p.spoke === true &&
+          (p.hubRing === undefined || p.hubRing === true),
+      );
+    }
     valid(p.round === undefined || typeof p.round === "boolean");
     valid(
       p.ports === undefined ||
@@ -210,7 +238,8 @@ export function restore(raw: string): Save {
     }
     for (const q of squares(p)) {
       valid(
-        !used.has(key(q)) && (fixed(q) ? p.kind === "road" : inside(city, q)),
+        !used.has(key(q)) &&
+          (c.radial !== true && fixed(q) ? p.kind === "road" : inside(city, q)),
       );
       used.add(key(q));
     }
@@ -224,7 +253,9 @@ export function restore(raw: string): Save {
   if (c.zones) city.zones = restoreZones(city, c.zones);
   if (c.grid) city.grid = restoreGrid(c.grid, city.board);
   valid(validDecks(city.board) && validAlignment(city.board));
-  for (const id in entrance()) valid(city.board[id]?.kind === "road");
+  if (c.radial === true) {
+    valid(city.board["20,0"]?.spoke && city.cuts[0]?.hub);
+  } else for (const id in entrance()) valid(city.board[id]?.kind === "road");
   valid(
     [v.x, v.z, v.angle, v.scale].every(Number.isFinite) &&
       Math.abs(v.x) <= 1000100 &&

@@ -163,7 +163,7 @@ export function budget(
           Object.values(board).filter(
             (p) =>
               (p.kind === "road" || p.kind === "bridge") &&
-              !fixed(p) &&
+              !fixed(p) && !p.spoke &&
               !p.town &&
               (!owner || p.owner === owner),
           ).length * c.streetUpkeep,
@@ -192,7 +192,11 @@ export function budget(
       residents: number;
     }
   >();
+  // Record the actual share after leases and partnerships. Round cumulative
+  // amounts so splitting the income never creates extra coins.
+  const receipts:Record<string,number>={};
   for (const p of all) {
+    const before = total;
     const rate = localRate(p);
     if (owner && commerce && shop(p.kind) && pacts?.length) {
       const deal = pacts.find((d) => d.active && d.at && key(d.at) === key(p));
@@ -208,6 +212,8 @@ export function budget(
       else if (shop(p.kind))
         total += c.shops[p.kind].tax * c.rates[rate].factor;
     }
+    if(owner && shop(p.kind) && Math.round(total)>Math.round(before))
+      receipts[key(p)]=Math.round(total)-Math.round(before);
     if (!home(p.kind)) continue;
     const types = new Map<string, number>();
     const reach = routes?.get(key(p));
@@ -273,7 +279,10 @@ export function budget(
       c.rates[rate].factor *
       (adjust ? mood(happy).share : 1);
     const residents = Math.round(def.people * factor);
-    if (!owner || owner === p.owner) total += tax;
+    if (!owner || owner === p.owner) {
+      total += tax;
+      if(owner) receipts.office=(receipts.office??0)+Math.round(total)-Math.round(before);
+    }
     people += residents;
     totalMood += happy * residents;
     houses.set(p, {
@@ -296,6 +305,7 @@ export function budget(
     people,
     fees,
     streets,
+    receipts,
     gross: Math.round(total),
     support,
     credit,

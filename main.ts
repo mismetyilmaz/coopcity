@@ -104,6 +104,8 @@ import { land } from "./land";
 import { sound } from "./sound";
 import { threshold, bounds, inside } from "./city";
 import { landText } from "./tr";
+import {offices, offerBand} from "./radial";
+import {circularText as ringText} from "./tr";
 import { entry, connected, fixed } from "./network";
 import {
   fresh,
@@ -893,7 +895,7 @@ const coop = online(
       state = {
         ...arrival,
         ...(mine
-          ? { x: middle(mine).x < 10 ? 5 : 15, z: middle(mine).z + 0.5 }
+          ? next.radial ? offices[mine.slot!] : { x: middle(mine).x < 10 ? 5 : 15, z: middle(mine).z + 0.5 }
           : { x: 10, z: 0 }),
         angle: 0,
         scale: innerWidth < innerHeight ? 0.65 : 0.78,
@@ -901,8 +903,13 @@ const coop = online(
     const previousLot =
       city.boulevard && city.wards?.find((w) => w.owner === coop.uid);
     if (mine && previousLot && mine.cells.length > previousLot.cells.length) {
-      const [x, z] = mine.cells.at(-48)!.split(",").map(Number);
-      state = { ...state, x: x + 1.5, z: z + 5.5, selected: null };
+      if(next.radial){
+        const target=offerBand(next,previousLot);
+        state={...state,x:target.edge,z:target.z,selected:null};
+      }else{
+        const [x, z] = mine.cells.at(-48)!.split(",").map(Number);
+        state = { ...state, x: x + 1.5, z: z + 5.5, selected: null };
+      }
       play("expand");
     }
     if (utilitiesList.some((k) => k === view)) {
@@ -1306,8 +1313,34 @@ function hud() {
   labels = [];
   paintZones();
   neighborhoods.refresh();
+  if(city.radial){
+    const mine=city.wards?.find(w=>w.owner===coop.uid);
+    if(mine?.slot!==undefined){
+      const office=offices[mine.slot];
+      if((coop.dues.office??0)<config.collectionMinimum)label(office,ringText.office,1.35,true);
+      for(const [source,amount] of Object.entries(coop.dues)){
+        if(amount<config.collectionMinimum)continue;
+        const building=source==="office"?office:city.board[source];
+        if(!building)continue;
+        const point=center(building);
+        const node=document.createElement("button");
+        node.className="coinPin";
+        node.dataset.source=source;
+        node.innerHTML='<i aria-hidden="true">◆</i>'+amount.toLocaleString("tr-TR");
+        node.title=(source==="office"?ringText.office:ui[city.board[source].kind])+" · "+ringText.collect+" "+amount;
+        node.setAttribute("aria-label",node.title);
+        node.onclick=async()=>{
+          node.disabled=true;
+          if(await coop.collect(source)){play("expand");coop.note("+"+amount+" 🪙");}
+          else node.disabled=false;
+        };
+        pins.append(node);
+        labels.push({node,point,height:surface(point.x,point.z,ground(city))+(source==="office"?1.35:1.65)});
+      }
+    }
+  }
   if (city.gov) {
-    label(hall, town.title, 1.58, true);
+    label(hall, town.title, city.radial?2.35:1.58, true);
     labels.at(-1)!.node.title = town.title;
     if (city.gov.site) {
       const percent = Math.floor(100 * (city.gov.stored ?? 0) / landfillLimit);
@@ -1359,7 +1392,7 @@ function hud() {
     }
   paintMarks();
   if (
-    !city.board[key({ x: entry.x - 1, z: entry.z })] &&
+    !city.radial && !city.board[key({ x: entry.x - 1, z: entry.z })] &&
     !city.board[key(entry)]?.names?.x
   )
     label(entry, ui.gate, 1, true);
@@ -1818,6 +1851,7 @@ function inspect(p: Point) {
       " · " +
       busText[life.routes()[item.bus - 1].status]
     );
+  if(item.town==="office")return ringText.office;
   if (item.town) return item.town === "hall" ? town.title : town.landfill;
   if (k === "decor") return item.decor ? garden[item.decor] : ui.decor;
   if (k === "road")
@@ -2774,6 +2808,11 @@ function draw() {
     }
     const px = ((1 + v.x) * innerWidth) / 2,
       py = ((1 - v.y) * innerHeight) / 2;
+    if(node.classList.contains("coinPin")){
+      node.hidden=tool!=="move"||zoning!==undefined||view!=="off"||claiming;
+      if(node.hidden)continue;
+      if(city.gov?.pending?.[node.dataset.source!])node.style.marginLeft="38px";
+    }
     if (node.classList.contains("wastePin")) {
       const cell = Math.floor(px / 36) + "," + Math.floor(py / 36);
       node.hidden = tool !== "move" || zoning !== undefined || claiming ||
@@ -3238,6 +3277,11 @@ canvas.onpointerup = (e) => {
   coop.signal(selected, tool, true);
   if (selected) {
     send({ type: "select", ...selected });
+    if(city.board[key(selected)]?.town==="office"){
+      const w=city.wards?.find(w=>w.slot!==undefined&&key(offices[w.slot])===key(selected));
+      if(w)coop.note(w.name+" · "+ringText.office+(w.owner===coop.uid?" · "+ringText.waiting+" "+(coop.dues.office??0)+" 🪙":""));
+      return;
+    }
     if (city.board[key(selected)]?.town && coop.active) {
       coop.government();
       return;

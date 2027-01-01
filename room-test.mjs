@@ -1429,3 +1429,87 @@ test("Eski günler sahayı geriye dönük doldurmaz, yeni günde adresler temizl
  assert(r.city.gov.stored>0);
  assert.deepEqual(pendingWaste(r.city),{});
 });
+
+import {offices,sector} from "./radial.ts";
+import {cityBudget as ringBudget} from "./economy.ts";
+function ringRoom(v=32){
+ return step(undefined,{n:0,uid:"a",join:true,time:0,body:JSON.stringify({v,seed:17,seq:1,action:{type:"join",name:"Ada",boulevard:true},title:"Çember"})})
+}
+test("Sekiz dilim, merkez kavşağı, ortak yol ve dışa doğru büyüme",()=>{
+ const r=ringRoom();
+ assert.equal(ringRoom(30).city.radial,undefined);
+ assert.equal(r.city.board["10,0"].town,"hall");
+ assert.equal(links67(r.city.board).size,Object.keys(r.city.board).length-1);
+ const ids=new Set();
+ for(let i=0;i<8;i++){
+   const user=i?"m"+i:"a";
+   if(i)apply(r,user,{type:"join",name:user},1);
+   if(i)assert.throws(()=>send(r,user,{type:"settle",slot:0,name:user}),/rejected/);
+   send(r,user,{type:"settle",slot:i,name:user});
+   const p=offices[i];
+   assert.equal(r.city.board[p.x+","+p.z].town,"office");
+   const d=rearOffer(r.city,user);
+   assert.ok(d.cells.every(p=>sector(p)===i&&Math.hypot(p.x-10,p.z)>19));
+   send(r,user,{type:"grow",tier:0,price:d.price});
+   for(const id of r.city.wards[i].cells){
+     assert.ok(!ids.has(id));ids.add(id);
+     assert.ok(!r.city.board[id]?.spoke);
+   }
+   const [x,z]=[[18,1],[11,8],[9,8],[2,1],[2,-1],[9,-8],[11,-8],[18,-1]][i];
+   play(r,user,"house",x,z);
+   assert.ok(links67(r.city.board).has(x+","+z));
+   assert.throws(()=>play(r,user,"remove",p.x,p.z));
+ }
+ assert.throws(()=>apply(r,"x",{type:"join",name:"X"},1),/full/);
+ assert.equal(r.city.wards.length,8);
+});
+test("Konut ve işletme gelirleri ayrı, sahibine tek sefer ödenir",()=>{
+ const r=ringRoom();
+ send(r,"a",{type:"settle",slot:0,name:"Gül"});
+ apply(r,"b",{type:"join",name:"B"},1);
+ for(const x of [18,19,20])play(r,"a","house",x,1);
+ play(r,"a","cafe",21,1);
+ const start=r.players.a.cash,b=ringBudget(r.city,"a");
+ const evt={n:9,uid:"a",time:600000,join:false,body:JSON.stringify({v:32,seq:r.players.a.seq+1,action:{type:"tick"}})};
+ const next=step(r,evt);
+ assert.deepEqual(next,step(r,evt));
+ const m=next.players.a;
+ assert.ok(m.dues.office>5&&m.dues["21,1"]>5);
+ assert.equal(m.cash,start+b.net-m.dues.office-m.dues["21,1"]+(next.city.story.paid.a??0));
+ for(const source of ["office","21,1"]){
+   const a={type:"collect",source},old=m.cash,n=m.dues[source];
+   assert.throws(()=>send(next,"b",a));
+   send(next,"a",a);
+   assert.equal(m.cash,old+n);
+   assert.throws(()=>send(next,"a",a));
+ }
+});
+test("Dairesel odadan kişisel kopya alınır ve tekrar açılır",()=>{
+ const r=ringRoom();
+ send(r,"a",{type:"settle",slot:7,name:"Çınar"});
+ play(r,"a","house",18,-1);
+ const save=read61(copy61({title:"Ada",city:view(r,"a"),camera:camera61}));
+ assert.equal(save.city.boulevard,undefined);
+ assert.ok(links67(save.city.board).has("18,-1"));
+ assert.ok(read61(copy61(save)).city.board["20,0"].spoke);
+});
+test("Kapanan dükkânın alacağı kaybolmaz, küçük bakiyeler birikir",()=>{
+ const r=ringRoom();
+ send(r,"a",{type:"settle",slot:0,name:"Gül"});
+ for(const x of [18,19,20])play(r,"a","house",x,1);
+ play(r,"a","cafe",21,1);
+ r.players.a.dues={office:4,"21,1":12};
+ assert.throws(()=>send(r,"a",{type:"collect",source:"office"}));
+ play(r,"a","remove",21,1);
+ assert.deepEqual(r.players.a.dues,{office:16});
+});
+test("Mahalle yolunu ana aksa bağlama ve yetkisiz genişlemeyi engelleme",()=>{
+ const r=ringRoom();
+ send(r,"a",{type:"settle",slot:0,name:"Gül"});
+ send(r,"a",{type:"play",cmd:{type:"road",turn:0,at:{x:18,z:0},end:{x:18,z:4}}});
+ assert.ok(links67(r.city.board).has("18,4"));
+ assert.throws(()=>play(r,"a","house",18,-1));
+ assert.throws(()=>send(r,"a",{type:"grow",tier:0,price:0}));
+ assert.throws(()=>send(r,"a",{type:"settle",slot:1,name:"Kuzey"}));
+ assert.throws(()=>play(r,"a","remove",18,0));
+});
