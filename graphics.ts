@@ -119,3 +119,10 @@ export function spatialLabels<
     return next;
   };
 }
+
+// Separate entry and exit thresholds keep small wheel/pinch oscillations cheap.
+export function zoomDetail(scale: number, simple: number, previous: number) {
+  const far = Math.min(0.72, simple * 0.82);
+  if (scale < far + (previous === 2 ? 0.055 : 0)) return 2;
+  return scale < simple + (previous > 0 ? 0.055 : 0) ? 1 : 0;
+}

@@ -288,6 +288,16 @@ enamel.onBeforeCompile = (s) => {
      #endif`,
   );
 };
+// Only the populated prefix changes. A skipped render must not accumulate ranges.
+export function uploadInstances(mesh: T.InstancedMesh) {
+  if (!mesh.count) return;
+  for (const attribute of [mesh.instanceMatrix, mesh.instanceColor]) {
+    if (!attribute) continue;
+    attribute.clearUpdateRanges();
+    attribute.addUpdateRange(0, mesh.count * attribute.itemSize);
+    attribute.needsUpdate = true;
+  }
+}
 export function motorPool(scene: T.Scene) {
   const meshes = shells.map((g) => {
     const mesh = new T.InstancedMesh(g, enamel, 320);
@@ -311,11 +321,7 @@ export function motorPool(scene: T.Scene) {
       mesh.setColorAt(mesh.count++, tint.set(c));
     },
     finish() {
-      for (const m of meshes)
-        if (m.count) {
-          m.instanceMatrix.needsUpdate = true;
-          m.instanceColor!.needsUpdate = true;
-        }
+      for (const m of meshes) uploadInstances(m);
     },
   };
 }

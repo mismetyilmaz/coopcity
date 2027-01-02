@@ -1,4 +1,4 @@
-import { motorPool } from "./fleet-model.ts";
+import { motorPool, uploadInstances } from "./fleet-model.ts";
 import { railNetwork, stepRail } from "./rail.ts";
 import { rollingStock } from "./rail-model.ts";
 import { lines, fleet, drive, platform } from "./transit.ts";
@@ -471,7 +471,8 @@ export function streetLife(scene: T.Scene) {
   const traffic = new Map<string, number>();
   const missions = new Map<string, number>();
   let last = 0;
-  function update(now: number, rain = false, night = 0) {
+  const bounds=new T.Sphere(new T.Vector3(),1);
+  function update(now: number, rain = false, night = 0, view?:T.Frustum, far=false) {
     covers.count = beams.count = 0;
     beams.material.opacity = night * 0.48;
     const dt = Math.max(0, Math.min(0.18, (now - last) / 1000));
@@ -678,7 +679,12 @@ export function streetLife(scene: T.Scene) {
         surface(x, z) +
         (walk ? 0.021 : 0) +
         (from.kind === "bridge" || to.kind === "bridge" ? 0.025 : 0);
-      const pitch = Math.atan2(
+      // Movement, headway and traffic counts stay independent of visibility.
+      if(view){
+        bounds.center.set(x,h+.12,z);
+        if(!view.intersectsSphere(bounds))continue;
+      }
+      const pitch = far ? 0 : Math.atan2(
         surface(x + dx * 0.15, z + dz * 0.15) -
           surface(x - dx * 0.15, z - dz * 0.15),
         0.3,
@@ -695,6 +701,19 @@ export function streetLife(scene: T.Scene) {
         "#727a81",
         "#49525a",
       ][style % 6];
+      if(far && !trip.bus && !trip.vehicle && trip.kind!=="truck"){
+        if(walk||bike){
+          cube(0,.072,0,.057,.135,.059,paint);
+          cube(0,.161,0,.05,.05,.05,"#edbc91");
+          if(bike)cube(0,.04,0,.2,.045,.035,"#313942");
+          if(rain&&walk)cube(0,.2,0,.145,.024,.145,"#ed9354");
+        }else{
+          cube(0,.052,0,.29,.077,.132,paint);
+          cube(-.015,.108,0,.157,.043,.116,"#374853");
+          if(night>.25)cube(.146,.062,0,.009,.022,.108,"#ffefad");
+        }
+        continue;
+      }
       if (trip.bus) {
         moving.scale(new T.Vector3(1, 1, 0.8));
         const bus = trip.bus,
@@ -759,6 +778,10 @@ export function streetLife(scene: T.Scene) {
     }
     for (const bus of buses)
       for (const station of bus.line.stations) {
+        if(view){
+          bounds.center.set(station.x,roadHeight(station.x,station.z,cuts),station.z);
+          if(!view.intersectsSphere(bounds))continue;
+        }
         const q = platform(board, station, station.turn)!;
         const w = Math.min(4, bus.waiting.get(key(station)) ?? 0);
         for (let i = 0; i < w; i++) {
@@ -771,21 +794,14 @@ export function streetLife(scene: T.Scene) {
             .makeRotationY(Math.atan2(dx, dz))
             .setPosition(x, roadHeight(x, z, cuts), z);
           moving.scale(new T.Vector3(0.55, 0.67, 0.53));
-          pedestrian(i, i % 2 ? "#ca9754" : bus.line.color, now, true);
+          if(far) cube(0,.13,0,.1,.26,.1,bus.line.color);
+          else pedestrian(i, i % 2 ? "#ca9754" : bus.line.color, now, true);
         }
       }
-    if (covers.count) {
-      covers.instanceMatrix.needsUpdate = true;
-      covers.instanceColor!.needsUpdate = true;
-    }
-    if (beams.count) beams.instanceMatrix.needsUpdate = true;
     fleetModels.finish();
-    peopleMesh.instanceMatrix.needsUpdate = true;
-    if (peopleMesh.instanceColor) peopleMesh.instanceColor.needsUpdate = true;
-    wheels.instanceMatrix.needsUpdate = true;
     models.count = n;
-    models.instanceMatrix.needsUpdate = true;
-    if (models.instanceColor) models.instanceColor.needsUpdate = true;
+    for (const mesh of [covers, beams, peopleMesh, wheels, models])
+      uploadInstances(mesh);
   }
   return {
     flow: () => traffic,

@@ -160,6 +160,7 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
     simple = false,
     moods?: ReadonlyMap<Point, { happy: number }>,
     stages?: ReadonlyMap<string, number>,
+    far = false,
   ) => {
     if (roads) {
       scene.remove(roads);
@@ -242,7 +243,7 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
         .scale(new T.Vector3(pose.scale, 0.32 + 0.68 * pose.scale, pose.scale))
         .setPosition(origin.x+Math.sin(pose.angle)*pose.offset, piece?.kind === "bridge" ? 0 : pad, origin.z+Math.cos(pose.angle)*pose.offset);
       function tree(x: number, y: number, z: number, size: number) {
-        if (ghost) return;
+        if (ghost || (far && size < 0.35)) return;
         const at = new T.Vector3(x, y, z).applyMatrix4(root);
         const seed = streetSeed({
           x: Math.round(at.x * 100),
@@ -273,7 +274,7 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
         ]);
       }
       const shape: Shape = (kind, x, y, z, w, h, d, c, rx = 0, rz = 0) => {
-        if (simple && (kind === "ring" || Math.max(w, h, d) < 0.18)) return;
+        if (simple && (kind === "ring" || Math.max(w, h, d) < (far ? 0.32 : 0.18))) return;
         const m = new T.Matrix4()
           .makeRotationFromEuler(new T.Euler(rx, 0, rz))
           .scale(new T.Vector3(w, h, d))
@@ -304,7 +305,7 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
           simple &&
           piece &&
           building(piece.kind) &&
-          Math.max(w * h, h * d, w * d) < 0.009
+          Math.max(w * h, h * d, w * d) < (far ? 0.032 : 0.009)
         )
           return;
         const m = new T.Matrix4()
@@ -1126,7 +1127,8 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
         mesh.setMatrixAt(i, m);
         mesh.setColorAt(i, new T.Color(c));
       });
-      mesh.castShadow = mesh.receiveShadow = !ghost;
+      mesh.receiveShadow = !ghost;
+      mesh.castShadow = !ghost && (!simple || (parts !== windows && geometry !== foliagePlane));
       mesh.renderOrder = ghost ? 10 : 0;
       scene.add(mesh);
       meshes.push(mesh);
@@ -1138,7 +1140,8 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
       g.setIndex(indices);
       g.computeVertexNormals();
       roads = new T.Mesh(g, roadMat);
-      roads.castShadow = roads.receiveShadow = !ghost;
+      roads.receiveShadow = !ghost;
+      roads.castShadow = !ghost && !far;
       roads.renderOrder = ghost ? 10 : 0;
       scene.add(roads);
     }

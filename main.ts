@@ -73,7 +73,7 @@ import { landscapeText as garden } from "./tr";
 import { decorCost, landCost, type Decor, type Sculpt } from "./config";
 import { paintable, coastal } from "./city";
 import { districts } from "./regions";
-import { spatialLabels, frameGate, paces, restFor, viewport, presets, type Pace, type Quality } from "./graphics";
+import { zoomDetail, spatialLabels, frameGate, paces, restFor, viewport, presets, type Pace, type Quality } from "./graphics";
 import { graphicsText as gfx } from "./tr";
 import { checkpoint, writeCurrent } from "./archive";
 import { backups } from "./tr";
@@ -292,7 +292,7 @@ function updateAir(now: number) {
     .lerp(skyNight, night);
   paintSky(now, night);
   windowGlass.emissiveIntensity = night * 0.85;
-  life.update(clock.motion(now), rain, night);
+  trafficFrame = {time:clock.motion(now),rain,night};
   const r = Math.min(
     40,
     Math.hypot(innerWidth, innerHeight / 0.7474) /
@@ -2469,7 +2469,17 @@ meter.hidden = true;
 document.body.append(meter);
 let measureStart = 0,
   frames = 0;
+const trafficView = new T.Frustum(), trafficMatrix = new T.Matrix4();
+let trafficFrame:{time:number;rain:boolean;night:number}|undefined;
+let detailLevel=0;
 function render() {
+  if(trafficFrame){
+    const cam=walker.active?walker.camera:camera;
+    cam.updateMatrixWorld();
+    trafficView.setFromProjectionMatrix(trafficMatrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
+    life.update(trafficFrame.time,trafficFrame.rain,trafficFrame.night,trafficView,!walker.active&&detailLevel===2);
+    trafficFrame=undefined;
+  }
   heat(view, city, report, life.flow);
   drawDaylight(scene,walker.active?walker.camera:camera,quality,resting,+(pace==="save"));
   if (draft?.stroke || draft?.path || sketch.childNodes.length) sketchPath();
@@ -2666,9 +2676,10 @@ function draw() {
   mist.color.copy(scene.background as T.Color);
   const viewPort = viewport(x, z, wide, extent * 0.747, angle);
   const radius = Math.hypot(wide, extent);
+  detailLevel=zoomDetail(scale,presets[quality].lod,detailLevel);
   const changed = cityLayer.display(
     handheld ? viewport(x, z, radius, radius * 0.747, 0) : viewPort,
-    scale < presets[quality].lod,
+    detailLevel>0, detailLevel===2,
   );
   if (
     focus(

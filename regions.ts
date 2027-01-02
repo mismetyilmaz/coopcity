@@ -34,7 +34,7 @@ export function districts(scene: Scene) {
   let board: Board = {},
     cuts: Cuts = [],
     late = false;
-  const lods = new Map<string, boolean>();
+  const lods = new Map<string, number>();
   const dirty = new Set<string>();
   const starts = new Map<string, number>(),
     stages = new Map<string, number>();
@@ -112,7 +112,12 @@ export function districts(scene: Scene) {
     board = next;
     cuts = terrain;
   }
-  function display(view: ReturnType<typeof viewport>, lod: boolean) {
+  function display(
+    view: ReturnType<typeof viewport>,
+    lod: boolean,
+    far = false,
+  ) {
+    const detail = far ? 2 : lod ? 1 : 0;
     const visible = new Set(view.regions().filter((id) => index.has(id)));
     let changed = false;
     const began = performance.now();
@@ -130,7 +135,7 @@ export function districts(scene: Scene) {
         scene.add(entry.group);
         changed = true;
       }
-      if (!entry || lods.get(id) !== lod || dirty.has(id)) pending.push(id);
+      if (!entry || lods.get(id) !== detail || dirty.has(id)) pending.push(id);
     }
     function retire() {
       const id = parked.values().next().value!;
@@ -162,9 +167,18 @@ export function districts(scene: Scene) {
         active.set(id, entry);
         scene.add(entry.group);
       }
-      entry.draw(board, index.get(id), false, cuts, lod, moods, stages);
+      entry.draw(
+        board,
+        index.get(id),
+        false,
+        cuts,
+        detail > 0,
+        moods,
+        stages,
+        far,
+      );
       built++;
-      lods.set(id, lod);
+      lods.set(id, detail);
       dirty.delete(id);
       changed = true;
     }

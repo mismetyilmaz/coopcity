@@ -45,6 +45,7 @@ const s = await createServer({
  hud();rebuild();refresh();draw();
  };
  window.capture=(x=10)=>{look="summer";updateAir(performance.now());state={...state,x,z:0,scale:.80};for(let i=0;i<8;i++)draw();window.doShot=true;draw()};
+ window.detailShot=(scale)=>{pitch=.9;state={...state,x:18,z:1,angle:.12,scale};updateAir(performance.now());for(let i=0;i<120;i++){draw();if(!dirty)break}window.doShot=true;draw();return detailLevel};
  window.bridgeView=()=>{pitch=.82;state={...state,x:-5.5,z:0,angle:.35,scale:2};for(let i=0;i<8;i++)draw();window.doShot=true;draw()};
  window.officeView=()=>{pitch=.72;state={...state,x:11.62,z:-4.23,angle:-.18,scale:3};for(let i=0;i<8;i++)draw();window.doShot=true;draw()};
  }`
@@ -72,7 +73,7 @@ try {
       console.log(e);
       errors.push(e);
     });
-    p.setDefaultTimeout(45000);
+    p.setDefaultTimeout(120000);
     await p.addInitScript(() => (localStorage.quality = "low"));
     await p.goto(s.resolvedUrls.local[0]);
     await p.click("#multiplayer");
@@ -144,6 +145,10 @@ try {
     if(process.env.QA_PATH){
       await p.evaluate(()=>bridgeView());
       await p.screenshot({path:process.env.QA_PATH+"/nehir"+width+".png"});
+    }
+    for(const [scale,level] of [[.57,2],[1.55,0]]){
+      assert.equal(await p.evaluate(s=>detailShot(s),scale),level);
+      if(process.env.QA_PATH)await p.screenshot({path:process.env.QA_PATH+"/lod"+level+"-"+width+".png",timeout:120000});
     }
     assert.deepEqual(errors, []);
     console.log(width, "OK");

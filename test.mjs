@@ -1918,3 +1918,48 @@ test("Arazi indeksi parça sınırlarında göl, yükselti ve merkez nehrini kor
    }
  }
 });
+
+import {zoomDetail} from "./graphics.ts";
+import {Frustum,Plane,Vector3} from "three";
+test("Yakınlaştırma sınırında küçük salınımlar binaları yeniden üretmez",()=>{
+ const medium=.85;
+ assert.equal(zoomDetail(.69,medium,1),2);
+ assert.equal(zoomDetail(.71,medium,2),2);
+ assert.equal(zoomDetail(.78,medium,2),1);
+ assert.equal(zoomDetail(.87,medium,1),1);
+ assert.equal(zoomDetail(.96,medium,1),0);
+ assert.equal(zoomDetail(.87,medium,0),0);
+});
+test("Görüş dışındaki araç ve yayalar görünmeden ilerler, trafik sayımı korunur",()=>{
+ const c=run(fresh(21),cmd("road",14,0,{x:5,z:0}));
+ const scene=new Scene(),life=streetLife(scene);
+ life.reset(c.board,ground(c),[],1,0);
+ const hidden=new Frustum(new Plane(new Vector3(1,0,0),-1000));
+ const visibleCount=()=>scene.children.reduce((n,m)=>n+(m.isInstancedMesh?m.count:0),0);
+ life.update(100,false,0);
+ const visible=visibleCount(), before=life.positions(), flow=[...life.flow()];
+ assert.ok(flow.length);
+ life.update(100,false,0,hidden);
+ assert.ok(visibleCount()<visible);
+ assert.deepEqual([...life.flow()],flow);
+ assert.deepEqual(life.positions(),before);
+ life.update(180,false,0,hidden,true);
+ assert.notDeepEqual(life.positions(),before);
+ const after=life.positions();
+ life.update(180,false,0,undefined,true);
+ assert.deepEqual(life.positions(),after);
+ assert.ok(visibleCount()>0);
+});
+
+import {uploadInstances} from "./fleet-model.ts";
+import {InstancedMesh,BoxGeometry,MeshBasicMaterial,Color} from "three";
+test("Araç tamponuna sadece kullanılan matris ve renkler yazılır",()=>{
+ const mesh=new InstancedMesh(new BoxGeometry(),new MeshBasicMaterial(),80);
+ mesh.setColorAt(0,new Color());
+ for(const n of [56,4,30]){
+   mesh.count=n;
+   uploadInstances(mesh);
+   assert.deepEqual(mesh.instanceMatrix.updateRanges,[{start:0,count:16*n}]);
+   assert.deepEqual(mesh.instanceColor.updateRanges,[{start:0,count:3*n}]);
+ }
+});
