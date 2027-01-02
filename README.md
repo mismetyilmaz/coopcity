@@ -685,3 +685,13 @@ Derleme sonrası 4181 numaralı yerel sunucuda `node walk-test.mjs`, `node timer
 - Gökyüzü en son ve yalnızca göründüğü yerde çizilir (`horizon.ts`). Temas gölgesi dörtte bir pikselde hesaplanır (`daylight.ts`). Yakın çamların yaprakları seyreltilip büyütülür (`thin.ts`).
 - Kart zorlanırsa çözünürlük küçük adımlarla düşer, rahatlayınca geri çıkar (`gpu-meter.ts`, `nextScale`).
 - Nehir (`water.ts`) ve gemiler (`boats.ts`) yeniden yapıldı. Ana menü ve ayarların stilleri `finish.css` içinde.
+
+## Büyük şehirlerde kamera performansı
+
+1. **Bölge yükleme ve etiketler.** Önce kamera merkezine yakın bölgeleri hazırla. Bir karede yaklaşık 4 ms boyunca yeni bölge işi başlat, kalanları sonraki karelere bırak. Tek bölge bu süreyi aşabilir. Görüşten çıkan son 12 bölgeyi tekrar kullanım için sakla. Etiketlerin konumunu yalnızca görüş çevresinde güncelle.
+2. **Arazi.** Kamera bölge sınırını geçerken arazi ve bitki üretimini ölç. Hareket yönünde önceden hazırla, tek karede toplu üretim ve silmeyi önle.
+3. **Çizim.** Uzak modeller, gölgeler ve araçlarda ayrıntı seviyelerini ayarla. Yakın planla uzak plan arasında gidip gelirken model değişimlerini ve çizim çağrılarını ölç.
+4. **Simülasyon.** Gün geçişi, inşaat ve eşzamanlı oyuncu işlemlerinde tam şehir hesaplarını ölç. Önce değişen verileri güncelle, ağır hesapları oyun kurallarının deterministik kalmasını sağlayarak ayır.
+5. **Dayanıklılık.** Aynı kamera rotasını farklı şehir boyutlarında tekrarla. Gerçek cihazlarda kare sürelerinin yüzde 95 ve 99 değerlerini, 50 ms üzerindeki kareleri ve bellek artışını izle. Hedef mobilde 30 ve bilgisayarda 60 FPS.
+
+İlk aşamanın karşılaştırmasını Node 24 ile `node camera-bench.mjs` çalıştırarak tekrarlayabilirsin. Test 10.000 parçalık yapay şehirde iki ekran oranı için kaydırma ve dönüş yapar. İlk yüklemeyi ayrı ölçer. Sonuçlar milisaniye cinsinden yalnızca bölge modellerini hazırlayan işlemci kodunu kapsar. GPU çizimi, simülasyon, arazi ve arayüz süreleri dahil değildir.

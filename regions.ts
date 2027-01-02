@@ -1,9 +1,9 @@
 import { canBuild, constructionStage } from "./climate.ts";
 import type { Quality } from "./graphics.ts";
 import { decks } from "./viaduct.ts";
-import type { Scene } from "three";
+import { Scene } from "three";
 import type { Board, Piece } from "./city";
-import { region, type viewport } from "./graphics.ts";
+import { regionSize, region, type viewport } from "./graphics.ts";
 import type { Cuts } from "./world";
 import { layer } from "./buildings.ts";
 
@@ -22,7 +22,12 @@ function looksSame(a?: Piece, b?: Piece) {
   return true;
 }
 export function districts(scene: Scene) {
-  type Batch = ReturnType<typeof layer>;
+  function batch() {
+    const group = new Scene();
+    return { group, draw: layer(group) };
+  }
+  type Batch = ReturnType<typeof batch>;
+  const parked = new Set<string>();
   const active = new Map<string, Batch>(),
     spare: Batch[] = [];
   const index = new Map<string, Piece[]>();
@@ -111,32 +116,62 @@ export function districts(scene: Scene) {
     const visible = new Set(view.regions().filter((id) => index.has(id)));
     let changed = false;
     const began = performance.now();
-    for (const [id, draw] of active)
-      if (!visible.has(id)) {
-        draw({});
-        active.delete(id);
-        spare.push(draw);
+    // Detach recently departed batches. A short reverse pan costs no rebuild.
+    for (const [id, entry] of active) {
+      if (visible.has(id) || parked.has(id)) continue;
+      scene.remove(entry.group);
+      parked.add(id);
+      changed = true;
+    }
+    const pending: string[] = [];
+    for (const id of visible) {
+      const entry = active.get(id);
+      if (entry && parked.delete(id)) {
+        scene.add(entry.group);
         changed = true;
       }
+      if (!entry || lods.get(id) !== lod || dirty.has(id)) pending.push(id);
+    }
+    function retire() {
+      const id = parked.values().next().value!;
+      parked.delete(id);
+      const entry = active.get(id)!;
+      active.delete(id);
+      lods.delete(id);
+      return entry;
+    }
+    const priorities = new Map<string, number>();
+    for (const id of pending) {
+      const [i, j] = id.split(",").map(Number);
+      const dx = (i + 0.5) * regionSize - 0.5 - view.x,
+        dz = (j + 0.5) * regionSize - 0.5 - view.z;
+      priorities.set(id, dx * dx + dz * dz);
+    }
+    pending.sort((a, b) => priorities.get(a)! - priorities.get(b)!);
     late = false;
-    for (const id of visible) {
-      let draw = active.get(id);
-      if (draw && lods.get(id) === lod && !dirty.has(id)) continue;
-      // Spread large updates over frames. Regions already on screen keep
-      // their previous model until their turn comes.
-      if (draw && performance.now() - began > 9) {
-        dirty.add(id);
+    let built = 0;
+    for (const id of pending) {
+      // New and existing regions share the budget. Always make progress.
+      if (built && performance.now() - began >= 4) {
         late = true;
-        continue;
+        break;
       }
-      if (!draw) {
-        draw = spare.pop() ?? layer(scene);
-        active.set(id, draw);
+      let entry = active.get(id);
+      if (!entry) {
+        entry = spare.pop() ?? (parked.size > 12 ? retire() : batch());
+        active.set(id, entry);
+        scene.add(entry.group);
       }
-      draw(board, index.get(id), false, cuts, lod, moods, stages);
+      entry.draw(board, index.get(id), false, cuts, lod, moods, stages);
+      built++;
       lods.set(id, lod);
       dirty.delete(id);
       changed = true;
+    }
+    while (parked.size > 12) {
+      const entry = retire();
+      entry.draw({});
+      spare.push(entry);
     }
     for (const id of dirty) if (!active.has(id)) dirty.delete(id);
     return changed;

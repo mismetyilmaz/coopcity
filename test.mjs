@@ -1871,3 +1871,34 @@ test("Ekran yenileme hızından bağımsız mobil 30 ve masaüstü 60 FPS", () =
     }
   }
 });
+
+import {spatialLabels as cameraLabels,viewport as cameraView} from "./graphics.ts";
+test("Kamera uzak etiketleri taramaz, çıkanları gizler ve öncelik sırasını korur",()=>{
+ const lookup=cameraLabels();
+ const make=x=>({point:{x,z:0},node:{hidden:false}});
+ const list=[make(8),make(-8),make(2000)];
+ const near=cameraView(0,0,10,10,.5);
+ assert.deepEqual(lookup(list,near),list.slice(0,2));
+ list[0].node.hidden=false;
+ const far=list[2].point;
+ Object.defineProperty(list[2],"point",{get(){throw Error("uzak etiket tarandı")}});
+ assert.equal(lookup(list,cameraView(-50,0,10,10,1)).length,0);
+ assert.equal(list[0].node.hidden,true);
+ assert.equal(lookup([{point:far,node:{hidden:false}}],near).length,0);
+});
+test("Kamera geri döndüğünde yakın bölge tekrar modellenmez, değişiklikte yenilenir",()=>{
+ const scene=new Scene(),layer=districts(scene);
+ const cuts=[],board={"0,0":{kind:"house",x:0,z:0,turn:0,level:1,progress:0}};
+ layer.reset(board,cuts,new Map());
+ const view=cameraView(0,0,4,4,0);
+ layer.display(view,true);
+ const batch=scene.children[0],mesh=batch.children[0];
+ assert.ok(mesh);
+ layer.display(cameraView(50,50,4,4,0),true);
+ assert.equal(scene.children.length,0);
+ layer.display(view,true);
+ assert.equal(scene.children[0].children[0],mesh);
+ layer.reset({},cuts,new Map());
+ layer.display(view,true);
+ assert.equal(scene.children.length,0);
+});

@@ -73,7 +73,7 @@ import { landscapeText as garden } from "./tr";
 import { decorCost, landCost, type Decor, type Sculpt } from "./config";
 import { paintable, coastal } from "./city";
 import { districts } from "./regions";
-import { frameGate, paces, restFor, viewport, presets, type Pace, type Quality } from "./graphics";
+import { spatialLabels, frameGate, paces, restFor, viewport, presets, type Pace, type Quality } from "./graphics";
 import { graphicsText as gfx } from "./tr";
 import { checkpoint, writeCurrent } from "./archive";
 import { backups } from "./tr";
@@ -830,6 +830,8 @@ const pins = document.createElement("div");
 pins.id = "pins";
 document.body.append(pins);
 let labels: { node: HTMLElement; point: Point; height: number }[] = [];
+const nearbyLabels=spatialLabels<(typeof labels)[number]>();
+const remoteLabels:typeof labels=[];
 function label(point: Point, txt: string, height: number, isGate = false) {
   const node = document.createElement("div");
   node.className = isGate ? "gate" : "offline";
@@ -1244,14 +1246,13 @@ function selectMap(k: View) {
 }
 // Remote cursors change many times a minute. Refresh only their own labels.
 function paintMarks() {
-  labels = labels.filter((l) => {
-    if (l.node.dataset.mark === undefined) return true;
-    l.node.remove();
-    return false;
-  });
+  for(const l of remoteLabels)l.node.remove();
+  remoteLabels.length=0;
   for (const mark of coop.marks.values()) {
     label(mark.point, mark.text, 0.6, true);
-    const { node } = labels.at(-1)!;
+    const remote=labels.pop()!;
+    remoteLabels.push(remote);
+    const {node}=remote;
     node.dataset.mark = "";
     node.style.background = mark.color;
   }
@@ -2773,7 +2774,7 @@ function draw() {
   render();
   const placed: { x: number; y: number; w: number }[] = [];
   const bins = new Set<string>();
-  for (const { node, point, height } of labels) {
+  for (const { node, point, height } of [...nearbyLabels(labels,viewPort),...remoteLabels]) {
     if (
       node.dataset.calm === "true" ||
       (node.classList.contains("wardLabel") &&

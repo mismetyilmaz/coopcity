@@ -41,7 +41,7 @@ export function viewport(
           result.push(i + "," + j);
     return result;
   }
-  return { includes, regions };
+  return { x, z, includes, regions };
 }
 
 // Keep the fractional remainder on high-refresh screens, but never replay missed frames.
@@ -68,7 +68,12 @@ export function restFor(pace: Pace, idle: number, focused: boolean) {
 
 export const scales = [1, 0.86, 0.74, 0.62];
 // Milliseconds of graphics time a frame may take before detail is traded away.
-export const budgets: Record<Quality, number> = { low: 99, medium: 9, high: 10.5, ultra: 12.5 };
+export const budgets: Record<Quality, number> = {
+  low: 99,
+  medium: 9,
+  high: 10.5,
+  ultra: 12.5,
+};
 /** Pick the next resolution step from the measured graphics time. */
 export function nextScale(step: number, ms: number, budget: number) {
   if (ms > budget * 1.12 && step < scales.length - 1) return step + 1;
@@ -78,4 +83,39 @@ export function nextScale(step: number, ms: number, budget: number) {
     if (ms * growth < budget * 0.9) return step - 1;
   }
   return step;
+}
+
+// Preserve label priority when the camera crosses a region boundary.
+export function spatialLabels<
+  L extends {
+    point: { x: number; z: number };
+    node: { hidden: boolean | string };
+  },
+>() {
+  const buckets = new Map<string, { item: L; order: number }[]>();
+  let source: L[] | undefined,
+    previous: L[] = [];
+  return (labels: L[], view: ReturnType<typeof viewport>) => {
+    if (source !== labels) {
+      buckets.clear();
+      source = labels;
+      labels.forEach((item, order) => {
+        item.node.hidden = true;
+        const id = region(item.point.x) + "," + region(item.point.z);
+        if (!buckets.has(id)) buckets.set(id, []);
+        buckets.get(id)!.push({ item, order });
+      });
+    }
+    const next = view
+      .regions()
+      .flatMap((id) => buckets.get(id) ?? [])
+      .filter(({ item }) => view.includes(item.point.x, item.point.z, 6))
+      .sort((a, b) => a.order - b.order)
+      .map((e) => e.item);
+    const live = new Set(next);
+    for (const item of previous)
+      if (!live.has(item) && !item.node.hidden) item.node.hidden = true;
+    previous = next;
+    return next;
+  };
 }

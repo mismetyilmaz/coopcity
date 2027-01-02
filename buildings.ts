@@ -150,7 +150,7 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
     };
   }
   let roads: T.Mesh | undefined, streets: T.Mesh | undefined;
-  const lettering = ghost ? null : shopSigns(scene);
+  const lettering = ghost || typeof document === "undefined" ? null : shopSigns(scene);
   const meshes: T.InstancedMesh[] = [];
   return (
     board: Board,
