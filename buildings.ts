@@ -100,6 +100,39 @@ function roadBox(w: number, d: number, steps: number) {
   return shapes.get(id)!;
 }
 const parkable = [0, 1, 2, 4];
+// Layer builds run synchronously. Only exact-sized copies reach Three.js.
+class RoadBuffer {
+  data = new Float32Array(16384);
+  length = 0;
+  push(x: number, y: number, z: number) {
+    if (this.length + 3 > this.data.length) {
+      const next = new Float32Array(this.data.length * 2);
+      next.set(this.data);
+      this.data = next;
+    }
+    this.data[this.length++] = x;
+    this.data[this.length++] = y;
+    this.data[this.length++] = z;
+  }
+  attribute() {
+    const attr = new T.BufferAttribute(this.data.slice(0, this.length), 3);
+    if (this.data.length > 131072) this.data = new Float32Array(16384);
+    return attr;
+  }
+}
+const way = new RoadBuffer(), wayNormal = new RoadBuffer(), wayLane = new RoadBuffer();
+const palette = new Map<string, T.Color>();
+function instanceTint(c: string | T.Color) {
+  if (typeof c !== "string") return c;
+  let color = palette.get(c);
+  if (!color) {
+    if (palette.size >= 1024) palette.clear();
+    color = new T.Color(c);
+    palette.set(c, color);
+  }
+  return color;
+}
+
 export function layer(scene: T.Scene, ghost = false, highlight = false) {
   const mat = new T.MeshStandardMaterial({
     map: ghost ? null : masonry,
@@ -172,9 +205,7 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
       streets.geometry.dispose();
       streets = undefined;
     }
-    const way: number[] = [],
-      wayNormal: number[] = [],
-      wayLane: number[] = [];
+    way.length = wayNormal.length = wayLane.length = 0;
     const vertices: number[] = [],
       tints: number[] = [],
       indices: number[] = [];
@@ -577,8 +608,7 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
               const size = Math.hypot(nx, ny, nz);
               if (size < 1e-9) return;
               const flip = nx * n[0] + ny * n[1] + nz * n[2] < 0;
-              const order = flip ? [a, c, b] : [a, b, c],
-                tall = flip ? [wa, wc, wb] : [wa, wb, wc];
+
               if (bend && n[1] === 1) {
                 const s = (flip ? -1 : 1) / size;
                 nx *= s;
@@ -590,11 +620,13 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
                 ny = n[1] / s;
                 nz = n[2] / s;
               }
-              order.forEach((v, i) => {
-                way.push(v[0], tall[i], v[1]);
+              for (let i = 0; i < 3; i++) {
+                const second = (i === 1) !== flip;
+                const v = !i ? a : second ? b : c;
+                way.push(v[0], !i ? wa : second ? wb : wc, v[1]);
                 wayNormal.push(nx, ny, nz);
                 wayLane.push(kind, v[3], half);
-              });
+              }
             },
             bend,
             simple,
@@ -1125,7 +1157,7 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
       );
       parts.forEach(([m, c], i) => {
         mesh.setMatrixAt(i, m);
-        mesh.setColorAt(i, new T.Color(c));
+        mesh.setColorAt(i, instanceTint(c));
       });
       mesh.receiveShadow = !ghost;
       mesh.castShadow = !ghost && (!simple || (parts !== windows && geometry !== foliagePlane));
@@ -1147,9 +1179,9 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
     }
     if (way.length) {
       const g = new T.BufferGeometry();
-      g.setAttribute("position", new T.Float32BufferAttribute(way, 3));
-      g.setAttribute("normal", new T.Float32BufferAttribute(wayNormal, 3));
-      g.setAttribute("lane", new T.Float32BufferAttribute(wayLane, 3));
+      g.setAttribute("position", way.attribute());
+      g.setAttribute("normal", wayNormal.attribute());
+      g.setAttribute("lane", wayLane.attribute());
       streets = new T.Mesh(
         g,
         typeof document === "undefined" ? roadMat : streetMaterial(),

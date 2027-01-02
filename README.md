@@ -705,3 +705,9 @@ Kamera ilerlerken görüş alanı dışında her güncellemede en fazla bir yeni
 Dördüncü aşamada `node economy-bench.mjs` aynı 1.081 parçalık şehirde tek ev inşasını, fon denetimini, gün geçişini ve sekiz oyuncunun günlük hesaplarını ölçer. İki ısınma turundan sonra yedi işlemin ortanca süresini milisaniye olarak ve sonuçların karşılaştırılması için bir özet değerini yazdırır. `hudDay` mevcut bütçe raporunun hazır olduğu tek oyunculu gün geçişidir. `day` hazır raporsuz aynı işlemdir. Bu süreler grafik, ağ ve disk işlemlerini kapsamaz.
 
 Odaya ilk girişte en az 16 kayıt varsa tarayıcı geçmişi ayrı bir Web Worker içinde işler. Worker kullanılamazsa komut sırasını koruyarak yaklaşık 6 ms aralıklarla tarayıcıya kontrol verir. Tek bir komut bu süreyi aşabilir. Canlı komutlar ve günlük hesaplar ana iş parçacığında kalır. Firebase kuralı değişmez. `CHROME=/usr/bin/chromium node history-ui-test.mjs` iki ekran boyutunda yapay oda geçmişini hem Worker ile hem de Worker kapalıyken yükler, sonuçları doğrudan hesapla karşılaştırır. Canlı veritabanına yazmaz.
+
+### 5. aşama — Kamera ve bellek stres testi
+
+`node --expose-gc stress.mjs` komutu 10.000 ve 160.000 parçalık sentetik yol ve konut haritalarında aynı rotayı 390×844 ve 1280×720 görüş alanlarıyla üçer kez döner. İlk tur ısınma içindir. Diğer iki turda 362 adımın bölge hazırlama sürelerini milisaniye olarak raporlar. p95 ve p99 sırasıyla adımların %95 ve %99'unun altında kaldığı sürelerdir. over50, 50 ms'yi geçen adım sayısıdır. Her turun sonunda bekleyen işler bitirilir ve görünen modellerin geometri verileri karşılaştırılır.
+
+mb dizisindeki her çift, o turun sonunda çöp toplama sonrasındaki JavaScript yığını ve ArrayBuffer belleğini MiB olarak gösterir. Tamponların serbest bırakılması gecikebilir. Bu test oyun simülasyonunu, arayüzü, GPU belleğini veya ekrana çizim süresini ölçmez. Gerçek cihazda kare hızını ayrıca ölçmek gerekir.
