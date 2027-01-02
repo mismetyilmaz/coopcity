@@ -103,7 +103,7 @@ export const config = {
   road: 10,
   bridge: 40,
   refund: 0.5,
-  daySeconds: 600,
+  daySeconds: 300,
   streetUpkeep: 0.5,
   oldDaySeconds: 30,
   development: { shop: 12, service: 16, plant: 24 },

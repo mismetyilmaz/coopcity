@@ -31,7 +31,7 @@ Ev vergileri muhtarlıkta, ticari kazançlar ilgili işletmede birikir. Her biri
 - Yeni şehirlerde oyuncular 25.000 parayla başlar. Mevcut oyuncuların bakiyeleri korunur. Yola bağlı konut ve işyerlerinden gelen vergi ve aktif kamu binalarının bakımı sahibine aittir. Hizmet etkileri, harita, nüfus ve kilitler ortaktır. Vergi oranını kurucu değiştirir. Arazi genişletme bedelini satın alan öder.
 - Bina, yol veya köprüyü yalnızca sahibi adlandırabilir ve yıkabilir. Geri alma şehirdeki en son düzenlemeyi yapan kişiye açıktır. Gez modunda kare seçerek sahibini görebilirsin.
 - Sağ üstte **Sohbet** düğmesi son 50 mesaj ve transfer kaydını açar. Kırmızı rozet okunmamış mesaj sayısını gösterir. Sol üstteki Çevrimiçi düğmesine dokunarak bütçeleri gör. **Ortak Fon kur** ile 300 paraya binayı yerleştir. Dış bağlantılı bir yolun yanında olmalı. Binaya veya Çevrimiçi düğmesine dokunarak alıcı ve tutar seç. Para doğrudan iki oyuncu arasında taşınır. Binanın sahibi ayrıca onay vermez.
-- İşaretle düğmesi haritada bir noktayı geçici olarak vurgular. Diğer oyuncuların imleç etiketi seçili aracı gösterir. Oyun açıkken her 10 dakikada bir ortak gün işlenir. Uzun süre kimse oynamazsa geri dönüşte en fazla bir gün işlenir.
+- İşaretle düğmesi haritada bir noktayı geçici olarak vurgular. Diğer oyuncuların imleç etiketi seçili aracı gösterir. Oyun açıkken her 5 dakikada bir ortak gün işlenir. Uzun süre kimse oynamazsa geri dönüşte en fazla bir gün işlenir.
 
 ## Firebase kurulumu
 
@@ -135,7 +135,7 @@ Bağımsız bir sokak ve yanına yapılar kurabilirsin. Dışarıya yol yoksa ü
 
 2.000 para ile beş standart yol karesi, dört küçük ev ve bir park kurduğunda 450 paran kalır. Yapılar düğmesi Evler, Kamu binaları ve İşyerleri sekmelerini açar. Yapı kartında hizmet mesafesi yol karesi olarak gösterilir. Yerleştirme önizlemesinde veya Gez modunda bir hizmet binasını seçtiğinde ulaşılabilen yollar yeşil olur. Gez modunda bir evin tabanına dokunarak seviyesini, mutluluğunu, bonusunu ve vergisini incele.
 
-Üstteki gün ve nüfus düğmesi bütçeyi açar. Her 10 dakikada bir konut ve işyeri vergileri toplanır, toplam en yakın tam sayıya yuvarlanır ve bakım düşülür. Kasa sıfırın altına inmez. Gelir yoksa yıkım iadesiyle tekrar inşa edebilirsin. Vergi değişiklikleri de geri alınabilir.
+Üstteki gün ve nüfus düğmesi bütçeyi açar. Her 5 dakikada bir konut ve işyeri vergileri toplanır, toplam en yakın tam sayıya yuvarlanır ve bakım düşülür. Kasa sıfırın altına inmez. Gelir yoksa yıkım iadesiyle tekrar inşa edebilirsin. Vergi değişiklikleri de geri alınabilir.
 
 ### Yoldan erişim
 
@@ -637,7 +637,7 @@ Arayüz testi için 6.7 bölümündeki yerel sunucuyu ve emülatörleri kullanar
 
 Kamera menüsünden **Sokakta gez** seçeneğini aç. Seçili noktaya veya ekran merkezine en yakın yolda başlarsın. Bilgisayarda WASD, telefonda yön düğmeleri ile yürü. Bakış yönü için sürükle. Esc veya Haritaya dön düğmesi üstten görünüme döndürür.
 
-- Otomatik aydınlatmada 5 dakika gündüz, 5 dakika gece yaşanır. Altı oyun günü bir saattir. Solo otomatik kayıt gün içindeki ilerlemeyi saklar. Oda geçmişi 28. komut sürümüyle yeni fiyatlara geçer. Aynı odadaki tüm oyuncular sayfayı yenilemeli.
+- Otomatik aydınlatmada 2 dakika 30 saniye gündüz, 2 dakika 30 saniye gece yaşanır. On iki oyun günü bir saattir. Solo otomatik kayıt gün içindeki ilerlemeyi saklar. Oda geçmişi 28. komut sürümüyle yeni fiyatlara geçer. Aynı odadaki tüm oyuncular sayfayı yenilemeli.
 - Başlangıç bütçesi 2.000, küçük ev 100 altındır. İşletmeler en az 850, üretim yapıları en az 1.600, kişisel kamu yapıları en az 1.100 altına mal olur.
 - Atık sahası yönetilen şehirlerde birikim büyüdükçe daha fazla evde turuncu çöp işareti görünür. Gösterge toplam birikimin evlere dağıtılmış temsili görünümüdür. Kamyonlar tek tek kapıya uğramaz.
 - Telefonda kayıtlı bir tercih yoksa düşük kaliteyle başlanır. Arazi ve binalar kamera dönerken yeniden üretimi azaltacak şekilde çevrede tutulur. Görsel yolculuklar vergi süresinden bağımsızdır.

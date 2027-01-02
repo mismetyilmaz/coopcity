@@ -44,20 +44,20 @@ const build = (r, id, type, z) =>
     1,
     r.players[id].seq + 1,
   );
-test("6.7.2 · Altı gün bir saat, eski olaylarda 30 saniye korunur", () => {
+test("6.7.2 · On iki gün bir saat, eski olaylarda 30 saniye korunur", () => {
   let r = step(undefined, event(28, 0));
-  for (let i = 1; i <= 6; i++) {
-    assert.equal(step(r, event(28, 600000 * i - 1, i)).city.day, i);
-    r = step(r, event(28, 600000 * i, i));
+  for (let i = 1; i <= 12; i++) {
+    assert.equal(step(r, event(28, 300000 * i - 1, i)).city.day, i);
+    r = step(r, event(28, 300000 * i, i));
     assert.equal(r.city.day, i + 1);
   }
   const old = step(step(undefined, event(27, 0)), event(27, 30000, 1));
   assert.equal(old.city.day, 2);
   assert.equal(step(old, event(28, 60000, 2)).city.day, 2);
-  assert.equal(step(old, event(28, 630000, 2)).city.day, 3);
-  assert.equal(config.daySeconds, 600);
-  assert(climate(1, 21, 299 / 600).night < 0.5);
-  assert(climate(1, 21, 301 / 600).night > 0.5);
+  assert.equal(step(old, event(28, 330000, 2)).city.day, 3);
+  assert.equal(config.daySeconds, 300);
+  assert(climate(1, 21, 149 / 300).night < 0.5);
+  assert(climate(1, 21, 151 / 300).night > 0.5);
 });
 test("6.7.2 · Komşunun nüfusu işletme kilidini açmaz", () => {
   const r = setup();
