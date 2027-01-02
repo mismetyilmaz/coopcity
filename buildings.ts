@@ -1,3 +1,5 @@
+import type { GeometryData, Surface } from "./geometry-data.ts";
+import type { Insert } from "./district.ts";
 import { roads as specs, carFree } from "./config.ts";
 import { position, onAsphalt, smoothPoint, sampleEdge } from "./alignment.ts";
 import {frontageModel} from "./frontage-model.ts";
@@ -183,7 +185,7 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
     };
   }
   let roads: T.Mesh | undefined, streets: T.Mesh | undefined;
-  const lettering = ghost || typeof document === "undefined" ? null : shopSigns(scene);
+  const labels = ghost || typeof document === "undefined" ? null : shopSigns(scene);
   const meshes: T.InstancedMesh[] = [];
   return (
     board: Board,
@@ -194,7 +196,13 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
     moods?: ReadonlyMap<Point, { happy: number }>,
     stages?: ReadonlyMap<string, number>,
     far = false,
+    input?: GeometryData,
+    output?: GeometryData,
+    modules?: Set<string>,
   ) => {
+    const lettering: Pick<NonNullable<typeof labels>, "add"> | null = output ? {
+      add(k, root, large=false) { output.signs.push([k, root.toArray(), large]); }
+    } : labels;
     if (roads) {
       scene.remove(roads);
       roads.geometry.dispose();
@@ -231,7 +239,11 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
     const parked = shells.map(() => [] as typeof pieces);
     const roofs: typeof pieces = [];
     const shade = bad ? "#fa3841" : "#24ee84";
-    for (const p of points ?? Object.values(board)) {
+    if (input) {
+      for(const [k,m,large] of input.signs) labels?.add(k,new T.Matrix4().fromArray(m),large);
+      for(const [m,args] of input.inserts) kit.attach(new T.Matrix4().fromArray(m))(...args);
+    }
+    if (!input) for (const p of points ?? Object.values(board)) {
       const piece =
         "deck" in p && p.deck
           ? (p as import("./city.ts").Piece)
@@ -346,7 +358,7 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
           .setPosition(x, y, z);
         m.premultiply(root);
         if (!bend) {
-          if (!ghost && !simple && typeof document !== "undefined") {
+          if (!ghost && !simple && (output || typeof document !== "undefined")) {
             if (color === "#9f6952") {
               brickwork.push([m, "#ffffff"]);
               return;
@@ -570,7 +582,11 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
         }
         root.scale(new T.Vector3(width, 1, depth));
       }
-      const insert = ghost || simple ? undefined : kit.attach(root);
+      const insert: Insert | undefined = ghost || simple ? undefined : output ? (...args) => {
+        if(!modules?.has(args[0])) return false;
+        output.inserts.push([root.toArray(), args]);
+        return true;
+      } : kit.attach(root);
       if (piece.kind === "road") {
         const crossing=riverSpan(piece,cuts);
         if (!ghost && crossing) {
@@ -1036,7 +1052,7 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
           box,
           tree,
           (x, y, z, w, h, d, style, floors, bays) => {
-            if (ghost || typeof document === "undefined") {
+            if (ghost || (!output && typeof document === "undefined")) {
               box(x, y, z, w, h, d, shade);
               return;
             }
@@ -1119,11 +1135,25 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
       mesh.dispose();
     }
     meshes.length = 0;
+    // Identical batch order on both sides keeps materials and shared meshes local.
+    let slot = 0;
     function batch(
       geometry: T.BufferGeometry,
       parts: [T.Matrix4, string | T.Color][],
     ) {
-      if (!parts.length) return;
+      const packed = input?.batches[slot++];
+      if (output) {
+        if (!parts.length) { output.batches.push(null); return; }
+        const matrix = new Float32Array(parts.length*16);
+        const color = new Float32Array(parts.length*3);
+        parts.forEach(([m,c],i)=>{
+          m.toArray(matrix,i*16);
+          instanceTint(c).toArray(color,i*3);
+        });
+        output.batches.push({matrix,color});
+        return;
+      }
+      if (!packed && !parts.length) return;
       const mesh = new T.InstancedMesh(
         geometry,
         geometry === trunk
@@ -1153,9 +1183,13 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
                               : parts === roofs
                                 ? tileMat
                                 : mat,
-        parts.length,
+        packed ? 0 : parts.length,
       );
-      parts.forEach(([m, c], i) => {
+      if(packed){
+        mesh.instanceMatrix = new T.InstancedBufferAttribute(packed.matrix,16);
+        mesh.instanceColor = new T.InstancedBufferAttribute(packed.color,3);
+        mesh.count = packed.matrix.length/16;
+      } else parts.forEach(([m, c], i) => {
         mesh.setMatrixAt(i, m);
         mesh.setColorAt(i, instanceTint(c));
       });
@@ -1165,23 +1199,47 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
       scene.add(mesh);
       meshes.push(mesh);
     }
-    if (vertices.length) {
+    function restore(surface: Surface) {
       const g = new T.BufferGeometry();
+      for(const k of ["position","normal","color","lane"] as const) {
+        const a = surface[k];
+        if(a) g.setAttribute(k,new T.BufferAttribute(a,3));
+      }
+      if(surface.index) g.setIndex(new T.BufferAttribute(surface.index,1));
+      return g;
+    }
+    if (vertices.length || input?.roads) {
+      const g = input?.roads ? restore(input.roads) : new T.BufferGeometry();
+      if(!input) {
       g.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
       g.setAttribute("color", new T.Float32BufferAttribute(tints, 3));
       g.setIndex(indices);
       g.computeVertexNormals();
+      }
+      if(output) output.roads = {
+        position:g.attributes.position.array as Float32Array,
+        color:g.attributes.color.array as Float32Array,
+        normal:g.attributes.normal.array as Float32Array,
+        index:g.index!.array as Uint16Array|Uint32Array
+      };
       roads = new T.Mesh(g, roadMat);
       roads.receiveShadow = !ghost;
       roads.castShadow = !ghost && !far;
       roads.renderOrder = ghost ? 10 : 0;
       scene.add(roads);
     }
-    if (way.length) {
-      const g = new T.BufferGeometry();
+    if (way.length || input?.streets) {
+      const g = input?.streets ? restore(input.streets) : new T.BufferGeometry();
+      if(!input) {
       g.setAttribute("position", way.attribute());
       g.setAttribute("normal", wayNormal.attribute());
       g.setAttribute("lane", wayLane.attribute());
+      }
+      if(output) output.streets = {
+        position:g.attributes.position.array as Float32Array,
+        normal:g.attributes.normal.array as Float32Array,
+        lane:g.attributes.lane.array as Float32Array
+      };
       streets = new T.Mesh(
         g,
         typeof document === "undefined" ? roadMat : streetMaterial(),
@@ -1189,7 +1247,7 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
       streets.receiveShadow = true;
       scene.add(streets);
     }
-    lettering?.finish();
+    labels?.finish();
     kit.flush(scene, meshes);
     batch(cube, brickwork);
     batch(cube, asphalt);

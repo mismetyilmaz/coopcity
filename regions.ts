@@ -1,3 +1,4 @@
+import { geometryStream } from "./geometry-stream.ts";
 import { canBuild, constructionStage } from "./climate.ts";
 import type { Quality } from "./graphics.ts";
 import { decks } from "./viaduct.ts";
@@ -22,6 +23,7 @@ function looksSame(a?: Piece, b?: Piece) {
   return true;
 }
 export function districts(scene: Scene) {
+  const stream = geometryStream();
   function batch() {
     const group = new Scene();
     return { group, draw: layer(group) };
@@ -70,6 +72,7 @@ export function districts(scene: Scene) {
       if (p) dirty.add(region(p.x) + "," + region(p.z));
       changed = true;
     }
+    if (changed) stream.invalidate();
     return changed;
   }
   let moods = new Map<Piece, { happy: number }>();
@@ -81,6 +84,7 @@ export function districts(scene: Scene) {
     for (const [p, h] of homes)
       if (happyStage(h.happy) !== happyStage(moods.get(p)?.happy ?? 0))
         dirty.add(region(p.x) + "," + region(p.z));
+    stream.reset(terrain);
     moods = homes;
     index.clear();
     if (cuts !== terrain) for (const id of active.keys()) dirty.add(id);
@@ -153,6 +157,7 @@ export function districts(scene: Scene) {
       priorities.set(id, dx * dx + dz * dz);
     }
     pending.sort((a, b) => priorities.get(a)! - priorities.get(b)!);
+    stream.begin(detail);
     late = false;
     let built = 0;
     for (const id of pending) {
@@ -160,6 +165,11 @@ export function districts(scene: Scene) {
       if (built && performance.now() - began >= 4) {
         late = true;
         break;
+      }
+      const prepared = stream.take(id);
+      if (stream.enabled && !prepared) {
+        late = true;
+        continue;
       }
       let entry = active.get(id);
       if (!entry) {
@@ -176,12 +186,24 @@ export function districts(scene: Scene) {
         moods,
         stages,
         far,
+        prepared,
       );
       built++;
       lods.set(id, detail);
       dirty.delete(id);
       changed = true;
     }
+    // Refill immediately after attaching completed batches, without an idle frame.
+    if (stream.enabled)
+      stream.schedule(
+        pending.filter(
+          (id) => !active.has(id) || lods.get(id) !== detail || dirty.has(id),
+        ),
+        index,
+        board,
+        cuts,
+        stages,
+      );
     while (parked.size > 12) {
       const entry = retire();
       entry.draw({});
@@ -194,7 +216,12 @@ export function districts(scene: Scene) {
     get late() {
       return late;
     },
+    stopWorker: stream.stop,
+    get workerActive() {
+      return stream.enabled;
+    },
     invalidate() {
+      stream.invalidate();
       for (const id of active.keys()) dirty.add(id);
     },
     reset,

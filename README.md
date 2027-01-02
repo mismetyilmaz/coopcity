@@ -711,3 +711,11 @@ Odaya ilk girişte en az 16 kayıt varsa tarayıcı geçmişi ayrı bir Web Work
 `node --expose-gc stress.mjs` komutu 10.000 ve 160.000 parçalık sentetik yol ve konut haritalarında aynı rotayı 390×844 ve 1280×720 görüş alanlarıyla üçer kez döner. İlk tur ısınma içindir. Diğer iki turda 362 adımın bölge hazırlama sürelerini milisaniye olarak raporlar. p95 ve p99 sırasıyla adımların %95 ve %99'unun altında kaldığı sürelerdir. over50, 50 ms'yi geçen adım sayısıdır. Her turun sonunda bekleyen işler bitirilir ve görünen modellerin geometri verileri karşılaştırılır.
 
 mb dizisindeki her çift, o turun sonunda çöp toplama sonrasındaki JavaScript yığını ve ArrayBuffer belleğini MiB olarak gösterir. Tamponların serbest bırakılması gecikebilir. Bu test oyun simülasyonunu, arayüzü, GPU belleğini veya ekrana çizim süresini ölçmez. Gerçek cihazda kare hızını ayrıca ölçmek gerekir.
+
+### 6. aşama — Bina ve yol geometrisi için Web Worker
+
+Kamera hareketinde yeni bölgelerin yol yüzeyleri, bina dönüşümleri ve renkleri ayrı bir Worker içinde hesaplanır. Three.js sahnesi, paylaşılan modeller, dokular ve tabelalar ana iş parçacığında kalır. Worker'a yalnızca ilgili bölge, komşuları ve gerekli bağlantılar gönderilir. Tamamlanan sayısal dizilerin bellek sahipliği doğrudan tarayıcıya aktarılır.
+
+En fazla dört bölge aynı anda sırada veya teslim edilmeyi bekliyor olabilir. Şehir ya da ayrıntı seviyesi değiştiğinde eski sonuçlar atılır. Worker yüklenemezse, mesaj hatası oluşursa veya 10 saniye boyunca yanıt gelmezse oyun aynı model üretimini ana iş parçacığında sürdürür. Hızlı kamera sıçramalarında yeni bölgeler aşamalı görünebilir.
+
+Üretim paketini oluşturduktan sonra `node geometry-ui-test.mjs` ile 160.000 parçalık sentetik şehirde Chromium karşılaştırmasını çalıştır. Test üç ayrıntı seviyesinde görünür geometri ve örnek verilerini karşılaştırır, bekleyen bir yol işlemini geçersiz kılar ve mesaj hatasından dönüşü denetler. timings dizisinde her konum için sırasıyla Worker açık ve kapalı toplam ana iş parçacığı süreleri (ms) yer alır. Arka planda geçen bekleme, GPU çizimi ve gerçek kare hızı bu ölçüme dahil değildir.

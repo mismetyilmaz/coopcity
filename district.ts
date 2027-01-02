@@ -5,6 +5,7 @@ const base = "./district/";
 import { thin } from "./thin.ts";
 type Part = T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;
 const modules = new Map<string, Part[]>();
+export const loadedModules = () => Array.from(modules.keys());
 export const firParts = () => modules.get("BlackFir");
 export async function loadDistrict(scene: T.Scene, refresh: () => void) {
   const loader = new GLTFLoader();
