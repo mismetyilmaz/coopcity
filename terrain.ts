@@ -1,9 +1,15 @@
-import {landExtent,landMask} from "./groundcover.ts";
+import { landExtent, landMask } from "./groundcover.ts";
 import { photoMap, textureSet, firParts } from "./district";
 import { canopy, trunk, canopyMat, bark, linden, spruce } from "./foliage";
 import { water as flow } from "./water";
 import * as T from "three";
-import { elevation, surface, waterDistance, hash, type Cuts } from "./world";
+import {
+  terrainIndex,
+  elevation,
+  waterDistance,
+  hash,
+  type Cuts,
+} from "./world";
 // Bake of the full-resolution fir carries fine needles omitted by mesh simplification.
 const firCards = new T.MeshLambertMaterial({
   map:
@@ -21,10 +27,13 @@ if (firCards.map) firCards.map.colorSpace = T.SRGBColorSpace;
 const branches = new T.PlaneGeometry(1.27, 1);
 // Soil has one roughness. Its packed map would cost three reads per pixel.
 function matte(set: ReturnType<typeof textureSet>) {
-  return { map: set.map, normalMap: set.normalMap, normalScale: set.normalScale };
+  return {
+    map: set.map,
+    normalMap: set.normalMap,
+    normalScale: set.normalScale,
+  };
 }
-const size = 16,
-  half = size / 2;
+const size = 16;
 function texture() {
   const t = new T.TextureLoader().load("./field.webp", () =>
     window.dispatchEvent(new Event("treesReady")),
@@ -49,8 +58,8 @@ function chunk(
   const ground = new T.PlaneGeometry(
     size,
     size,
-    size * (compact ? 2 : 4),
-    size * (compact ? 2 : 4),
+    size * (compact ? 2 : 3),
+    size * (compact ? 2 : 3),
   )
     .rotateX(-Math.PI / 2)
     .translate(cx, 0, cz);
@@ -77,8 +86,9 @@ function chunk(
   if (!compact && season !== 3) {
     const beach = textureSet("gravelly_sand", 3);
     earth.material.onBeforeCompile = (s) => {
-      s.uniforms.urbanMask={value:landMask};s.uniforms.landExtent={value:landExtent};
-      s.uniforms.courtMap={value:textureSet("concrete_pavement").map};
+      s.uniforms.urbanMask = { value: landMask };
+      s.uniforms.landExtent = { value: landExtent };
+      s.uniforms.courtMap = { value: textureSet("concrete_pavement").map };
       s.uniforms.beach = { value: beach.map };
       s.uniforms.bladeMap = { value: photoMap("leafy_grass_diff") };
       s.vertexShader =
@@ -89,9 +99,10 @@ function chunk(
         );
       s.fragmentShader =
         "uniform sampler2D beach,urbanMask,courtMap,bladeMap;uniform vec4 landExtent;varying float mixSand;varying vec2 site;\n" +
-        s.fragmentShader.replace(
-          "#include <map_fragment>",
-          `vec3 coverage=texture2D(urbanMask,(site-landExtent.xy)/landExtent.zw).rgb;
+        s.fragmentShader
+          .replace(
+            "#include <map_fragment>",
+            `vec3 coverage=texture2D(urbanMask,(site-landExtent.xy)/landExtent.zw).rgb;
           vec3 grass=texture2D(map,vMapUv).rgb;
           vec3 detail=texture2D(map,site*.84).rgb;
           float leaf=dot(grass,vec3(.3,.6,.1));
@@ -115,32 +126,57 @@ function chunk(
           vec3 lawn=mix(grass*.84,paving,coverage.r);
           diffuseColor.rgb *= mix(lawn,texture2D(beach,vMapUv*2.).rgb,mixSand*(1.-coverage.r));
           diffuseColor.rgb *= 1.-.55*coverage.b;`,
-        ).replace("#include <lights_physical_fragment>","#include <lights_physical_fragment>\n // Grass and asphalt do not mirror the sky at low angles.\n material.specularF90=.1;");
+          )
+          .replace(
+            "#include <lights_physical_fragment>",
+            "#include <lights_physical_fragment>\n // Grass and asphalt do not mirror the sky at low angles.\n material.specularF90=.1;",
+          );
     };
   }
   earth.receiveShadow = true;
   // Ground comes after the buildings that hide much of it.
   earth.renderOrder = 500;
   scene.add(earth);
-  const river = new T.PlaneGeometry(
-    size,
-    size,
-    size * (compact ? 1 : 3),
-    size * (compact ? 1 : 3),
-  )
-    .rotateX(-Math.PI / 2)
-    .translate(cx, 0, cz);
+  // Land, beach, grid and river use the same samples. Mobile water uses
+  // every second vertex in both dimensions.
+  const resolution = size * (compact ? 1 : 3);
+  const vertices = ground.attributes.position;
+  const shores = new Float32Array(vertices.count);
+  let possible = false;
+  for (let i = 0; i < vertices.count; i++) {
+    const x = vertices.getX(i),
+      z = vertices.getZ(i);
+    const d = waterDistance(x, z, cuts);
+    shores[i] = d;
+    vertices.setY(i, elevation(x, z, cuts, d));
+    if (d < 1.5) possible = true;
+  }
+  const river = possible
+    ? new T.PlaneGeometry(size, size, resolution, resolution)
+        .rotateX(-Math.PI / 2)
+        .translate(cx, 0, cz)
+    : new T.BufferGeometry();
+  const waterColor = new T.Color(),
+    deepBlue = new T.Color("#16343d"),
+    shallow = new T.Color("#5d8178");
   const wc = [],
     deep: number[] = [];
   let wet = false;
-  for (let i = 0; i < river.attributes.position.count; i++) {
+  for (let i = 0; i < (river.attributes.position?.count ?? 0); i++) {
     const x = river.attributes.position.getX(i),
       z = river.attributes.position.getZ(i);
-    const mix = Math.min(1, waterDistance(x, z, cuts) * 0.68);
+    const index = compact
+      ? 2 *
+        (Math.floor(i / (resolution + 1)) * (2 * resolution + 1) +
+          (i % (resolution + 1)))
+      : i;
+    const d = shores[index],
+      mix = Math.min(1, d * 0.68);
     if (mix < 1) wet = true;
-    deep.push(-0.12 - elevation(x, z, cuts));
-    const col = new T.Color("#16343d")
-      .lerp(new T.Color("#5d8178"), mix ** 3)
+    deep.push(-0.12 - vertices.getY(index));
+    const col = waterColor
+      .copy(deepBlue)
+      .lerp(shallow, mix ** 3)
       .multiplyScalar(0.97 + 0.05 * Math.sin(x * 7 + z * 16));
     wc.push(col.r, col.g, col.b);
   }
@@ -254,48 +290,63 @@ function chunk(
   function clearLots(occupied: Set<string>, cuts: Cuts) {
     if (previous !== cuts) {
       previous = cuts;
+      const col = new T.Color(),
+        light = new T.Color(1.04, 1.16, 1.08),
+        grass = new T.Color("#9aa48a"),
+        pale = new T.Color("#d2d6c7"),
+        hill = new T.Color("#abac8a"),
+        beachTint = new T.Color("#d3c6a8"),
+        winter = new T.Color("#d3e3ef"),
+        fall = new T.Color("#d7a05c"),
+        spring = new T.Color("#9fb850");
       const pos = ground.attributes.position;
       for (let i = 0; i < pos.count; i++) {
         const x = pos.getX(i),
           z = pos.getZ(i),
-          y = elevation(x, z, cuts);
-        pos.setY(i, y);
+          d = shores[i],
+          y = pos.getY(i);
         const n =
           Math.sin(x * 1.6 + z * 0.8) * 0.14 +
           Math.sin(z * 2 - x * 0.33) * 0.09 +
           Math.cos(x * 9 + z * 4) * 0.025 +
           Math.sin(38 * x + 25 * z) * 0.055;
-        const d = waterDistance(x, z, cuts);
-        const col = new T.Color("#9aa48a")
-          .lerp(new T.Color("#d2d6c7"), 0.48 + n * 1.6)
-          .lerp(new T.Color("#abac8a"), Math.max(y, 0) * 0.34)
-          .lerp(
-            new T.Color("#d3c6a8"),
-            Math.max(0, Math.min(1, (1.99 + n - d) * 2.6)),
-          );
-        if (season === 3) col.lerp(new T.Color("#d3e3ef"), 0.84);
-        else if (season === 2) col.lerp(new T.Color("#d7a05c"), 0.44);
-        else if (season === 1) col.lerp(new T.Color("#9fb850"), 0.26);
+        col
+          .copy(grass)
+          .lerp(pale, 0.48 + n * 1.6)
+          .lerp(hill, Math.max(y, 0) * 0.34)
+          .lerp(beachTint, Math.max(0, Math.min(1, (1.99 + n - d) * 2.6)));
+        if (season === 3) col.lerp(winter, 0.84);
+        else if (season === 2) col.lerp(fall, 0.44);
+        else if (season === 1) col.lerp(spring, 0.26);
         sand.setX(i, 1 - T.MathUtils.smoothstep(d + n, 1.18, 2.18));
-        if (season !== 3)
-          col.multiply(new T.Color(1.04, 1.16, 1.08)).multiplyScalar(1.5);
+        if (season !== 3) col.multiply(light).multiplyScalar(1.5);
         colors.setXYZ(i, col.r, col.g, col.b);
       }
       pos.needsUpdate = colors.needsUpdate = true;
       ground.computeVertexNormals();
       ground.computeBoundingSphere();
-      const lines: number[] = [];
-      const line = (x: number, z: number) =>
-        lines.push(x, surface(x, z, cuts) + 0.018, z);
-      for (let a = -half; a < half; a++)
-        for (let i = -half; i < half; i += compact ? 0.5 : 0.25) {
-          for (const u of [i, i + (compact ? 0.5 : 0.25)]) line(cx + a, cz + u);
-          for (const u of [i, i + (compact ? 0.5 : 0.25)]) line(cx + u, cz + a);
+      // Grid vertices coincide with the ground lattice. Reuse the sampled heights.
+      const subdivisions = compact ? 2 : 3,
+        steps = size * subdivisions;
+      const lines = new Float32Array(size * steps * 12);
+      let offset = 0;
+      function line(i: number, j: number) {
+        const index = j * (steps + 1) + i;
+        lines[offset++] = pos.getX(index);
+        lines[offset++] = Math.max(-0.12, pos.getY(index)) + 0.018;
+        lines[offset++] = pos.getZ(index);
+      }
+      for (let a = 0; a < steps; a += subdivisions)
+        for (let i = 0; i < steps; i++) {
+          line(a, i);
+          line(a, i + 1);
+          line(i, a);
+          line(i + 1, a);
         }
       grid.geometry.dispose();
       grid.geometry = new T.BufferGeometry().setAttribute(
         "position",
-        new T.Float32BufferAttribute(lines, 3),
+        new T.BufferAttribute(lines, 3),
       );
     }
     for (const m of forest) {
@@ -314,9 +365,12 @@ function chunk(
       for (let j = oz; j < oz + size; j++) {
         seed = 1 + Math.floor(hash(i, j, cuts.seed ?? 1267) * 2147483645);
         const hidden =
-          occupied.has(i + "," + j) || (cuts[0]?.hub
-            ? Math.hypot(i-10,j)<6.7 || ((cuts[0].capacity??8)===8 && Math.abs(Math.abs(i-10)-Math.abs(j))<=1)
-            : (i >= 13 && i <= 15 && j === 1));
+          occupied.has(i + "," + j) ||
+          (cuts[0]?.hub
+            ? Math.hypot(i - 10, j) < 6.7 ||
+              ((cuts[0].capacity ?? 8) === 8 &&
+                Math.abs(Math.abs(i - 10) - Math.abs(j)) <= 1)
+            : i >= 13 && i <= 15 && j === 1);
         const x = i + rand() * 0.43 - 0.215,
           z = j + rand() * 0.43 - 0.215,
           y = elevation(x, z, cuts);
@@ -361,10 +415,7 @@ function chunk(
           }
           continue;
         }
-        if (
-          rand() < 0.055 &&
-          Math.hypot(i, j) > 2.5
-        ) {
+        if (rand() < 0.055 && Math.hypot(i, j) > 2.5) {
           const pine = rand() < 0.41,
             s = 0.66 + rand() * 0.8;
           const tint =
@@ -452,9 +503,11 @@ export function landscape(scene: T.Scene, compact = false) {
     chunks = new Map<string, ReturnType<typeof chunk>>();
   let occupied = new Set<string>(),
     cuts: Cuts = [];
+  let localCuts = terrainIndex(cuts, size);
   const origin = (x: number) => Math.floor((x + 0.5) / size) * size;
   function clearLots(next: Set<string>, terrain: Cuts) {
     if (cuts !== terrain) {
+      localCuts = terrainIndex(terrain, size);
       for (const m of chunks.values()) m.dispose();
       chunks.clear();
     } else {
@@ -462,7 +515,7 @@ export function landscape(scene: T.Scene, compact = false) {
       for (const id of new Set([...occupied, ...next]))
         if (occupied.has(id) !== next.has(id))
           dirty.add(id.split(",").map(Number).map(origin).join(","));
-      for (const id of dirty) chunks.get(id)?.clearLots(next, terrain);
+      for (const id of dirty) chunks.get(id)?.clearLots(next, localCuts(id));
     }
     cuts = terrain;
     occupied = next;
@@ -476,43 +529,95 @@ export function landscape(scene: T.Scene, compact = false) {
     near = false,
   ) {
     const span = Math.hypot(w, h / 0.747) + 3;
-    // A rotation-invariant footprint avoids rebuilding terrain during a turn.
-    const dx = span,
-      dz = span;
+    // Keep the rotating view covered. Prepare the next strip before it enters view.
+    const dx = x - lastX,
+      dz = z - lastZ;
+    lastX = x;
+    lastZ = z;
+    if (dx || dz) {
+      const factor = 6 / Math.hypot(dx, dz);
+      aheadX = dx * factor;
+      aheadZ = dz * factor;
+    }
     const keep = new Set<string>();
+    const missing: {
+      id: string;
+      i: number;
+      j: number;
+      priority: number;
+      required: boolean;
+    }[] = [];
     let changed = false;
     if (stale) {
       for (const m of chunks.values()) m.dispose();
       chunks.clear();
       stale = false;
     }
-    for (let i = origin(x - dx); i <= origin(x + dx); i += size)
-      for (let j = origin(z - dz); j <= origin(z + dz); j += size) {
+    const edge = span + 7;
+    for (let i = origin(x - edge); i <= origin(x + edge); i += size)
+      for (let j = origin(z - edge); j <= origin(z + edge); j += size) {
         const id = i + "," + j;
         keep.add(id);
-        const close = near && Math.hypot(i + 7.5 - x, j + 7.5 - z) < 15;
-        if (chunks.has(id)) {
-          if (chunks.get(id)!.detail(close)) changed = true;
+        const u = i + 7.5 - x,
+          v = j + 7.5 - z;
+        const current = chunks.get(id);
+        if (current) {
+          if (current.detail(near && Math.hypot(u, v) < 15)) changed = true;
           continue;
         }
-        const m = chunk(scene, i, j, cuts, map, season, compact);
-        m.grid.visible = showGrid;
-        m.clearLots(occupied, cuts);
-        m.detail(close);
-        chunks.set(id, m);
-        changed = true;
+        const required =
+          Math.max(Math.abs(u), Math.abs(v)) <= span + size / 2 - 3;
+        const priority = Math.hypot(u - aheadX, v - aheadZ);
+        missing.push({ id, i, j, priority, required });
       }
-    for (const [id, m] of chunks)
-      if (!keep.has(id)) {
-        m.dispose();
-        chunks.delete(id);
+    missing.sort(
+      (a, b) =>
+        Number(b.required) - Number(a.required) || a.priority - b.priority,
+    );
+    pending = false;
+    let built = 0;
+    for (const { id, i, j, required } of missing) {
+      // Teleports and abrupt zoom changes must never expose empty ground.
+      if (!required && built) {
+        pending = true;
+        break;
       }
+      const sample = localCuts(id);
+      const m = chunk(scene, i, j, sample, map, season, compact);
+      m.grid.visible = showGrid;
+      m.clearLots(occupied, sample);
+      m.detail(near && Math.hypot(i + 7.5 - x, j + 7.5 - z) < 15);
+      chunks.set(id, m);
+      built++;
+      changed = true;
+    }
+    // A small hysteresis band avoids disposal churn when reversing direction.
+    for (const [id, m] of chunks) {
+      if (keep.has(id)) continue;
+      const [i, j] = id.split(",").map(Number);
+      if (
+        Math.max(Math.abs(i + 7.5 - x), Math.abs(j + 7.5 - z)) <=
+        edge + size / 2 + 4
+      )
+        continue;
+      m.dispose();
+      chunks.delete(id);
+      changed = true;
+    }
     return changed;
   }
+  let pending = false,
+    lastX = 0,
+    lastZ = 0,
+    aheadX = 0,
+    aheadZ = 0;
   let showGrid = false,
     season = 0,
     stale = false;
   return {
+    get pending() {
+      return pending;
+    },
     clearLots,
     focus,
     setSeason(n: number) {

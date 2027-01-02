@@ -327,7 +327,8 @@ const heat = thematic(scene);
 // Only interface flourishes follow this preference. Traffic and weather are
 // the simulation itself; freezing them makes the city look broken.
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-const { focus, clearLots, setGrid, setSeason } = landscape(scene, handheld);
+const terrainStream = landscape(scene, handheld);
+const { focus, clearLots, setGrid, setSeason } = terrainStream;
 const marker = new T.Mesh(
   new T.BoxGeometry(1, 0.045, 1),
   new T.MeshBasicMaterial({ color: 0xfff5a1, transparent: true, opacity: 0.8 }),
@@ -2842,7 +2843,7 @@ function draw() {
     placed.push({ x: px, y: py, w: half });
     node.style.translate = Math.round(px) + "px " + Math.round(py) + "px";
   }
-  dirty = cityLayer.late;
+  dirty = cityLayer.late || terrainStream.pending;
 }
 const walker = walking(
   canvas,

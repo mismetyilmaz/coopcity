@@ -90,8 +90,7 @@ export function waterDistance(x: number, z: number, cuts: Cuts) {
     if (p.sculpt === "lake") d = Math.min(d, Math.hypot(p.x - x, p.z - z));
   return d;
 }
-export function elevation(x: number, z: number, cuts: Cuts = []) {
-  const shore = waterDistance(x, z, cuts);
+export function elevation(x: number, z: number, cuts: Cuts = [], shore = waterDistance(x, z, cuts)) {
   if (shore < 1.62) return Math.max(-0.48, (shore - 1.62) * 0.62);
   let y = cuts.seed ? hillsAt(x, z, cuts.seed) : 0;
   if (cuts[0]?.hub)
@@ -202,4 +201,23 @@ export function reduce(
     case "clear":
       return { ...s, selected: null };
   }
+}
+
+// Terrain edits affect at most 4.5 tiles. Include a margin for off-grid foliage.
+// Keep the hub first because it defines the river layout for the entire map.
+export function terrainIndex(cuts: Cuts, size: number) {
+  const buckets = new Map<string, Cuts>();
+  const hub = cuts[0]?.hub ? [cuts[0]] : [];
+  const empty = Object.assign(hub, {seed:cuts.seed});
+  const origin = (v:number)=>Math.floor((v+.5)/size)*size;
+  for(const p of cuts){
+    if(p===hub[0])continue;
+    for(let i=origin(p.x-6);i<=origin(p.x+6);i+=size)
+      for(let j=origin(p.z-6);j<=origin(p.z+6);j+=size){
+        const id=i+","+j;
+        if(!buckets.has(id))buckets.set(id,Object.assign(hub.slice(),{seed:cuts.seed}));
+        buckets.get(id)!.push(p);
+      }
+  }
+  return (id:string)=>buckets.get(id)??empty;
 }

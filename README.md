@@ -695,3 +695,7 @@ Derleme sonrası 4181 numaralı yerel sunucuda `node walk-test.mjs`, `node timer
 5. **Dayanıklılık.** Aynı kamera rotasını farklı şehir boyutlarında tekrarla. Gerçek cihazlarda kare sürelerinin yüzde 95 ve 99 değerlerini, 50 ms üzerindeki kareleri ve bellek artışını izle. Hedef mobilde 30 ve bilgisayarda 60 FPS.
 
 İlk aşamanın karşılaştırmasını Node 24 ile `node camera-bench.mjs` çalıştırarak tekrarlayabilirsin. Test 10.000 parçalık yapay şehirde iki ekran oranı için kaydırma ve dönüş yapar. İlk yüklemeyi ayrı ölçer. Sonuçlar milisaniye cinsinden yalnızca bölge modellerini hazırlayan işlemci kodunu kapsar. GPU çizimi, simülasyon, arazi ve arayüz süreleri dahil değildir.
+
+İkinci aşamayı Chromium ve Playwright ile `CHROME=/usr/bin/chromium node terrain-bench.mjs` komutuyla ölçebilirsin. Test, 390×844 ve 1280×720 boyutlarında aynı nehirli arazide 400 kamera adımı uygular. İlk yüklemeyi dışarıda tutar. Ölçüm sadece arazi ve bitki modellerini hazırlayan işlemci süresini kapsar. Sonrasında uzak konuma atlamayı, yerinde dönüşü ve ızgara yüksekliğini denetler.
+
+Kamera ilerlerken görüş alanı dışında her güncellemede en fazla bir yeni arazi parçası hazırlanır. Hızlı yakınlaştırma ve konum atlamalarında görünür zemini eksiksiz tutmak için aynı karede birden fazla parça üretilebilir. Bu durumlarda ve mevsim değişimlerinde kısa gecikmeler hâlâ mümkündür.

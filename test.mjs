@@ -1902,3 +1902,19 @@ test("Kamera geri döndüğünde yakın bölge tekrar modellenmez, değişiklikt
  layer.display(view,true);
  assert.equal(scene.children.length,0);
 });
+
+import {terrainIndex as indexTerrain,elevation as heightAt,waterDistance as shoreAt} from "./world.ts";
+test("Arazi indeksi parça sınırlarında göl, yükselti ve merkez nehrini korur",()=>{
+ const cuts=Object.assign([{hub:true,openRivers:true,x:10,z:0},
+ {x:-16,z:16,sculpt:"lake"},{x:16,z:-1,sculpt:"raise"},{x:0,z:0},{x:32,z:16,sculpt:"level",target:1},
+ ...Array.from({length:500},(_,i)=>({x:i+200,z:i}))],{seed:17});
+ const sample=indexTerrain(cuts,16);
+ for(let i=-32;i<=32;i+=16)for(let j=-16;j<=16;j+=16){
+   const local=sample(i+","+j);
+   assert(local.length<=5);
+   for(const x of [i-.5,i,i+8,i+15.5])for(const z of [j-.5,j,j+8,j+15.5]){
+     assert.equal(heightAt(x,z,local),heightAt(x,z,cuts));
+     assert.equal(Math.min(3,shoreAt(x,z,local)),Math.min(3,shoreAt(x,z,cuts)));
+   }
+ }
+});
