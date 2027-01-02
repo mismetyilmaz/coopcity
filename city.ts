@@ -46,7 +46,7 @@ import { extend, rename, type Rename, type Axis } from "./names.ts";
 import { frontage, entrance, joined, fixed, key, adjacent } from "./network.ts";
 export { key, adjacent } from "./network.ts";
 import { motorway as oldCorridor, tile, type Cuts } from "./world.ts";
-import { budget, advance } from "./economy.ts";
+import { activePopulation, advance } from "./economy.ts";
 import { config, building, lots, zone, type Lot, type Rate } from "./config.ts";
 export type Point = { x: number; z: number };
 export type Kind = "decor" | "road" | "bridge" | Lot;
@@ -518,7 +518,7 @@ function basePlan(city: City, c: Build, owner?: string) {
     building(type) &&
     personalGate(city, type) &&
     (city.townWide
-      ? budget(city.board, city.rate).people
+      ? activePopulation(city.board)
       : residentsOf(city, owner)) < personalGate(city, type)
   )
     return result("locked");
@@ -1074,6 +1074,7 @@ function perform(
     | { type: "day" }
     | { type: "rate"; rate: Rate },
   owner: string,
+  daily?: Parameters<typeof advance>[1],
 ): City {
   if (c.type === "ward") {
     const result = amend(city, c, owner);
@@ -1118,7 +1119,7 @@ function perform(
       },
     };
   }
-  if (c.type === "day") return settle(advance(city));
+  if (c.type === "day") return settle(advance(city, daily));
   if (c.type === "rate")
     return c.rate === city.rate
       ? city
@@ -1247,7 +1248,7 @@ function perform(
               },
             }
           : {}),
-        peak: Math.max(city.peak, budget(board, city.rate).people),
+        peak: Math.max(city.peak, activePopulation(board)),
         cash: city.cash - cost,
         last: { before: city.board, cost, owner },
       };
@@ -1259,8 +1260,9 @@ export function execute(
   city: City,
   c: Parameters<typeof perform>[1],
   owner: string,
+  daily?: Parameters<typeof advance>[1],
 ): City {
-  const next = perform(city, c, owner);
+  const next = perform(city, c, owner, daily);
   if (next === city || city.singleUndo || c.type === "day") return next;
   const history = city.history ?? [];
   if (c.type === "undo") {

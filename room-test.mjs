@@ -1638,3 +1638,42 @@ test("Yeni şehirlerde kesintisiz nehir, kuru merkez ve bağlantılı yol köpr�
   }
  }
 });
+
+import {dailyAccounts,activePopulation} from "./economy.ts";
+import {loadHistory} from "./rtdb.ts";
+test("Ortak gün hesabı vergi, kira, bakım ve tahsilat sırasını korur",()=>{
+ const r=sizedRoom(8);
+ send(r,"a",{type:"settle",slot:0,name:"Gül"});
+ for(const x of [18,19,20])play(r,"a","house",x,1);
+ play(r,"a","cafe",21,1);
+ const c=r.city;
+ c.pacts=[{kind:"lease",active:true,at:{x:21,z:1},from:"b",to:"a"}];
+ c.localRates={a:"high",b:"low"};
+ const {wallets,report}=dailyAccounts(c,["a","b","c"]);
+ assert.equal(activePopulation(c.board),report.people);
+ assert.ok(wallets.get("b").receipts["21,1"]>0);
+ for(const [id,w] of wallets){
+   const direct=ringBudget(c,id);
+   assert.equal(w.net,direct.net);
+   assert.deepEqual(w.receipts,direct.receipts);
+ }
+ const house=c.board["18,1"];
+ const burned={...c,board:{...c.board,"18,1":{...house,incident:{kind:"blaze",until:3}}}};
+ assert.equal(activePopulation(burned.board),ringBudget(burned).people);
+ assert.ok(activePopulation(burned.board)<report.people);
+});
+test("Dilimli oda yüklemesi geçersiz ara komutu atlar ve sırayı korur",async()=>{
+ const orders={};
+ let room;
+ const actions=[{type:"join",name:"Ada",boulevard:true,capacity:3},{type:"settle",slot:0,name:"Gül"},{type:"unknown"},{type:"chat",text:"merhaba"},{type:"tick"}];
+ for(const [n,action] of actions.entries()){
+   const event={n,uid:"a",time:n===4?600000:n,join:!n,body:JSON.stringify({v:n?33:34,title:"Kent",action,seed:17,seq:[1,1,2,2,3][n]})};
+   orders["e"+n]=event;
+   if(n!==2)room=step(room,event);
+ }
+ const result=await loadHistory(orders,0);
+ assert.equal(result.next,5);
+ assert.deepEqual(result.room,room);
+ assert.equal(result.room.log.at(-1).text,"merhaba");
+ await assert.rejects(loadHistory({e0:orders.e2}),/code/);
+});

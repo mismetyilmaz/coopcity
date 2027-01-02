@@ -17,7 +17,7 @@ import {
   type City,
   type Point,
 } from "./city.ts";
-import { budget, advance } from "./economy.ts";
+import { dailyAccounts, advance } from "./economy.ts";
 import { normalizeName } from "./names.ts";
 export type Player = {
   dues?: Record<string, number>;
@@ -117,10 +117,10 @@ export function view(r: Room, uid: string): City {
   };
 }
 export function funded(c: City) {
-  const active = budget(c.board, c.rate).active;
-  return Object.values(c.board).some(
-    (p) => p.kind === "fund" && active.has(key(p)),
-  );
+  const funds=Object.values(c.board).filter(p=>p.kind==="fund"&&p.incident?.kind!=="blaze");
+  if (!funds.length)return false;
+  const active=connected(c.board);
+  return funds.some(p=>active.has(key(p)));
 }
 function point(p: Point) {
   check(
@@ -458,24 +458,9 @@ export function apply(
     (r.city.steady ? config.daySeconds : config.oldDaySeconds) * 1000;
   if (now - r.clock >= step) {
     let income = 0;
-    for (const [id, p] of Object.entries(r.players)) {
-      const report = budget(
-        r.city.board,
-        r.city.rate,
-        id,
-        false,
-        r.city.seed !== undefined,
-        !!r.city.districts,
-        !!r.city.legacyRadius,
-        !!r.city.jobs,
-        !!r.city.production,
-        r.city.localRates,
-        !!r.city.competition,
-        r.city.pacts,
-        r.city.specialties,
-        r.city.gov,
-        r.city.steady,
-      );
+    const daily=dailyAccounts(r.city,Object.keys(r.players));
+    for (const [id,p] of Object.entries(r.players)){
+      const report=daily.wallets.get(id)!;
       const net = report.net;
       let available = p.cash + net;
       if (r.city.radial && r.city.wards?.some((w) => w.owner === id)) {
@@ -509,7 +494,7 @@ export function apply(
         },
       };
     r.city = settle(
-      { ...dailyGovernment(r.city, advance(r.city), legacyWaste), cash: 0 },
+      { ...dailyGovernment(r.city, advance(r.city,daily.report), legacyWaste), cash: 0 },
       Object.keys(r.players),
       false,
     );

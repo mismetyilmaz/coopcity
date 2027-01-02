@@ -82,6 +82,17 @@ export const moodScore = (m: MoodParts) =>
         m.noise,
     ),
   );
+// Population gates do not require an employment, commerce or mood report.
+export function activePopulation(board: Board) {
+  let people = 0;
+  for (const id of connected(board)) {
+    const p = board[id];
+    if (p.incident?.kind !== "blaze") people += population(p);
+  }
+  return people;
+}
+
+type Wallet = { net: number; receipts: Record<string, number> };
 export function budget(
   board: Board,
   rate: Rate,
@@ -99,15 +110,17 @@ export function budget(
   gov?: City["gov"],
   steady: import("./config.ts").Steady = false,
   grid?: City["grid"],
+  wallets?: Map<string, Wallet>,
 ) {
+  const pieces = Object.values(board);
   const active = connected(board);
   const parties: Piece[] = [];
-  for (const p of Object.values(board)) {
+  for (const p of pieces) {
     if (p.incident?.kind === "blaze") active.delete(key(p));
     else if (p.incident?.kind === "party") parties.push(p);
   }
   const routes = legacyRadius ? undefined : served(board, active);
-  const all = Object.values(board).filter((p) => active.has(key(p)));
+  const all = pieces.filter((p) => active.has(key(p)));
   const improved = new Set(
     all.filter((p) => p.signature && !p.incident).map((p) => p.owner),
   );
@@ -148,35 +161,12 @@ export function budget(
           ),
         }
       : base;
-  let credit = 0;
-  for (const [p, g] of support)
-    if (!owner || p.owner === owner) credit += g.credit;
   const nearby = all.flatMap((p) =>
     service(p.kind) ? [{ ...p, ...c.services[p.kind] }] : [],
   );
   const stores = districts ? all.filter((p) => shop(p.kind)) : [];
   const utilities = grid ? utilityReport(board, active, grid) : undefined;
-  // Economy 2: streets cost upkeep, so growth is no longer free of charge.
-  const streets =
-    steady === 2
-      ? Math.round(
-          Object.values(board).filter(
-            (p) =>
-              (p.kind === "road" || p.kind === "bridge") &&
-              !fixed(p) && !p.spoke &&
-              !p.town &&
-              (!owner || p.owner === owner),
-          ).length * c.streetUpkeep,
-        )
-      : 0;
-  const fees =
-    streets +
-    (utilities?.fee ?? 0) +
-    nearby
-      .filter((p) => !owner || p.owner === owner)
-      .reduce((s, p) => s + p.fee, 0);
   let people = 0,
-    total = 0,
     totalMood = 0;
   const houses = new Map<
     Piece,
@@ -192,28 +182,8 @@ export function budget(
       residents: number;
     }
   >();
-  // Record the actual share after leases and partnerships. Round cumulative
-  // amounts so splitting the income never creates extra coins.
-  const receipts:Record<string,number>={};
   for (const p of all) {
-    const before = total;
     const rate = localRate(p);
-    if (owner && commerce && shop(p.kind) && pacts?.length) {
-      const deal = pacts.find((d) => d.active && d.at && key(d.at) === key(p));
-      const revenue = commerce.records.get(p)?.income ?? 0;
-      const amount = deal
-        ? Math.floor(revenue * (deal.kind === "lease" ? 0.25 : 0.3))
-        : 0;
-      if (owner === p.owner) total += revenue - amount;
-      if (deal && owner === (deal.kind === "lease" ? deal.from : deal.to))
-        total += amount;
-    } else if (!owner || owner === p.owner) {
-      if (commerce) total += commerce.records.get(p)?.income ?? 0;
-      else if (shop(p.kind))
-        total += c.shops[p.kind].tax * c.rates[rate].factor;
-    }
-    if(owner && shop(p.kind) && Math.round(total)>Math.round(before))
-      receipts[key(p)]=Math.round(total)-Math.round(before);
     if (!home(p.kind)) continue;
     const types = new Map<string, number>();
     const reach = routes?.get(key(p));
@@ -279,10 +249,6 @@ export function budget(
       c.rates[rate].factor *
       (adjust ? mood(happy).share : 1);
     const residents = Math.round(def.people * factor);
-    if (!owner || owner === p.owner) {
-      total += tax;
-      if(owner) receipts.office=(receipts.office??0)+Math.round(total)-Math.round(before);
-    }
     people += residents;
     totalMood += happy * residents;
     houses.set(p, {
@@ -297,24 +263,91 @@ export function budget(
       residents,
     });
   }
+  const streetCounts = new Map<string | undefined, number>();
+  if (steady === 2)
+    for (const p of pieces) {
+      if (
+        (p.kind !== "road" && p.kind !== "bridge") ||
+        fixed(p) ||
+        p.spoke ||
+        p.town
+      )
+        continue;
+      streetCounts.set(undefined, (streetCounts.get(undefined) ?? 0) + 1);
+      if (p.owner)
+        streetCounts.set(p.owner, (streetCounts.get(p.owner) ?? 0) + 1);
+    }
+  // Preserve board traversal and cumulative rounding for every wallet.
+  function ledger(owner?: string) {
+    let total = 0;
+    let credit = 0;
+    for (const [p, g] of support)
+      if (!owner || p.owner === owner) credit += g.credit;
+    const streets = Math.round(
+      (streetCounts.get(owner || undefined) ?? 0) * c.streetUpkeep,
+    );
+    const fees =
+      streets +
+      (utilities?.fee ?? 0) +
+      nearby
+        .filter((p) => !owner || p.owner === owner)
+        .reduce((s, p) => s + p.fee, 0);
+    // Record the actual share after leases and partnerships. Round cumulative
+    // amounts so splitting the income never creates extra coins.
+    const receipts: Record<string, number> = {};
+    for (const p of all) {
+      const before = total;
+      const rate = localRate(p);
+      if (owner && commerce && shop(p.kind) && pacts?.length) {
+        const deal = pacts.find(
+          (d) => d.active && d.at && key(d.at) === key(p),
+        );
+        const revenue = commerce.records.get(p)?.income ?? 0;
+        const amount = deal
+          ? Math.floor(revenue * (deal.kind === "lease" ? 0.25 : 0.3))
+          : 0;
+        if (owner === p.owner) total += revenue - amount;
+        if (deal && owner === (deal.kind === "lease" ? deal.from : deal.to))
+          total += amount;
+      } else if (!owner || owner === p.owner) {
+        if (commerce) total += commerce.records.get(p)?.income ?? 0;
+        else if (shop(p.kind))
+          total += c.shops[p.kind].tax * c.rates[rate].factor;
+      }
+      if (owner && shop(p.kind) && Math.round(total) > Math.round(before))
+        receipts[key(p)] = Math.round(total) - Math.round(before);
+      const tax = houses.get(p)?.tax;
+      if (tax === undefined) continue;
+      if (!owner || owner === p.owner) {
+        total += tax;
+        if (owner)
+          receipts.office =
+            (receipts.office ?? 0) + Math.round(total) - Math.round(before);
+      }
+    }
+    return {
+      streets,
+      fees,
+      receipts,
+      gross: Math.round(total),
+      credit,
+      net: Math.round(total) - fees + credit,
+    };
+  }
+  if (wallets) for (const id of wallets.keys()) wallets.set(id, ledger(id));
   return {
     active,
     commerce,
     labor,
     houses,
     people,
-    fees,
-    streets,
-    receipts,
-    gross: Math.round(total),
     support,
-    credit,
-    net: Math.round(total) - fees + credit,
     utilities,
+    ...ledger(owner),
     happiness: people ? Math.round(totalMood / people) : 0,
   };
 }
-export function cityBudget(city: City, owner?: string) {
+function reportFor(city: City, owner?: string, wallets?: Map<string, Wallet>) {
   return budget(
     city.board,
     city.rate,
@@ -332,10 +365,27 @@ export function cityBudget(city: City, owner?: string) {
     city.gov,
     city.steady,
     city.grid,
+    wallets,
   );
 }
-export function advance(city: City): City {
-  const b = cityBudget(city);
+export function cityBudget(city: City, owner?: string) {
+  return reportFor(city, owner);
+}
+export function dailyAccounts(city: City, players: string[]) {
+  const wallets = new Map<string, Wallet>();
+  for (const id of players) wallets.set(id, { net: 0, receipts: {} });
+  // Historical player payouts excluded legacy mood and shared grid fees.
+  const report = reportFor(
+    { ...city, legacy: false, grid: undefined },
+    undefined,
+    wallets,
+  );
+  return {
+    wallets,
+    report: city.legacy || city.grid ? cityBudget(city) : report,
+  };
+}
+export function advance(city: City, b = cityBudget(city)): City {
   const competition = city.competition ? { ...city.competition } : undefined;
   const board = { ...city.board };
   for (const [id, p] of Object.entries(board)) {
@@ -378,7 +428,7 @@ export function advance(city: City): City {
     ...(b.utilities ? { grid: b.utilities.collect(b.people) } : {}),
     day: city.day + 1,
     cash: Math.max(0, city.cash + b.net),
-    peak: Math.max(city.peak, budget(board, city.rate).people),
+    peak: Math.max(city.peak, activePopulation(board)),
   };
 }
 // Each need is met by any one of the alternatives within its own radius.
@@ -386,17 +436,17 @@ export const needGroups: {
   public: (keyof typeof c.services)[][];
   shops: (keyof typeof c.shops)[][];
 } = {
-    public: [
-      ["park", "garden", "sports", "pool", "plaza", "commons", "stadium"],
-      ["school", "nursery", "middle", "high", "university", "library"],
-      ["clinic", "hospital", "dental", "ambulance"],
-      ["fire", "police", "guard", "rescue"],
-    ],
-    shops: [
-      ["market", "mall"],
-      ["cafe", "bakery", "restaurant", "ice", "pizza", "patisserie", "burger"],
-      ["pharmacy"],
-    ],
+  public: [
+    ["park", "garden", "sports", "pool", "plaza", "commons", "stadium"],
+    ["school", "nursery", "middle", "high", "university", "library"],
+    ["clinic", "hospital", "dental", "ambulance"],
+    ["fire", "police", "guard", "rescue"],
+  ],
+  shops: [
+    ["market", "mall"],
+    ["cafe", "bakery", "restaurant", "ice", "pizza", "patisserie", "burger"],
+    ["pharmacy"],
+  ],
 };
 export function needs(covered: Set<string>) {
   const missing = <K extends string>(groups: K[][]) =>

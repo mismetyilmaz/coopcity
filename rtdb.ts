@@ -206,7 +206,22 @@ function liveView(room: Room) {
       }
     : current;
 }
-export function channel(db: Database, uid: string, code: string) {
+// Keep ordered replay deterministic while giving input and paint a turn.
+export async function loadHistory(orders:Record<string,Event>,sliceMs=6){
+  let room:Room|undefined, next=0, start=performance.now();
+  while(orders["e"+next]){
+    try { room=step(room,orders["e"+next]); }
+    catch { if(!next)throw Error("code"); }
+    next++;
+    if(orders["e"+next] && performance.now()-start>=sliceMs){
+      await new Promise<void>(resolve=>setTimeout(resolve,0));
+      start=performance.now();
+    }
+  }
+  return {room,next};
+}
+
+export function channel(db: Database, uid: string, code: string, restore: (orders:Record<string,Event>)=>ReturnType<typeof loadHistory> = loadHistory) {
   if (!/^[a-f0-9]{18}$/.test(code)) throw Error("code");
   const root = ref(db, "towns/" + code);
   let room: Room | undefined,
@@ -251,7 +266,13 @@ export function channel(db: Database, uid: string, code: string) {
     if (room && room !== old) render(liveView(room));
   }
   async function refresh() {
-    replay((await get(ref(db, "towns/" + code + "/orders"))).val());
+    const orders=(await get(ref(db, "towns/" + code + "/orders"))).val();
+    // Only initial history loading has no live listener or competing send.
+    if(!n && !handleError && orders){
+      const result=await restore(orders);
+      room=result.room;
+      n=result.next;
+    }else replay(orders);
   }
   async function append(action: Action, title?: string) {
     if (pending) throw Error("stale");

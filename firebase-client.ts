@@ -1,3 +1,4 @@
+import {restoreRoom} from "./history-loader";
 import { initializeApp } from "firebase/app";
 import { getAuth, connectAuthEmulator, signInAnonymously } from "firebase/auth";
 import {
@@ -54,7 +55,7 @@ export async function connect() {
         Array.from(crypto.getRandomValues(new Uint8Array(9)), (b) =>
           b.toString(16).padStart(2, "0"),
         ).join("");
-      session = channel(db, uid, code);
+      session = channel(db, uid, code, restoreRoom);
       await session.enter(name, roomCode ? undefined : title, boulevard,capacity);
       return code;
     },

@@ -818,6 +818,7 @@ crest.onclick = () => {
   panel.showModal();
 };
 let report = budget(city.board, city.rate);
+let soloReportCity: City | undefined;
 let mode:
   | "story"
   | "rail"
@@ -921,7 +922,7 @@ const coop = online(
       mapBtn.setAttribute("aria-pressed", "false");
     }
     city = { ...next, multiLot: true, legacyRadius: false };
-    hud();
+    hud(!changed);
     if (changed) rebuild();
     refresh();
   },
@@ -1300,14 +1301,15 @@ canvas.addEventListener("pointerleave", () => clearTimeout(rest));
 const firstSteps = starter((k) =>
   k.startsWith("zone-") ? openZoning(Number(k.slice(5))) : choose(k as Tool),
 );
-function hud() {
+function hud(walletOnly=false) {
   firstSteps.update(city, !!soloName && !demoCity && !coop.active);
   incidents.refresh();
   crest.dataset.level = String(rank(city.peak) + 1);
   crest.title = ct57.title + " · " + ct57.names[rank(city.peak)];
   crest.setAttribute("aria-label", crest.title);
   parcel.update(city, coop.uid);
-  report = cityBudget(city, coop.uid || undefined);
+  if(!walletOnly) report = cityBudget(city, coop.uid || undefined);
+  soloReportCity=coop.active?undefined:city;
   updateOperations(city, report);
   heat(view, city, report, life.flow, true);
   for (const k of utilitiesList) el("map-" + k).hidden = !report.utilities;
@@ -2256,7 +2258,8 @@ function commit(cmd: Parameters<typeof execute>[1]) {
     }
     return;
   }
-  const next = execute(city, cmd, "local");
+  const next = execute(city, cmd, "local",
+    cmd.type==="day" && soloReportCity===city ? report : undefined);
   play(next === city ? "error" : cmd.type);
   if (next === city) {
     if (cmd.type === "ward") neighborhoods.result(false);

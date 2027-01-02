@@ -9,8 +9,10 @@ export function range(k: string) {
 }
 
 // Only for finished snapshots: the lookup remembers every answer.
+const linksByBoard = new WeakMap<Board, Map<Piece, Piece[]>>();
 export function linked(board: Board) {
-  const known = new Map<Piece, Piece[]>();
+  const known = linksByBoard.get(board) ?? new Map<Piece, Piece[]>();
+  linksByBoard.set(board, known);
   return (p: Piece) => {
     let next = known.get(p);
     if (!next) known.set(p, (next = links(board, p)));

@@ -142,10 +142,11 @@ export function online(
       client.listen(
         (r) => {
           const first = !room,
-            change =
-              first ||
-              r.rev !== room?.rev ||
-              r.city.board !== room?.city.board,
+            // A collection changes the revision and wallets but leaves the city intact.
+            change = first || r.city.board !== room?.city.board ||
+              (r.rev !== room?.rev && (Object.keys(r.city) as (keyof City)[]).some(
+                k=>r.city[k]!==room?.city[k])) ||
+              (r.rev !== room?.rev && Object.keys(r.city).length!==Object.keys(room!.city).length),
             day = r.city.day !== room?.city.day;
           const msg = r.log.at(-1);
           if (

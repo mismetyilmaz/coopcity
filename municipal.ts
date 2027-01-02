@@ -2,7 +2,7 @@ import type { Board, Piece } from "./city.ts";
 import { config, home, service } from "./config.ts";
 import { adjacent, key } from "./network.ts";
 import { occupied } from "./plots.ts";
-import { range, walk } from "./reach.ts";
+import { linked, range, walk } from "./reach.ts";
 
 export type Grant = { homes: Piece[]; credit: number };
 const cache = new WeakMap<Board, Map<Piece, Grant>>();
@@ -11,6 +11,7 @@ const cache = new WeakMap<Board, Map<Piece, Grant>>();
 export function grants(board: Board, active: Set<string>) {
   const cached = cache.get(board);
   if (cached) return cached;
+  const near = linked(board);
   const result = new Map<Piece, Grant>(),
     used = occupied(board);
   const best = new Map<
@@ -32,7 +33,13 @@ export function grants(board: Board, active: Set<string>) {
       )
         best.set(id, { source, distance, house });
     }
-    for (const [id, n] of walk(board, [source], range(source.kind), active)) {
+    for (const [id, n] of walk(
+      board,
+      [source],
+      range(source.kind),
+      active,
+      near,
+    )) {
       if (board[id].kind === "bridge") continue;
       for (const q of adjacent(board[id])) reach(used[key(q)], n);
     }

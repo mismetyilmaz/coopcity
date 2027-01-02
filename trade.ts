@@ -61,6 +61,20 @@ function compute(
   const used = occupied(board),
     records = new Map<Piece, Business>();
   const near = linked(board);
+  // Several stores can visit the same street. Resolve adjacent homes only once.
+  const frontage = new Map<string, Piece[]>();
+  function homesAt(id: string) {
+    let homes = frontage.get(id);
+    if (!homes) {
+      homes = [];
+      for (const q of adjacent(board[id])) {
+        const h = used[key(q)];
+        if (h && home(h.kind) && active.has(key(h))) homes.push(h);
+      }
+      frontage.set(id, homes);
+    }
+    return homes;
+  }
   const closest = new Map<
     string,
     { distance: number; store: Piece; count: number }
@@ -92,16 +106,14 @@ function compute(
       near,
     )) {
       if (board[id].kind !== "road") continue;
-      for (const q of adjacent(board[id])) {
-        const h = used[key(q)];
-        if (!h || !home(h.kind) || !active.has(key(h))) continue;
+      for (const h of homesAt(id)) {
         if (competition) {
           consider(demand, h, p, distance);
           continue;
         }
-        const id = p.kind + ":" + key(h);
-        if ((closest.get(id)?.distance ?? Infinity) > distance)
-          closest.set(id, { distance, store: p, count: population(h) });
+        const household = p.kind + ":" + key(h);
+        if ((closest.get(household)?.distance ?? Infinity) > distance)
+          closest.set(household, { distance, store: p, count: population(h) });
       }
     }
   }
