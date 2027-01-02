@@ -1609,3 +1609,32 @@ for(let n=2;n<=8;n++)test(n+" kişilik şehirde sınırlar, muhtarlıklar, geni�
 test("Geçersiz dairesel kapasite reddedilir",()=>{
  for(const n of [1,9,3.5,"4",null])assert.throws(()=>sizedRoom(n));
 });
+
+import {boatAt as vessel} from "./climate.ts";
+import {riverSpan} from "./streets.ts";
+import {ground as riverGround} from "./city.ts";
+import {waterDistance as shoreDistance, tile as riverTile} from "./world.ts";
+test("Eski odada kurumuş nehir yatağına tekne çıkmaz",()=>{
+ const cuts=riverGround(ringRoom(33).city);
+ assert.equal(vessel(0,0,cuts.seed,cuts).wet,false);
+});
+test("Yeni şehirlerde kesintisiz nehir, kuru merkez ve bağlantılı yol köprüleri",()=>{
+ for(let capacity=2;capacity<=8;capacity++){
+  for(const seed of [1,17,65,120]){
+   const r=step(undefined,{n:0,uid:"a",join:true,time:0,body:JSON.stringify({v:34,seed,seq:1,action:{type:"join",name:"Ada",boulevard:true,capacity},title:"Çember"})});
+   const cuts=riverGround(r.city), connected=links67(r.city.board);
+   for(let z=-55;z<=55;z+=.25){
+     const boat=vessel(0,z,seed,cuts);
+     assert(boat.wet);
+     assert.equal(shoreDistance(boat.x,z,cuts),0);
+     assert(Math.hypot(boat.x-10,z)>9);
+   }
+   const bridges=Object.values(r.city.board).filter(p=>p.spoke && riverTile(p.x,p.z,cuts).water);
+   assert(bridges.length>0);
+   for(const p of bridges){
+     assert(riverSpan(p,cuts));
+     assert(connected.has(p.x+","+p.z));
+   }
+  }
+ }
+});

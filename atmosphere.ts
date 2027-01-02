@@ -330,11 +330,14 @@ export function atmosphere(scene: T.Scene) {
     for (let i = 0; i < (low ? 1 : 2); i++) {
       const base = t * 0.51 + i * 15 + 2;
       const z = base + 30 * Math.round((at.z - base) / 30);
-      const p = boatAt(at.x, z, cuts.seed);
+      const p = boatAt(at.x, z, cuts.seed,cuts);
       if (
         !p.wet ||
         Math.abs(p.x - at.x) > radius ||
-        board[key({ x: Math.round(p.x), z: Math.round(z) })]?.kind === "bridge"
+        [-.45,0,.45].some(d=>{
+          const road=board[key({x:Math.round(p.x),z:Math.round(z+d)})];
+          return road?.kind==="bridge" || road?.spoke;
+        })
       )
         continue;
       ferries.place(i, p.x, z, p.yaw, t, night);

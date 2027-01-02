@@ -1,5 +1,5 @@
 import { roads as specs, carFree } from "./config.ts";
-import { onAsphalt, smoothPoint, sampleEdge } from "./alignment.ts";
+import { position, onAsphalt, smoothPoint, sampleEdge } from "./alignment.ts";
 import {frontageModel} from "./frontage-model.ts";
 import { streetPose } from "./survey.ts";
 import { photoRoofs, photoWalls } from "./detail.ts";
@@ -33,13 +33,14 @@ import { details, landmark, type Form, type Shape } from "./landmarks.ts";
 import { shopSigns } from "./signs.ts";
 import { commercial } from "./architecture.ts";
 import {
+  riverSpan,
   pavement,
   asphaltColor,
   cycleColor,
   walkColor,
   links,
 } from "./streets.ts";
-import { elevation, type Cuts } from "./world.ts";
+import { waterDistance, elevation, type Cuts } from "./world.ts";
 import { workshop } from "./workshop.ts";
 import { streetMesh, surfaced } from "./street-mesh.ts";
 import { streetMaterial } from "./street-material.ts";
@@ -539,6 +540,26 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
       }
       const insert = ghost || simple ? undefined : kit.attach(root);
       if (piece.kind === "road") {
+        const crossing=riverSpan(piece,cuts);
+        if (!ghost && crossing) {
+          const a=position(piece);
+          for(const q of links(board,piece)){
+            if(!q.spoke) continue;
+            const b=sampleEdge(piece,q,.5);
+            const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
+            if(!len)continue;
+            const yaw=-Math.atan2(dz,dx);
+            for(const side of [-1,1]){
+              const offset=side*.34;
+              const x=a.x-p.x-dz*offset/len,z=a.z-p.z+dx*offset/len;
+              box(x+dx/2,-.014,z+dz/2,len+.012,.115,.078,"#86949c",0,yaw);
+              box(x+dx/2,.175,z+dz/2,len+.012,.028,.035,"#e4ba76",0,yaw);
+              box(x+dx*.55,.106,z+dz*.55,.035,.15,.035,"#35576a",0,yaw);
+            }
+          }
+          if(waterDistance(a.x,a.z,cuts)>1.1)
+            box(a.x-p.x,-.28,a.z-p.z,.26,.55,.26,"#89959a");
+        }
         if (ghost || piece.hubRing || !surfaced(piece)) pavement(piece, board, box);
         else
           streetMesh(
@@ -577,6 +598,7 @@ export function layer(scene: T.Scene, ghost = false, highlight = false) {
             bend,
             simple,
           );
+        if (crossing) continue;
         if (piece.trace && !piece.hubRing && !ghost && !piece.circle && !carFree(piece.road)) {
           const ns = links(board, piece),
             seed = streetSeed(p);

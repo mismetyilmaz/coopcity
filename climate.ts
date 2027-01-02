@@ -1,7 +1,6 @@
 import {
   hash,
-  riverDistance,
-  riverCenter,
+  channel,
   waterDistance,
   type Cuts,
 } from "./world.ts";
@@ -77,15 +76,15 @@ export function ambience(board: Board, cuts: Cuts, p: Point) {
   const town = Math.min(1, density / 6);
   return { town, water, nature: (1 - town) * (1 - water * 0.65) };
 }
-export function boatAt(x: number, z: number, seed?: number) {
+export function boatAt(x: number, z: number, seed?: number, cuts:Cuts=Object.assign([],{seed})) {
   const band = Math.round((x + 6) / 54);
-  const center = (a: number) => riverCenter(band, a, seed);
+  const center = (a: number) => channel(band, a, cuts);
   const a = center(z);
   return {
     x: a,
     z,
     yaw: Math.atan2(-0.2, center(z + 0.1) - center(z - 0.1)),
-    wet: riverDistance(a, z, seed) < 0.6,
+    wet: [-0.55,0,0.55].every(d=>waterDistance(a,z+d,cuts)<1.12),
   };
 }
 export function constructionStage(ms: number, quality: Quality) {

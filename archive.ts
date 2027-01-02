@@ -167,7 +167,7 @@ export function restore(raw: string): Save {
       x: p.x,
       z: p.z,
       ...(c.radial === true && p.hub && p.x === 10 && p.z === 0
-        ? { hub: true, capacity: Number.isInteger(p.capacity) && p.capacity!>=2 && p.capacity!<=8 ? p.capacity : 8 }
+        ? { hub: true, openRivers:p.openRivers===true, capacity: Number.isInteger(p.capacity) && p.capacity!>=2 && p.capacity!<=8 ? p.capacity : 8 }
         : {}),
     };
   });

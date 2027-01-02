@@ -33,7 +33,7 @@ const s = await createServer({
  import {step as beginRing} from "./rtdb";
  import {apply as doAction,view as myCity} from "./room";
  window.demoRing=(capacity=8)=>{
- const r=beginRing(undefined,{n:0,uid:"a",join:true,time:0,body:JSON.stringify({v:33,seed:17,seq:1,action:{type:"join",name:"Ada",boulevard:true,capacity},title:"Çember"})});
+ const r=beginRing(undefined,{n:0,uid:"a",join:true,time:0,body:JSON.stringify({v:34,seed:5,seq:1,action:{type:"join",name:"Ada",boulevard:true,capacity},title:"Çember"})});
  const command=(a,u="a")=>doAction(r,u,a,r.clock+1,(r.players[u]?.seq??0)+1);
  window.installRing(r,command);
  window.fillRing=()=>{
@@ -45,6 +45,7 @@ const s = await createServer({
  hud();rebuild();refresh();draw();
  };
  window.capture=(x=10)=>{look="summer";updateAir(performance.now());state={...state,x,z:0,scale:.80};for(let i=0;i<8;i++)draw();window.doShot=true;draw()};
+ window.bridgeView=()=>{pitch=.82;state={...state,x:-5.5,z:0,angle:.35,scale:2};for(let i=0;i<8;i++)draw();window.doShot=true;draw()};
  window.officeView=()=>{pitch=.72;state={...state,x:11.62,z:-4.23,angle:-.18,scale:3};for(let i=0;i<8;i++)draw();window.doShot=true;draw()};
  }`
           );
@@ -139,6 +140,10 @@ try {
       await p.screenshot({ path: process.env.QA_PATH + "/merkez.png" });
       await p.evaluate(() => officeView());
       await p.screenshot({ path: process.env.QA_PATH + "/muhtarlik.png" });
+    }
+    if(process.env.QA_PATH){
+      await p.evaluate(()=>bridgeView());
+      await p.screenshot({path:process.env.QA_PATH+"/nehir"+width+".png"});
     }
     assert.deepEqual(errors, []);
     console.log(width, "OK");

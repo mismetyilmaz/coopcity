@@ -2,7 +2,7 @@ import { position, distance, sampleEdge, smoothPoint } from "./alignment.ts";
 import { rampLinks } from "./viaduct.ts";
 import { roads, carFree } from "./config.ts";
 import { key, joined, fixed, neighbors } from "./network.ts";
-import { elevation, type Cuts } from "./world.ts";
+import { waterDistance, elevation, type Cuts } from "./world.ts";
 import type { Board, Point, Piece } from "./city.ts";
 export const directions = [
   [1, 0],
@@ -15,6 +15,11 @@ export const cycleColor = "#268f94",
 export const asphaltColor = "#45484a";
 export const roadHeight = (x: number, z: number, cuts: Cuts) =>
   Math.max(0, elevation(x, z, cuts)) + 0.057;
+// Keep the original road ports, including diagonal connections across water.
+export function riverSpan(p:Piece,cuts:Cuts){
+  const a=position(p);
+  return !!p.spoke && !!cuts[0]?.openRivers && waterDistance(a.x,a.z,cuts)<1.95;
+}
 export function links(board: Board, p: Piece) {
   if (p.deck) return rampLinks(board, p);
   return neighbors(board, p)

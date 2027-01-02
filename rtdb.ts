@@ -37,7 +37,9 @@ function upgraded(room: Room) {
       };
 }
 export function step(before: Room | undefined, e: Event) {
-  const { action, title, seq, v: raw, seed } = JSON.parse(e.body);
+  const { action, title, seq, v: recorded, seed } = JSON.parse(e.body);
+  // Preserve the ground beneath buildings in existing rooms.
+  const raw = recorded === 34 ? 33 : recorded;
   // Municipal orders from v31 count collected waste. Do not fill sites retroactively.
   const ledger =
     raw === 29 || raw === 30 || raw === 31 || raw === 32 || raw === 33
@@ -109,7 +111,7 @@ export function step(before: Room | undefined, e: Event) {
       action.boulevard === true
     )
       first.city =
-        raw === 32 || raw === 33 ? radial(first.city,raw===33?action.capacity:8) : boulevard(first.city);
+        raw === 32 || raw === 33 ? radial(first.city,raw===33?action.capacity:8,recorded===34) : boulevard(first.city);
     if (wire === 26 || wire === 25) {
       first.protectLinks = true;
       if (first.city.boulevard) first.city.localRates = {};
@@ -269,7 +271,7 @@ export function channel(db: Database, uid: string, code: string) {
           v:
             n === 0
               ? action.type === "join" && action.boulevard
-                ? 33
+                ? 34
                 : 30
               : room?.city.boulevard
                 ? 33

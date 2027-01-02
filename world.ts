@@ -2,6 +2,7 @@ export const limit = 20;
 export const riverX = (z: number) => 3 * Math.sin(z * 0.32 + 0.5) - 4;
 export type Stamp = {
   hub?: boolean;
+  openRivers?: boolean;
   capacity?: number;
   x: number;
   z: number;
@@ -61,9 +62,18 @@ const hills = [
   [12, 15],
   [-13, -15],
 ];
+// Bend the central river west of the civic island without cutting its channel.
+export function channel(band:number,z:number,cuts:Cuts){
+  const x=riverCenter(band,z,cuts.seed);
+  if(band!==0 || !cuts[0]?.openRivers)return x;
+  const t=Math.max(0,Math.min(1,(Math.abs(z)-9)/10));
+  return x-Math.max(0,x+1)*(1-t*t*(3-2*t));
+}
 export function waterDistance(x: number, z: number, cuts: Cuts) {
-  let d = riverDistance(x, z, cuts.seed);
-  if (cuts[0]?.hub) {
+  let d = cuts[0]?.openRivers
+    ? Math.abs(x-channel(Math.round((x+6)/54),z,cuts))
+    : riverDistance(x, z, cuts.seed);
+  if (cuts[0]?.hub && !cuts[0].openRivers) {
     const u = Math.abs(x - 10),
       v = Math.abs(z);
     const count=cuts[0].capacity??8,step=2*Math.PI/count,angle=Math.atan2(z,x-10);

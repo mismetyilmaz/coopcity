@@ -118,7 +118,7 @@ function roads(board: Board, extent: number, count = 8) {
     }
   }
 }
-export function radial(c: City, count = 8): City {
+export function radial(c: City, count = 8, openRivers = true): City {
   if (!Number.isInteger(count) || count < 2 || count > 8)
     throw Error("invalid");
   const board: Board = {};
@@ -129,7 +129,7 @@ export function radial(c: City, count = 8): City {
     boulevard: true,
     radial: true,
     capacity: count,
-    cuts: [{ ...core, hub: true, capacity: count }],
+    cuts: [{ ...core, hub: true, capacity: count, openRivers }],
     sides: { west: 12, east: 32, north: 22, south: 22 },
   };
 }
